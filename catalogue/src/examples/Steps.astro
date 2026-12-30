@@ -1,0 +1,22 @@
+---
+import Button from 'tategu/Button.astro';
+import Steps from 'tategu/Steps.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const { at, to } = placeIn(Astro.url, 'step', '3');
+const step = Math.min(4, Math.max(1, Number(at) || 3));
+const items = ['The piece', 'Photographs', 'Your details', 'Check it'].map((label) => ({ label }));
+---
+
+<Example name="basic" note="What is done can be opened again.">
+    <Steps label="Your request" items={items.map((one, index) => ({ ...one, href: to(String(index + 1)) }))} current={step} doneLabel="done" />
+    <div class="mt-6"><Button href={to(String(step + 1))} disabled={step === 4}>Continue</Button></div>
+</Example>
+<Example name="start-and-end">
+    <Steps label="At the start" {items} current={1} doneLabel="done" />
+    <Steps label="All done" {items} current={5} doneLabel="done" />
+</Example>

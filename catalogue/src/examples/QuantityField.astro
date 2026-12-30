@@ -1,0 +1,35 @@
+---
+import Button from 'tategu/Button.astro';
+import QuantityField from 'tategu/QuantityField.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const words = { lessLabel: 'One less', moreLabel: 'One more' };
+---
+
+<Example name="basic" note="Hold a button, write a number, or use the arrows of the keyboard.">
+    <QuantityField label="Chairs" name="chairs" value={4} min={1} max={12} {...words} invalidMessage="From 1 to 12 chairs" />
+</Example>
+<Example name="with-a-unit">
+    <QuantityField label="Time to dry" name="days" value={2} suffix="days" {...words} invalidMessage="Write how many days" />
+</Example>
+<Example name="large" note="For a thumb, or beside a large Button.">
+    <div class="grid max-w-sm gap-3">
+        <QuantityField size="large" label="Weight" labelHidden name="weight" value={82.5} min={0} step={2.5} suffix="kg" {...words} invalidMessage="In steps of 2.5 kg" />
+        <div class="flex flex-wrap gap-2">
+            <QuantityField class="flex-[0_1_9rem]" size="large" label="How many" labelHidden name="many" value={1} min={1} max={9} {...words} invalidMessage="From 1 to 9" />
+            <Button class="flex-auto" variant="primary" size="large">Add to basket</Button>
+        </div>
+    </div>
+</Example>
+<Example name="error">
+    <QuantityField label="Chairs" name="too-many" value={14} min={1} max={12} hint="The van takes 12" error="Up to 12 chairs" {...words} invalidMessage="From 1 to 12 chairs" />
+</Example>
+<Example name="disabled-and-loading">
+    <div class="flex flex-wrap gap-6">
+        <QuantityField label="Tables" name="tables" value={1} disabled {...words} invalidMessage="Write a number" />
+        <QuantityField label="Stools" name="stools" loading {...words} invalidMessage="Write a number" />
+    </div>
+</Example>

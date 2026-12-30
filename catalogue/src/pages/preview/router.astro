@@ -1,0 +1,51 @@
+---
+/** Only for the tests: a page with Astro's router, which sends the forms itself. */
+import { ClientRouter } from 'astro:transitions';
+import Button from 'tategu/Button.astro';
+import DatePicker from 'tategu/DatePicker.astro';
+import Field from 'tategu/Field.astro';
+import Filters from 'tategu/Filters.astro';
+import Panel from 'tategu/Panel.astro';
+import Toast from 'tategu/Toast.astro';
+import Preview from '@/layouts/Preview.astro';
+
+const sent = Astro.request.method === 'POST' ? (await Astro.request.formData()).get('name') : null;
+const asked = Astro.url.searchParams.get('q') ?? '';
+const page = Astro.url.searchParams.get('page') ?? 'one';
+if (sent) await new Promise((done) => setTimeout(done, 400));
+---
+
+<Preview title={`router/${page}`}>
+    <ClientRouter slot="head" />
+    <main class="grid max-w-md gap-4 p-5" data-measure>
+        <h1>{sent ? `Sent: ${sent}` : `Page ${page}`}</h1>
+        <a href={`/preview/router?page=${page === 'one' ? 'two' : 'one'}`}>The other page</a>
+        <form method="post" class="grid gap-4">
+            <Field label="Name" name="name" value="Oak" />
+            <DatePicker label="Due" name="due" value="2027-01-08" locale="en-GB" openLabel="Choose a day" previousLabel="Previous" nextLabel="Next" invalidMessage="Write a day" />
+            <Button type="submit" variant="primary" busyLabel="Sending">Send</Button>
+        </form>
+        <Filters results="found" summary="Found" submitLabel="Search" failText="It did not arrive." retryLabel="Try again">
+            <Field name="q" type="search" label="Search" value={asked} />
+        </Filters>
+        <p id="found">{asked ? `With ${asked}` : 'All'}</p>
+        <Button data-toast>Delete</Button>
+        <Button commandfor="detail" command="show-modal">Open the panel</Button>
+    </main>
+    <Panel id="detail" title="Detail" closeLabel="Close" unsaved={{ question: 'Leave without saving?', keep: 'Keep editing', discard: 'Discard' }}>
+        <form><Field label="Notes" name="notes" /></form>
+    </Panel>
+    <Toast label="Messages" closeLabel="Close" />
+</Preview>
+
+<script>
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    document.addEventListener('click', ({ target }) => {
+        if (!(target instanceof Element) || !target.closest('[data-toast]')) return;
+        toast({
+            text: 'Deleted',
+            action: { label: 'Undo', run: () => toast({ text: 'It is back' }) },
+        });
+    });
+</script>

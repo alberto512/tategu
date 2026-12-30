@@ -1,0 +1,137 @@
+---
+/**
+ * The parts of a form: the space between its fields, and what is only asked with some answers.
+ *
+ * @also conditional fields, fieldset
+ * @use Around the controls of a form or of one part of it. With `legend` when a form has several parts: two in a row have 2rem between them already. With `when` for what is only asked with some answers: the tax number, only for a company.
+ * @avoid For a row of buttons, or as a page layout. `when` is not for something that is only read, which goes in Tabs, nor for most of a form: that is several pages, with Steps.
+ * @example
+ * <Fields legend="Address"><Field label="Street" name="street" /><Field label="City" name="city" /></Fields>
+ * @example
+ * <Fields>
+ *     <RadioGroup label="Who pays" name="payer" value={payer} options={[{ value: 'person', label: 'A person' }, { value: 'company', label: 'A company' }]} />
+ *     <Fields when="payer" is="company" shown={payer === 'company'}>
+ *         <Field label="Tax number" name="tax" required invalidMessage="Write the tax number" />
+ *     </Fields>
+ * </Fields>
+ * @script Nothing to write. What is hidden keeps what was written in it, is not sent, and does not stop the form. Without a script, the server draws the form again with `shown`.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'fieldset'>, 'is'> {
+    /** The title of this part of the form. */
+    legend?: string;
+    /** Two only when there is room, for short answers. */
+    columns?: 1 | 2;
+    /** The `name` of the control that decides if they are asked, in the same form. It goes before them. */
+    when?: string;
+    /** Always with `when`: the answer with which they are asked, or several. A Checkbox or a Switch without `value` answers `on`. */
+    is?: string | string[];
+    /** Always with `when`: if they are asked now, with the answer that the server has. */
+    shown?: boolean;
+}
+
+const { legend, columns = 1, when, is, shown, disabled, class: className, ...rest } = Astro.props;
+if (when && (is === undefined || shown === undefined)) throw new Error('Fields: `when` needs `is` and `shown`.');
+const Tag = legend || when || disabled !== undefined ? 'fieldset' : 'div';
+const asked = when ? { 'data-tg-when': when, 'data-tg-is': JSON.stringify([is].flat()), 'data-tg-asked': shown ? '' : undefined, 'data-tg-disabled': disabled ? '' : undefined, hidden: !shown, role: legend ? undefined : ('none' as const) } : {};
+---
+
+<Tag class:list={['tg-fields', className]} disabled={disabled || (when && !shown) || undefined} {...asked} {...rest}>
+    {legend && <legend class="tg-fields-legend">{legend}</legend>}
+    <div class="tg-fields-grid" data-columns={columns}><slot /></div>
+</Tag>
+{when && <script>
+    import '../scripts/when';
+</script>}
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-fields {
+        container-type: inline-size;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    .tg-fields-legend {
+        margin: 0 0 0.75rem;
+        padding: 0;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        line-height: 1.375rem;
+    }
+    .tg-fields-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+    /* What is ticked already has room above and below: together, one is as far from
+     * the next as the options of a RadioGroup. */
+    .tg-fields-grid[data-columns='1']
+        > .tg-field:has(> .tg-choice)
+        + .tg-field:has(> .tg-choice),
+    .tg-fields-grid[data-columns='1']
+        > .tg-field:has(> .tg-choice)
+        + script
+        + .tg-field:has(> .tg-choice) {
+        margin-top: -1rem;
+    }
+    @container (width >= 28rem) {
+        .tg-fields-grid[data-columns='2'] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            /* The label, the help, the control, the error, and the space to the next. */
+            grid-auto-rows: auto auto auto auto 1rem;
+            row-gap: 0;
+            margin-bottom: -1rem;
+        }
+        /* Both columns share their rows: an error in one does not move the other. */
+        .tg-fields-grid[data-columns='2'] > .tg-field {
+            display: grid;
+            grid-row: span 5;
+            grid-template-rows: subgrid;
+        }
+        .tg-fields-grid[data-columns='2'] > .tg-field > * {
+            grid-row: 3;
+            min-width: 0;
+        }
+        .tg-fields-grid[data-columns='2'] > .tg-field > .tg-field-head {
+            grid-row: 1;
+        }
+        /* All the labels keep the space under them, and the help goes up over it. */
+        .tg-fields-grid[data-columns='2'] > .tg-field > .tg-field-head:not([data-hidden]) {
+            margin-bottom: 0.3125rem;
+        }
+        .tg-fields-grid[data-columns='2'] > .tg-field > .tg-field-hint {
+            grid-row: 2;
+            margin-top: -0.3125rem;
+        }
+        .tg-fields-grid[data-columns='2'] > .tg-field > .tg-field-error {
+            grid-row: 4;
+        }
+        .tg-fields-grid[data-columns='2'] > .tg-fields {
+            grid-row: span 5;
+            grid-column: 1 / -1;
+            margin-bottom: 1rem;
+        }
+    }
+    /* Between them there may be a script of Astro. */
+    .tg-fields ~ .tg-fields {
+        margin-top: 2rem;
+    }
+    /* Without a title they go on with the ones before. */
+    :not(.tg-fields-grid) > .tg-fields ~ .tg-fields[data-tg-when]:not(:has(> .tg-fields-legend)) {
+        margin-top: 1rem;
+    }
+    /* Inside others, the space of the grid is already there. */
+    .tg-fields-grid > .tg-fields:not(:has(> .tg-fields-legend)) {
+        margin-top: 0;
+    }
+    .tg-fields-grid > .tg-fields:has(> .tg-fields-legend) {
+        margin-top: 1rem;
+    }
+}
+</style>

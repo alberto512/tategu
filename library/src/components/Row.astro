@@ -1,0 +1,239 @@
+---
+/**
+ * One thing of a List. All of it can be pressed, and not only its words.
+ *
+ * @part List
+ * @use Inside List. With `href` it goes to a page; with `commandfor` or `pressable` it is a button, such as one that opens a Panel. Without them it is only read.
+ * @avoid Outside a List. With more than two or three things at its end: use Table, or leave them for the Panel.
+ * @example
+ * <Row title="Oak side table" detail="Nora Lindqvist, loose leg" commandfor="repair" value="2041">
+ *     <Avatar slot="start" name="Nora Lindqvist" />
+ *     <span slot="end">140 €</span>
+ *     <Menu slot="actions" id="more-2041" label="More actions" icon={Ellipsis} align="end" groups={groups} />
+ * </Row>
+ * @slot default - Under the words, in as many lines as it needs.
+ * @slot start - Before the words: an Avatar, an icon or a small picture.
+ * @slot end - After them: a figure, a date or a Badge.
+ * @slot actions - What can be pressed apart from the row: a Menu or an IconButton.
+ * @script With `pressable`, listen to `click` on the list: `event.target.closest('li')`. `class`, `id` and `data-*` are of the `<li>`. Its words from a script: `li.querySelector('.tg-row-title').textContent`, and `.tg-row-detail`. To mark the open one: `li.querySelector('.tg-press').ariaCurrent = 'true'`.
+ */
+import '../styles/parts/loading.css';
+import '../styles/parts/press.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'li'>, 'title' | 'value'> {
+    title: string;
+    /** A second line, quieter. What does not fit is cut: for a longer text use the slot. */
+    detail?: string;
+    /** It goes to a page. */
+    href?: string;
+    /** It is a button, and your script says what it does. */
+    pressable?: boolean;
+    /** The id of the Panel or Dialog that it opens. */
+    commandfor?: string;
+    /** What it does with it, when it is not to open it. */
+    command?: string;
+    /** What your scripts call it: the `value` of `tg-move`, and `data-value` in the page. */
+    value?: string;
+    /** It is the one that is open. */
+    current?: boolean;
+    disabled?: boolean;
+    /** What it says has not arrived. It has the same size. Use it inside Loading. */
+    loading?: boolean;
+}
+
+const { title, detail, href, pressable, commandfor, command = 'show-modal', value, current, disabled, loading, class: className, ...rest } = Astro.props;
+const isButton = !loading && (pressable || commandfor);
+const Tag = loading ? 'span' : href && !disabled ? 'a' : isButton ? 'button' : 'span';
+const own =
+    Tag === 'a'
+        ? { href }
+        : Tag === 'button'
+          ? { type: 'button' as const, commandfor, command: commandfor && command, disabled }
+          : {};
+const isPressed = Tag !== 'span';
+---
+
+<li class:list={['tg-row', className]} data-value={value} data-disabled={disabled || undefined} data-loading={loading || undefined} {...rest}>
+    {Astro.slots.has('start') && <span class="tg-row-start"><slot name="start" /></span>}
+    <span class="tg-row-words">
+        <Tag class:list={['tg-row-title', isPressed && 'tg-press']} aria-current={current ? 'true' : undefined} {...own}>{loading ? <span class="tg-bone" /> : <span>{title}</span>}</Tag>
+        {detail && <span class="tg-row-detail">{loading ? <span class="tg-bone" /> : detail}</span>}
+        <slot />
+    </span>
+    {Astro.slots.has('end') && <span class="tg-row-end"><slot name="end" /></span>}
+    {Astro.slots.has('actions') && <span class="tg-row-actions"><slot name="actions" /></span>}
+</li>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-row {
+        position: relative;
+        display: flex;
+        /* With very large letters, what does not fit goes under the words. */
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        justify-content: flex-end;
+        box-sizing: border-box;
+        min-height: max(2.875rem, calc(var(--tg-height) + 0.625rem));
+        padding: 0.4375rem var(--tg-row-inset, 0.75rem);
+        border-radius: min(var(--tg-radius-control), 0.75rem);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    /* A line between two, as wide as the words. It stays when one of them is chosen. */
+    .tg-row::before {
+        content: '';
+        position: absolute;
+        inset: 0 var(--tg-row-inset, 0.75rem) auto;
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-row:first-child::before {
+        display: none;
+    }
+    .tg-row-start,
+    .tg-row-end,
+    .tg-row-actions {
+        display: flex;
+        flex: none;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    .tg-row-start {
+        margin-inline-end: auto;
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-row-start > svg {
+        width: 1.125rem;
+        height: 1.125rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+    }
+    .tg-row-start > picture {
+        display: contents;
+    }
+    .tg-row-start > :is(img, picture > img) {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: min(var(--tg-radius-control), 0.625rem);
+        object-fit: cover;
+    }
+    .tg-row-words {
+        flex: 1 1 min(5rem, 100%);
+        min-width: 0;
+    }
+    .tg-row-title,
+    .tg-row-detail {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* A name is read whole, or nearly: two lines, and the rest is cut. */
+    .tg-row-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow-wrap: anywhere;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: none;
+        font: inherit;
+        font-weight: 500;
+        text-align: start;
+        text-decoration: none;
+    }
+    .tg-row-detail {
+        display: block;
+        white-space: nowrap;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-row-end {
+        max-width: 45%;
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+    .tg-row-actions {
+        z-index: 1;
+        /* The icon, and not its invisible box, is on the edge. */
+        margin-inline: -0.25rem calc((1rem - var(--tg-height)) / 2);
+    }
+    .tg-row-actions:not(:has(*)) {
+        display: none;
+    }
+    .tg-row-actions:has(> [data-icon-only][data-size='small']:nth-last-child(1 of :not(script)), > :nth-last-child(1 of :not(script)) [data-icon-only][data-size='small']) {
+        margin-inline-end: calc((1rem - var(--tg-height-small)) / 2);
+    }
+    /* Its words, and not the space around them. */
+    .tg-row-actions:not(:has(> [data-icon-only]:nth-last-child(1 of :not(script)), > :nth-last-child(1 of :not(script)) [data-icon-only])) {
+        margin-inline-end: 0;
+    }
+    .tg-row-actions:has(> [data-icon-only]:not([data-variant='ghost']):nth-last-child(1 of :not(script))) {
+        margin-inline-end: 0;
+    }
+    .tg-row-actions:has(> .tg-button[data-variant='ghost']:nth-last-child(1 of :not(script)):not([data-icon-only])) {
+        margin-inline-end: calc((var(--tg-inset) + 0.125rem) * -1);
+    }
+    .tg-row-actions:has(> .tg-button[data-variant='ghost'][data-size='small']:nth-last-child(1 of :not(script)):not([data-icon-only])) {
+        margin-inline-end: calc(var(--tg-inset) * -1);
+    }
+    /* It cannot be pressed, but why not has to be read. */
+    .tg-row[data-disabled] .tg-row-title {
+        color: var(--tg-muted);
+        font-weight: 400;
+    }
+    .tg-row[data-disabled] > :is(.tg-row-start, .tg-row-end) {
+        color: var(--tg-muted);
+    }
+    .tg-row .tg-press:disabled::after {
+        cursor: not-allowed;
+    }
+    /* The one that is open. */
+    .tg-row:has(> .tg-row-words > [aria-current='true']) {
+        background: var(--tg-raised);
+        box-shadow: var(--tg-shadow-raised);
+    }
+    .tg-card .tg-row:has(> .tg-row-words > [aria-current='true']) {
+        background: var(--tg-groove);
+        box-shadow: none;
+    }
+    @media (hover: hover) {
+        .tg-row:hover:has(> .tg-row-words > .tg-press:not(:disabled, [aria-current='true'])) {
+            background: var(--tg-hover);
+        }
+    }
+    .tg-row:has(> .tg-row-words > .tg-press:active:not(:disabled)) {
+        background: var(--tg-press);
+    }
+    .tg-row:has(> .tg-row-words > .tg-press:focus-visible) {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    /* As high as the line that comes. */
+    .tg-row-words .tg-bone {
+        display: inline-block;
+        width: 9rem;
+        max-width: 60%;
+        height: 0.625em;
+    }
+    .tg-row-detail > .tg-bone {
+        width: 13rem;
+        max-width: 85%;
+    }
+    .tg-row:nth-child(even) .tg-row-title > .tg-bone {
+        width: 7rem;
+    }
+    @media (forced-colors: active) {
+        .tg-row:has(> .tg-row-words > [aria-current='true']) {
+            outline: 1px solid Highlight;
+            outline-offset: -1px;
+        }
+    }
+}
+</style>

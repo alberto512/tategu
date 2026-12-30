@@ -1,0 +1,65 @@
+---
+import Button from 'tategu/Button.astro';
+import Checkbox from 'tategu/Checkbox.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import Link from 'tategu/Link.astro';
+import Notice from 'tategu/Notice.astro';
+import type { Load } from '@/lib/late';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+---
+
+<main class="mx-auto max-w-sm px-4 pt-[clamp(2rem,18vh,10rem)] pb-10">
+    <p class="mb-8 font-title font-semibold">Lindqvist & Holm</p>
+    <h1 class="font-title text-2xl font-semibold tracking-tight">Sign in to the workshop</h1>
+    <form class="mt-6" novalidate data-sign-in={load ?? ''}>
+        <div role="alert" data-problem>
+            <Notice class="mb-4" tone="danger" hidden data-notice="wrong">The email or the password is not right.</Notice>
+            <Notice class="mb-4" tone="danger" hidden data-notice="fails">The workshop does not answer. Your email is still written: try again in a moment.</Notice>
+        </div>
+        <Fields>
+            <Field label="Email" name="email" type="email" autocomplete="username" required invalidMessage="Write an email like name@example.com" />
+            <Field label="Password" name="password" type="password" autocomplete="current-password" required showLabel="Show the password" hideLabel="Hide the password" invalidMessage="Write your password" />
+            <Checkbox label="Stay signed in on this computer" name="stay" />
+        </Fields>
+        <Button class="mt-4 w-full" size="large" type="submit" variant="primary" busyLabel="Signing in" doneLabel="Signed in">Sign in</Button>
+    </form>
+    <p class="mt-5"><Link variant="quiet" href="#forgotten">I do not remember my password</Link></p>
+</main>
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+
+    /** Invented: nothing leaves the page. */
+    const form = document.querySelector<HTMLFormElement>('[data-sign-in]');
+    const show = (name?: string) => {
+        for (const notice of document.querySelectorAll<HTMLElement>('[data-notice]'))
+            notice.hidden = notice.dataset.notice !== name;
+    };
+
+    form?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const button = event.submitter;
+        show();
+        if (!form.reportValidity() || !(button instanceof HTMLElement)) return;
+        const password = form.querySelector<HTMLInputElement>('[name="password"]');
+        const load = form.dataset.signIn;
+        setButtonState(button, 'busy');
+        setTimeout(
+            () => {
+                const problem =
+                    load === 'fails' ? 'fails' : password?.value === 'wrong' ? 'wrong' : undefined;
+                setButtonState(button, problem ? 'idle' : 'done');
+                show(problem);
+                if (problem === 'wrong') password?.select();
+                if (!problem) setTimeout(() => setButtonState(button, 'idle'), 2000);
+            },
+            load === 'slow' ? 3000 : 800,
+        );
+    });
+</script>

@@ -1,0 +1,47 @@
+---
+/** Only for the tests: parts that are asked for again, and that arrive late or in another order. */
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Button from 'tategu/Button.astro';
+import Field from 'tategu/Field.astro';
+import Filters from 'tategu/Filters.astro';
+import List from 'tategu/List.astro';
+import Menu from 'tategu/Menu.astro';
+import Row from 'tategu/Row.astro';
+import Preview from '@/layouts/Preview.astro';
+
+const asked = Astro.url.searchParams;
+// As when the session has ended.
+if (asked.has('gone')) return Astro.redirect('/preview/router');
+const n = asked.get('n') ?? '0';
+const q = asked.get('q') ?? '';
+await new Promise((done) => setTimeout(done, Number(asked.get('wait') ?? 0)));
+---
+
+<Preview title="parts">
+    {asked.has('style') && <link slot="head" rel="stylesheet" href="/late.css" />}
+    <main class="grid max-w-md gap-4 p-5" data-measure>
+        <h1>Parts</h1>
+        <Filters results="rows" summary={`About ${q || 'all'}`} submitLabel="Search" failText="They did not arrive." retryLabel="Try again">
+            <Field name="q" type="search" label="Search" labelHidden value={q} />
+        </Filters>
+        <div id="rows">
+            <p>Rows {n}, about {q || 'all'}</p>
+            <List label="Rows">
+                {['a', 'b', 'c'].map((id) => (
+                    <Row title={`Row ${id}`}>
+                        <Button slot="actions" size="small">Same</Button>
+                        <Menu slot="actions" id={`menu-${id}`} label="More" icon={Ellipsis} groups={[{ items: [{ label: 'Print' }] }]} />
+                    </Row>
+                ))}
+            </List>
+        </div>
+        {asked.get('without') !== 'count' && <p id="count">Count {n}</p>}
+    </main>
+</Preview>
+
+<script>
+    import { refreshParts } from 'tategu/scripts/refresh.ts';
+    import { watch } from 'tategu/scripts/watch.ts';
+
+    Object.assign(window, { __tg: { refreshParts, watch } });
+</script>

@@ -1,0 +1,87 @@
+---
+/**
+ * A part of the page that has not arrived, drawn with Skeleton. If it does not arrive, it says so and offers to try again.
+ *
+ * @use As the `fallback` of a server island, or in the place of what a script brings. Only one for each part of the page.
+ * @avoid For a button that is working use its `busyLabel`. For the value of a control use its `loading`.
+ * @example
+ * <RepairList server:defer>
+ *     <Loading slot="fallback" label="Loading the repairs" failText="The repairs did not arrive." retryLabel="Try again" rows={6}>
+ *         <div class="flex gap-4 py-3"><Skeleton class="w-40" /><Skeleton class="ml-auto w-16" /></div>
+ *     </Loading>
+ * </RepairList>
+ * @script A server island needs nothing. When a script brings the content, call `failLoading(element)` from `tategu/scripts/loading.ts` if it fails, listen to `tg-retry` and prevent it to try again yourself, and replace the element when it arrives.
+ */
+import '../styles/parts/said.css';
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+import Notice from './Notice.astro';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What is being loaded, for who cannot see it. */
+    label: string;
+    /** What it says if it does not arrive. */
+    failText: string;
+    /** The button that tries again. */
+    retryLabel: string;
+    /** How many times what is inside is repeated, as in a list. */
+    rows?: number;
+    /** After how many seconds it gives up waiting. */
+    timeout?: number;
+}
+
+const {
+    label,
+    failText,
+    retryLabel,
+    rows = 1,
+    timeout = 20,
+    class: className,
+    ...rest
+} = Astro.props;
+const row = await Astro.slots.render('default');
+---
+
+<div class:list={['tg-loading', className]} data-tg-loading={timeout} tabindex="-1" {...rest}>
+    <p class="tg-said" data-tg-loading-label>{label}</p>
+    <div class="tg-loading-shape" aria-busy="true">
+        {Array.from({ length: rows }, () => <Fragment set:html={row} />)}
+    </div>
+    <div class="tg-loading-fail" role="alert" data-tg-loading-fail hidden>
+        <Notice tone="danger">
+            {failText}
+            <Button slot="actions" size="small" data-tg-retry>{retryLabel}</Button>
+        </Notice>
+    </div>
+</div>
+
+<script>
+    import '../scripts/loading';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* The message goes over the shape, that keeps its space: nothing under it moves. */
+    .tg-loading {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        outline-offset: 0.25rem;
+    }
+    .tg-loading-shape,
+    .tg-loading-fail {
+        grid-area: 1 / 1;
+    }
+    .tg-loading-fail {
+        align-self: start;
+    }
+    .tg-card[data-flush] .tg-loading-fail {
+        margin: 0.5rem var(--tg-card-inset);
+    }
+    .tg-loading[data-failed] > .tg-loading-shape {
+        visibility: hidden;
+    }
+}
+</style>

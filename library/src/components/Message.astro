@@ -1,0 +1,182 @@
+---
+/**
+ * What somebody wrote, with who and when.
+ *
+ * @part Messages
+ * @use Inside Messages. With `own`, what the person who looks at it wrote is at the end and on a soft ground: only in a conversation, never in comments, where all are the same.
+ * @avoid Outside Messages. For something of the application, use Notice.
+ * @example
+ * <Message name="Nora Lindqvist" time="10:42" datetime="2027-01-11T10:42">
+ *     <Avatar slot="start" name="Nora Lindqvist" size="small" />
+ *     Then keep the old varnish. I bring it on Monday.
+ * </Message>
+ * @slot default - What it says. For what a person wrote with new lines, `<p class="whitespace-pre-line">{text}</p>`; for Markdown, `<Prose size="small">`; pictures and files go here too.
+ * @slot start - Before it: the Avatar of who writes. With more than two people.
+ * @script To send one without loading the page, draw it empty in a `<template>`: `delete one.dataset.sending` when it has arrived.
+ * @slot actions - Under it: what can be done with it, such as a CopyButton, or "Send again" beside an `error`.
+ */
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'li'> {
+    /** Who wrote it. With `own` it is only read aloud: "You". */
+    name: string;
+    /** Its name is only read aloud: between two people, the side already says who it is. */
+    nameHidden?: boolean;
+    /** When, as it is said: "10:42". */
+    time?: string;
+    /** The same for a machine: `2027-01-11T10:42`. */
+    datetime?: string;
+    /** The person who looks at it wrote it. */
+    own?: boolean;
+    /** The same person as the one before, a moment later: its name is not said again. */
+    continued?: boolean;
+    /** It is on its way: quieter until it arrives. */
+    sending?: boolean;
+    /** It could not be sent, and why. */
+    error?: string;
+}
+
+const { name, nameHidden, time, datetime, own, continued, sending, error, class: className, ...rest } = Astro.props;
+---
+
+<li class:list={['tg-message', className]} data-own={own || undefined} data-unnamed={nameHidden || undefined} data-continued={continued || undefined} data-sending={sending || undefined} {...rest}>
+    {Astro.slots.has('start') && <span class="tg-message-start"><slot name="start" /></span>}
+    <div class="tg-message-all">
+        <p class="tg-message-head"><span class="tg-message-name">{name}</span>{time && <time class="tg-message-time" datetime={datetime}>{time}</time>}</p>
+        <div class="tg-message-text"><slot /></div>
+        {error && <p class="tg-message-error"><CircleAlert aria-hidden="true" />{error}</p>}
+        {Astro.slots.has('actions') && <div class="tg-message-actions"><slot name="actions" /></div>}
+    </div>
+</li>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-message {
+        display: flex;
+        gap: 0.75rem;
+        font-size: var(--tg-text-base);
+        line-height: calc(var(--tg-leading) * 1.1);
+    }
+    .tg-message-start {
+        flex: none;
+    }
+    .tg-message-all {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 66ch;
+    }
+    .tg-message-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.5rem;
+        align-items: baseline;
+        margin: 0 0 0.125rem;
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-message-name {
+        font-weight: 500;
+    }
+    .tg-message-time {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-message-text {
+        transition: color var(--tg-motion-fast) var(--tg-ease-out);
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+    .tg-message-text > p {
+        margin: 0;
+    }
+    .tg-message-text > p ~ p {
+        margin-top: 0.5rem;
+    }
+    .tg-message-error {
+        display: flex;
+        gap: 0.375rem;
+        align-items: center;
+        margin: 0.25rem 0 0;
+        color: var(--tg-danger);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-message-error > svg {
+        flex: none;
+        width: 0.9375rem;
+        height: 0.9375rem;
+    }
+    .tg-message-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        align-items: center;
+        margin-top: 0.375rem;
+    }
+    .tg-message-actions:not(:has(*)) {
+        display: none;
+    }
+    /* What is pressed starts where the words do. */
+    .tg-message-actions > .tg-button[data-variant='ghost']:first-child {
+        margin-inline-start: calc((var(--tg-inset) + 0.125rem) * -1);
+    }
+    .tg-message-actions > .tg-button[data-icon-only]:first-child {
+        margin-inline-start: calc((1rem - var(--tg-height)) / 2);
+    }
+    .tg-message-actions > .tg-button[data-icon-only][data-size='small']:first-child {
+        margin-inline-start: calc((1rem - var(--tg-height-small)) / 2);
+    }
+    @media (pointer: coarse) {
+        .tg-message-actions {
+            gap: 0.5rem;
+        }
+    }
+
+    /* The same person a moment later: nearer, and under its own words. */
+    .tg-message[data-continued] {
+        margin-top: -0.75rem;
+    }
+    .tg-message[data-continued] .tg-message-head,
+    .tg-message:is([data-own], [data-unnamed]) .tg-message-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .tg-message[data-continued] > .tg-message-start {
+        visibility: hidden;
+        height: 0;
+    }
+
+    .tg-message[data-own] {
+        position: relative;
+        justify-content: flex-end;
+        padding-inline-start: 15%;
+    }
+    .tg-message[data-own] > .tg-message-all {
+        display: grid;
+        justify-items: end;
+    }
+    .tg-message[data-own] .tg-message-text {
+        padding: 0.5rem 0.75rem;
+        border-radius: min(var(--tg-radius-box) + 0.25rem, var(--tg-radius-box) * 2);
+        background: var(--tg-groove);
+        /* As narrow as its longest line. */
+        text-wrap: wrap;
+    }
+    .tg-message[data-sending] .tg-message-text {
+        color: color-mix(in oklab, var(--tg-ink) 72%, transparent);
+    }
+    @media (forced-colors: active) {
+        .tg-message[data-own] .tg-message-text {
+            border: 1px solid CanvasText;
+        }
+    }
+}
+</style>

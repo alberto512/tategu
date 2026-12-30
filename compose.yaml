@@ -1,0 +1,40 @@
+name: tategu
+
+services:
+    catalogue:
+        build: .
+        init: true
+        environment:
+            MODE: ${MODE:-built}
+        ports:
+            - "127.0.0.1:47910:47910"
+        volumes:
+            - .:/app
+            # Linux dependencies, apart from the ones of the host.
+            - root-modules:/app/node_modules
+            - library-modules:/app/library/node_modules
+            - catalogue-modules:/app/catalogue/node_modules
+            - catalogue-types:/app/catalogue/.astro
+            # And its build, apart from the one that the tests use.
+            - catalogue-dist:/app/catalogue/dist
+            - pnpm-store:/pnpm/store
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "node",
+                    "-e",
+                    "fetch('http://127.0.0.1:47910/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 30
+            start_period: 60s
+
+volumes:
+    root-modules:
+    library-modules:
+    catalogue-modules:
+    catalogue-types:
+    catalogue-dist:
+    pnpm-store:

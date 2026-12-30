@@ -1,0 +1,79 @@
+---
+import '@/styles/global.css';
+import Button from 'tategu/Button.astro';
+import CommandPalette from 'tategu/CommandPalette.astro';
+import Kbd from 'tategu/Kbd.astro';
+import SectionNav from 'tategu/SectionNav.astro';
+import SegmentedControl from 'tategu/SegmentedControl.astro';
+import { BAR, MENU, readBar, readMenu, themes } from '@/lib/bar';
+import { components, docOf, groups } from '@/lib/examples';
+import { screens } from '@/lib/screens';
+
+interface Props {
+    title: string;
+    /** The page itself has the chosen theme, and not only its frames. */
+    themed?: boolean;
+}
+
+const { title, themed } = Astro.props;
+const { theme, mode, width } = readBar(Astro.cookies.get(BAR)?.value);
+const lists = [
+    ...groups.map((group) => ({
+        title: group,
+        links: components
+            .filter((one) => one.group === group)
+            .map((one) => ({ href: `/components/${one.slug}`, label: one.name })),
+    })),
+    { title: 'Screens', links: screens.map((one) => ({ href: `/screens/${one.slug}`, label: one.title })) },
+].filter(({ links }) => links.length > 0);
+const open = readMenu(Astro.cookies.get(MENU)?.value);
+const menu = [
+    ...lists.map((list) => ({ label: list.title, items: list.links, open: open.has(list.title) })),
+    { label: 'Tokens', href: '/tokens' },
+];
+// What it is for finds it too: "photographs" finds Gallery.
+const wordsOf = (name: string) => `${docOf(name).also ?? ''} ${docOf(name).text} ${docOf(name).use}`;
+const places = lists.map((list) => ({
+    label: list.title,
+    items: list.links.map((one) => ({
+        ...one,
+        keywords: list.title === 'Screens' ? undefined : wordsOf(one.label),
+    })),
+}));
+---
+
+<!doctype html>
+<html lang="en" data-theme="plain" data-mode={mode}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content={mode || 'light dark'} />
+        <link rel="icon" href="data:," />
+        <title>{title} · Tategu</title>
+    </head>
+    <body class="text-sm antialiased">
+        <div class="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
+            <div class="px-4 pt-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:pt-6" data-menu>
+                <a href="/" class="float-start px-2.5 py-1.5 font-semibold lg:float-none lg:py-0">Tategu</a>
+                <Button class="shrink-0 lg:my-3 max-lg:ms-3 max-lg:mb-2 max-lg:w-[calc(100%-5.5rem)] lg:w-full bg-hover px-2.5 text-muted shadow-none hover:text-ink [&_.tg-button-face]:w-full [&_.tg-button-face]:justify-start [&_.tg-kbd]:ms-auto" commandfor="go" command="show-modal">Find a component<Kbd slot="end" keys={['mod', 'K']} /></Button>
+                <SectionNav class="lg:mx-0 lg:self-stretch lg:px-0" label="Catalogue" items={menu} />
+            </div>
+            <div class="min-w-0">
+                <form class:list={['static z-10 flex flex-wrap items-center gap-2 bg-page px-4 py-3 md:gap-x-4 md:px-8 lg:sticky lg:top-0 lg:justify-end', !Astro.slots.has('bar') && 'max-md:flex-nowrap max-md:*:min-w-0']} data-bar>
+                    <slot name="bar" />
+                    <SegmentedControl name="theme" label="Theme" labelHidden size="small" value={themed && theme === 'all' ? 'plain' : theme} options={[...themes.map((one) => ({ value: one, label: `${one[0]?.toUpperCase()}${one.slice(1)}` })), ...(themed ? [] : [{ value: 'all', label: 'All' }])]} />
+                    <SegmentedControl name="mode" label="Mode" labelHidden size="small" value={mode} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+                    {!themed && <div class="max-md:hidden"><SegmentedControl name="width" label="Width" labelHidden size="small" value={width} options={[{ value: '', label: 'Full' }, { value: '768', label: '768' }, { value: '390', label: '390' }]} /></div>}
+                </form>
+                <main class="min-h-dvh bg-page px-4 pt-2 pb-24 font-body text-ink md:px-8" data-theme={themed ? (theme === 'all' ? 'plain' : theme) : undefined} data-themed={themed}>
+                    <slot />
+                </main>
+            </div>
+        </div>
+        <CommandPalette id="go" label="Find a component" placeholder="Button, dates, photographs…" emptyText="Nothing has those words" groups={places} />
+    </body>
+</html>
+
+<script>
+    import '@/scripts/bar';
+</script>

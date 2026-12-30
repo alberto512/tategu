@@ -1,0 +1,108 @@
+/* Tategu: the token contract. A project gives the required values in its own
+ * theme.css; the rest is derived from them and can be changed there too. */
+@layer theme, base, components, utilities;
+
+@import './tokens.css' layer(theme);
+@import './base.css' layer(base);
+
+/* The same tokens as Tailwind classes: bg-accent, text-muted, rounded-control. */
+@theme inline {
+    --color-page: var(--tg-page);
+    --color-surface: var(--tg-surface);
+    --color-raised: var(--tg-raised);
+    --color-ink: var(--tg-ink);
+    --color-muted: var(--tg-muted);
+    --color-line: var(--tg-line);
+    --color-field-line: var(--tg-field-line);
+    --color-accent: var(--tg-accent);
+    --color-on-accent: var(--tg-on-accent);
+    --color-accent-ink: var(--tg-accent-ink);
+    --color-focus: var(--tg-focus);
+    --color-danger: var(--tg-danger);
+    --color-ok: var(--tg-ok);
+    --color-warning: var(--tg-warning);
+    --color-hover: var(--tg-hover);
+    --color-groove: var(--tg-groove);
+
+    --font-body: var(--tg-font-body);
+    --font-title: var(--tg-font-title);
+
+    --radius-control: var(--tg-radius-control);
+    --radius-box: var(--tg-radius-box);
+    --radius-surface: var(--tg-radius-surface);
+    --radius-float: var(--tg-radius-float);
+
+    --shadow-raised: var(--tg-shadow-raised);
+    --shadow-float: var(--tg-shadow-float);
+}
+
+/* Chosen by hand, with ThemeSwitch. Outside of the layers, so that it wins over the theme. */
+:root[data-mode='light'] {
+    color-scheme: light;
+}
+:root[data-mode='dark'] {
+    color-scheme: dark;
+}
+
+/* On paper: the light colours, only the content, and the charts with their colour. */
+@media print {
+    :root,
+    [data-theme] {
+        color-scheme: light !important;
+    }
+    .tg-shell,
+    .tg-shell-main {
+        display: block !important;
+        height: auto !important;
+    }
+    .tg-shell-top,
+    .tg-shell-side,
+    .tg-shell-bar,
+    .tg-site-menu,
+    .tg-site-pages,
+    .tg-toasts,
+    .tg-save,
+    .tg-action-bar,
+    .tg-saving,
+    .tg-selection,
+    /* Nobody presses a paper. */
+    .tg-button,
+    .tg-menu-place:not(.tg-people),
+    .tg-filters,
+    .tg-page-nav,
+    .tg-page-back,
+    .tg-split-back,
+    .tg-pages,
+    .tg-theme-switch,
+    .tg-site-actions,
+    .tg-end-groups,
+    .tg-end-last > a,
+    .tg-end-end,
+    .tg-pick {
+        display: none !important;
+    }
+    .tg-site,
+    .tg-shell-main {
+        position: static !important;
+    }
+    /* What would be nothing without its colour. */
+    .tg-heat,
+    .tg-ranks,
+    .tg-chart,
+    .tg-states,
+    .tg-moment-mark,
+    .tg-mark,
+    .tg-knob {
+        print-color-adjust: exact;
+    }
+    .tg-section-head,
+    .tg-prose :is(h1, h2, h3, h4) {
+        break-after: avoid;
+    }
+    .tg-card,
+    .tg-row,
+    .tg-table tr,
+    .tg-tile {
+        break-inside: avoid;
+    }
+}

@@ -1,0 +1,21 @@
+---
+import Table from 'tategu/Table.astro';
+import TableGroup from 'tategu/TableGroup.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="basic">
+    <Table label="Hours" columns={[{ label: 'Piece' }, { label: 'Who' }, { label: 'Hours', align: 'end', sort: 'number' }]}>
+        <TableGroup slot="groups" title="Monday, 21 December" note="7.5 h" columns={3}>
+            <tr><td>Oak side table</td><td>Ines Duarte</td><td>4</td></tr>
+            <tr><td>Beech stool</td><td>Sami Holm</td><td>3.5</td></tr>
+        </TableGroup>
+        <TableGroup slot="groups" title="Tuesday, 22 December" note="6 h" columns={3}>
+            <tr><td>Extending table</td><td>Ines Duarte</td><td>6</td></tr>
+        </TableGroup>
+        <tr slot="foot"><td>Total</td><td /><td>13.5</td></tr>
+    </Table>
+</Example>

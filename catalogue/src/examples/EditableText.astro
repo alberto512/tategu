@@ -1,0 +1,24 @@
+---
+import EditableText from 'tategu/EditableText.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic" note="Press it and write. Enter saves it, and Escape leaves it as it was.">
+    <EditableText name="piece" label="Name of the piece" value="Oak side table" required />
+</Example>
+<Example name="title">
+    <h1><EditableText name="title" label="Name of the project" value="Kitchen in old oak" size="large" required /></h1>
+    <p class="mt-1 text-muted">Four people, until 18 December</p>
+</Example>
+<Example name="empty" note="Without a name yet.">
+    <EditableText name="note" label="Name of the photograph" placeholder="Give it a name" />
+</Example>
+<Example name="long">
+    <div class="max-w-72"><EditableText name="long" label="Name of the piece" value="Extending table of my grandmother, with two boards that were made later" /></div>
+</Example>
+<Example name="disabled">
+    <EditableText name="fixed" label="Name of the piece" value="Walnut chair" disabled />
+</Example>

@@ -1,0 +1,33 @@
+/* What a button opens beside it, with words inside: Popover, AvatarGroup. */
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Under its button and not over it: the button says what this is about. */
+    .tg-menu.tg-popover {
+        top: calc(anchor(bottom) + 0.3125rem);
+        min-width: 0;
+        max-height: min(28rem, calc(100dvh - 1rem));
+        padding: 0.875rem 1rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+        background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-panel), transparent);
+        font-size: var(--tg-text-base);
+        font-weight: 400;
+        line-height: calc(var(--tg-leading) * 1.1);
+        white-space: normal;
+    }
+    /* These measure themselves, so they do not say how wide they want to be. */
+    .tg-popover :is(.tg-fields, .tg-repeater, .tg-facts, .tg-share, .tg-heat, .tg-table-place) {
+        contain-intrinsic-inline-size: 16rem;
+    }
+    @starting-style {
+        .tg-menu.tg-popover:popover-open {
+            transform: scale(0.8, 0.6);
+        }
+    }
+    @supports not (anchor-name: --x) {
+        .tg-menu.tg-popover {
+            top: 0;
+        }
+    }
+}

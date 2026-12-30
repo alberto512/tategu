@@ -1,0 +1,24 @@
+---
+import FilterDates from 'tategu/FilterDates.astro';
+import FilterMenu from 'tategu/FilterMenu.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const words = { locale: 'en-GB', clearLabel: 'Any day', orderMessage: 'The last day is before the first one', openLabel: 'Choose a day', previousLabel: 'Previous month', nextLabel: 'Next month', invalidMessage: 'Write a day, such as 8/1' };
+const states = [{ value: 'late', label: 'Late' }, { value: 'ready', label: 'Ready' }];
+---
+
+<Example name="basic" note="The button is as wide with days as without them." tall>
+    <div class="flex flex-wrap gap-2">
+        <FilterDates id="when" label="Dates" from={{ label: 'From', name: 'from' }} to={{ label: 'To', name: 'to' }} {...words} />
+        <FilterMenu id="when-state" name="state" label="State" options={states} clearLabel="Show all" />
+    </div>
+</Example>
+<Example name="chosen" tall>
+    <div class="flex flex-wrap gap-2">
+        <FilterDates id="chosen" label="Dates" from={{ label: 'From', name: 'first', value: '2026-12-08' }} to={{ label: 'To', name: 'last', value: '2026-12-19' }} {...words} />
+        <FilterDates id="only-one" label="Dates" from={{ label: 'From', name: 'since', value: '2025-11-03' }} to={{ label: 'To', name: 'until' }} {...words} />
+    </div>
+</Example>

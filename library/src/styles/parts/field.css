@@ -1,0 +1,216 @@
+/* The label, the help, the error and the box of every control that takes a value. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-field {
+        min-width: 0;
+        text-align: start;
+    }
+    .tg-field-head {
+        display: flex;
+        gap: 0.5rem;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 0.3125rem;
+    }
+    .tg-field-head:has(+ .tg-field-hint) {
+        margin-bottom: 0;
+    }
+    .tg-field-head[data-hidden] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tg-field-label {
+        min-width: 0;
+        color: var(--tg-ink);
+        font-size: var(--tg-text-label);
+        font-weight: 500;
+        line-height: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+    .tg-field-note,
+    .tg-field-hint {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-field-note {
+        flex: none;
+    }
+    /* The help is read before typing, so it goes before. */
+    .tg-field-hint {
+        margin: 0 0 0.375rem;
+    }
+    .tg-field-error {
+        display: flex;
+        gap: 0.375rem;
+        align-items: flex-start;
+        margin: 0.3125rem 0 0;
+        color: var(--tg-danger);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-field-error[hidden] {
+        display: none;
+    }
+    .tg-field-error svg {
+        flex: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        margin-top: 0.1875rem;
+        stroke-width: 2;
+    }
+
+    /* Where something goes in. With the focus it comes up, lighter. */
+    .tg-box {
+        position: relative;
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-width: 0;
+        height: var(--tg-height);
+        padding-inline: var(--tg-inset);
+        border-radius: var(--tg-radius-control);
+        cursor: text;
+        background: var(--tg-sunken);
+        box-shadow: inset 0 0 0 1px var(--tg-field-line);
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* Higher than one line: a pill would cut its text. */
+    .tg-box[data-tall] {
+        align-items: stretch;
+        height: auto;
+        padding: 0;
+        border-radius: var(--tg-radius-box);
+    }
+    @media (hover: hover) {
+        .tg-box:hover {
+            background: var(--tg-surface);
+        }
+    }
+    .tg-box:has(.tg-control:focus) {
+        /* In the dark a lighter one would look switched off. */
+        background: light-dark(var(--tg-raised), var(--tg-sunken));
+        box-shadow: none;
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -1px;
+    }
+    .tg-box:has([aria-invalid='true']):not(:has(.tg-control:focus)) {
+        box-shadow: inset 0 0 0 1px var(--tg-danger);
+    }
+    .tg-field:has(:is(input, select, textarea):disabled):not(
+        :has(:is(input, select, textarea):enabled, [data-loading], [data-waiting])
+    ) {
+        opacity: 0.5;
+    }
+    .tg-box-icon {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+    }
+    .tg-box-suffix {
+        flex: none;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-base);
+    }
+    /* A button inside the box: its corners follow the ones of the box. */
+    .tg-box-button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        --tg-side: calc(var(--tg-height) - 0.375rem);
+        width: var(--tg-side);
+        height: var(--tg-side);
+        margin: 0;
+        /* Its icon is on the same line as the arrow of a Select, and not its invisible box. */
+        margin-inline-end: calc((var(--tg-side) - 1rem) / -2 - 0.125rem);
+        padding: 0;
+        border: 0;
+        border-radius: calc(var(--tg-radius-control) - 0.1875rem);
+        color: var(--tg-muted);
+        background: transparent;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-box-button:hover {
+        color: var(--tg-ink);
+        background: var(--tg-hover);
+    }
+    .tg-box-button:focus-visible {
+        outline-offset: -1px;
+    }
+    .tg-box-button svg {
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+
+    .tg-control {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        color: var(--tg-ink);
+        background: transparent;
+        font-family: inherit;
+        font-size: var(--tg-text-base);
+        line-height: 1.375rem;
+        text-align: start;
+        text-overflow: ellipsis;
+        appearance: none;
+    }
+    /* What the project says of the whole field: figures may end at the same side as their column. */
+    .tg-control:where(.tg-field *) {
+        text-align: inherit;
+    }
+    /* The letters in the middle, in line with the ones of a button. */
+    input.tg-control:not([type='time']) {
+        padding-bottom: 1px;
+    }
+    /* With `100%` the browser cuts what a tall font has under the line: g, p, y. */
+    .tg-control:where(input:not([type='time'])) {
+        height: auto;
+    }
+    .tg-box > [hidden] {
+        display: none;
+    }
+    .tg-control::placeholder {
+        color: var(--tg-muted);
+        opacity: 1;
+    }
+    .tg-control:disabled {
+        cursor: not-allowed;
+        -webkit-text-fill-color: currentcolor;
+        opacity: 1;
+    }
+
+    /* Under 16 px, Safari on the iPhone zooms the page when a field is touched. */
+    @media (pointer: coarse) {
+        .tg-control {
+            font-size: max(1rem, var(--tg-text-base));
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-box {
+            border: 1px solid ButtonBorder;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-field-error {
+            translate: none !important;
+        }
+    }
+}

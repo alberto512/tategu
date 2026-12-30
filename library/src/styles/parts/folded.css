@@ -1,0 +1,123 @@
+/* A column that is one line when the window is narrow. It is a `<details>` that a wide window
+ * shows whole, so that it works without scripts. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-folded {
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-folded-line {
+        display: flex;
+        gap: 0.625rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: var(--tg-height);
+        padding: 0.25rem var(--tg-inset);
+        border: 1px solid var(--tg-edge);
+        border-radius: var(--tg-radius-control);
+        background: var(--tg-raised);
+        font-weight: 500;
+        list-style: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-folded-line::-webkit-details-marker {
+        display: none;
+    }
+    .tg-folded-label {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-folded-note {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--tg-muted);
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-folded-line > svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        margin-inline-start: auto;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+        transition: rotate var(--tg-motion-fold) var(--tg-ease-in-out);
+    }
+    .tg-folded[open]:not([data-tg-closing]) > .tg-folded-line > svg {
+        rotate: 180deg;
+    }
+    .tg-folded[open] > .tg-folded-line {
+        margin-bottom: 0.5rem;
+    }
+    .tg-folded-line:active {
+        background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 8%);
+    }
+    @media (hover: hover) {
+        .tg-folded-line:hover:not(:active) {
+            background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 4%);
+        }
+    }
+    @media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+        /* As a row of a grid it moves in every browser. */
+        .tg-folded::details-content {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: 0fr;
+            overflow: clip;
+            opacity: 0;
+            /* The same in both ways. */
+            transition:
+                grid-template-rows var(--tg-motion-fold) var(--tg-ease-in-out),
+                opacity calc(var(--tg-motion-fold) * 0.6) var(--tg-ease-in-out)
+                calc(var(--tg-motion-fold) * 0.2),
+                content-visibility var(--tg-motion-fold) allow-discrete;
+        }
+        .tg-folded > :not(summary) {
+            min-height: 0;
+        }
+        .tg-folded[open]:not([data-tg-closing])::details-content {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+    }
+    /* Where this is not understood it stays as a line that opens. */
+    @supports selector(::details-content) {
+        @media (width >= 64rem) {
+            .tg-folded::details-content {
+                content-visibility: visible;
+            }
+            .tg-folded > .tg-folded-line {
+                display: none;
+            }
+            /* In sight while the text moves, with its own way down when it is long. The space
+             * around it is for the shadow and the ring, that it would cut. */
+            .tg-beside-text {
+                --tg-beside-top: 1.5rem;
+                position: sticky;
+                top: calc(var(--tg-beside-top) - 0.75rem);
+                align-self: start;
+                box-sizing: border-box;
+                max-height: calc(100dvh - var(--tg-beside-top));
+                margin: -0.75rem;
+                padding: 0.75rem;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                scrollbar-width: thin;
+                scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+            }
+            :root:has(.tg-site[data-sticky]) .tg-beside-text {
+                --tg-beside-top: 5.5rem;
+            }
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-folded-line > svg {
+            transition: none;
+        }
+    }
+}

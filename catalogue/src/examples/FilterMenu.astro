@@ -1,0 +1,33 @@
+---
+import Field from 'tategu/Field.astro';
+import FilterMenu from 'tategu/FilterMenu.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const states = [
+    { value: 'waiting', label: 'Waiting for wood', count: 3 },
+    { value: 'bench', label: 'On the bench', count: 5 },
+    { value: 'ready', label: 'Ready to collect', count: 2 },
+    { value: 'late', label: 'Late', count: 1 },
+];
+const people = ['Ines Duarte', 'Tom Hale', 'Marta Vidal'].map((label) => ({ value: label, label }));
+---
+
+<Example name="basic" note="The number takes the place of the arrow, so the button keeps its width." tall="menu">
+    <form method="get" class="flex flex-wrap items-center gap-2">
+        <Field label="Find a repair" name="q" type="search" labelHidden placeholder="Find a repair" class="w-56" />
+        <FilterMenu id="state" name="state" label="State" values={['bench', 'late']} options={states} clearLabel="Show all" />
+        <FilterMenu id="person" name="person" label="Person" options={people} clearLabel="Show all" />
+    </form>
+</Example>
+<Example name="with-one-disabled" tall="menu">
+    <FilterMenu id="state-small" name="state-small" label="State" size="small" options={states.map((state) => ({ ...state, disabled: state.value === 'waiting' }))} clearLabel="Show all" />
+</Example>
+<Example name="single" note="One answer, that the button says. It closes when it is chosen." tall="menu">
+    <FilterMenu single id="order" name="order" label="Order by" value={'due'} options={[{ value: 'due', label: 'Due date' }, { value: 'price', label: 'Price' }, { value: 'customer', label: 'Name of the customer' }]} />
+</Example>
+<Example name="disabled">
+    <FilterMenu id="state-off" name="state-off" label="State" disabled options={states} clearLabel="Show all" />
+</Example>

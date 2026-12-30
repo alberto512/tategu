@@ -1,0 +1,71 @@
+---
+/**
+ * What something was, and what it is now.
+ *
+ * @use For each fact that changes: what an import is going to do, the versions of a document, a price that went up. In a Table, in Facts or in a Row.
+ * @avoid For how much a figure goes up or down use the `change` of Stat. For everything that has happened use Timeline. For a long text use Diff.
+ * @example
+ * <BeforeAfter before="120 €" after="140 €" beforeLabel="Before" afterLabel="Now" />
+ */
+import '../styles/parts/said.css';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'span'> {
+    /** Without it, it is new. */
+    before?: string;
+    /** Without it, it was taken out. */
+    after?: string;
+    /** Only read aloud, as "Before". */
+    beforeLabel: string;
+    /** Only read aloud, as "Now". */
+    afterLabel: string;
+}
+
+const { before, after, beforeLabel, afterLabel, class: className, ...rest } = Astro.props;
+---
+
+<span class:list={['tg-before-after', className]} {...rest}>{before !== undefined && <del data-gone={after === undefined || undefined}><span class="tg-said">{beforeLabel}: </span>{before}</del>}{before !== undefined && after !== undefined && <ArrowRight aria-hidden="true" />}{after !== undefined && <ins><span class="tg-said">{afterLabel}: </span>{after}</ins>}</span>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-before-after {
+        position: relative;
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0 0.375rem;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-before-after > del,
+    .tg-before-after > ins {
+        min-width: 0;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+    .tg-before-after > del {
+        color: var(--tg-muted);
+    }
+    /* Nothing comes after it, so it has to say it alone. */
+    .tg-before-after > [data-gone] {
+        text-decoration: line-through;
+    }
+    .tg-before-after > ins {
+        font-weight: 500;
+    }
+    .tg-before-after > svg {
+        flex: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+    }
+    .tg-before-after > svg:dir(rtl) {
+        rotate: 180deg;
+    }
+}
+</style>

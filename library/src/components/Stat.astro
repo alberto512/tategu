@@ -1,0 +1,134 @@
+---
+/**
+ * A figure that matters: large, with its unit small and grey.
+ *
+ * @also metric, KPI
+ * @use For the one that a page or a Card is about, or for two to four that are read together, side by side.
+ * @avoid For more than four, or for figures with the same weight as the rest: use Facts or Table. Never a figure that nobody would act on.
+ * @example
+ * <Stat label="Waiting to be paid" value="1,378" suffix="€" change="320 € less than in November" tone="ok" />
+ */
+import '../styles/parts/loading.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import TrendingDown from '@lucide/astro/icons/trending-down';
+import TrendingUp from '@lucide/astro/icons/trending-up';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+    label: string;
+    /** Already written as it is read, such as "1,378". */
+    value: string | number;
+    /** Small, after it: "€", "kg" or "/ 2,900 kcal". */
+    suffix?: string;
+    /** One sentence that gives it a meaning: what it is compared with. */
+    change?: string;
+    /** What the change means, which is not always the same as going up. */
+    tone?: 'neutral' | 'ok' | 'warning' | 'danger';
+    /** The change is a link to what has to be looked at. */
+    href?: string;
+    /** An arrow before the change. */
+    trend?: 'up' | 'down';
+    size?: 'medium' | 'large';
+    /** It has not arrived. It has the same size. */
+    loading?: boolean;
+}
+
+const { label, value, suffix, change, tone = 'neutral', href, trend, size = 'medium', loading, class: className, ...rest } = Astro.props;
+const Icon = trend ? { up: TrendingUp, down: TrendingDown }[trend] : tone === 'danger' || tone === 'warning' ? CircleAlert : undefined;
+---
+
+<div class:list={['tg-stat', className]} data-size={size} data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined} {...rest}>
+    <p class="tg-stat-label">{label}</p>
+    <p class="tg-stat-value">{loading ? <span class="tg-bone" /> : <Fragment>{value}{suffix && <span class="tg-stat-suffix">{` ${suffix}`}</span>}</Fragment>}</p>
+    {change && <p class="tg-stat-change" data-tone={tone}>{loading ? <span class="tg-bone" /> : <Fragment>{Icon && <Icon aria-hidden="true" />}{href ? <a href={href}>{change}</a> : <span>{change}</span>}</Fragment>}</p>}
+</div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-stat {
+        --tg-stat-size: 1.75rem;
+        min-width: 0;
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-stat[data-size='large'] {
+        --tg-stat-size: 2.5rem;
+    }
+    .tg-stat > p {
+        margin: 0;
+    }
+    .tg-stat-label {
+        color: var(--tg-muted);
+    }
+    .tg-stat > .tg-stat-value {
+        margin-top: 0.125rem;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-stat-size);
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+        overflow-wrap: anywhere;
+    }
+    .tg-stat-suffix {
+        color: var(--tg-muted);
+        font-family: var(--tg-font-body);
+        font-size: max(var(--tg-text-base), 0.5em);
+        font-weight: 400;
+        letter-spacing: 0;
+    }
+    .tg-stat > .tg-stat-change {
+        display: flex;
+        gap: 0.3125rem;
+        margin-top: 0.25rem;
+        color: var(--tg-muted);
+    }
+    .tg-stat-change[data-tone='ok'] {
+        color: var(--tg-ok);
+    }
+    .tg-stat-change[data-tone='warning'] {
+        color: var(--tg-warning);
+    }
+    .tg-stat-change[data-tone='danger'] {
+        color: var(--tg-danger);
+    }
+    .tg-stat-change > a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentcolor 40%, transparent);
+        text-underline-offset: 0.2em;
+    }
+    @media (pointer: coarse) {
+        .tg-stat-change > a {
+            position: relative;
+        }
+        .tg-stat-change > a::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem;
+        }
+    }
+    @media (hover: hover) {
+        .tg-stat-change > a:hover {
+            text-decoration-color: currentcolor;
+        }
+    }
+    .tg-stat-change svg {
+        flex: none;
+        width: 0.875rem;
+        height: 1.25rem;
+        stroke-width: 2;
+    }
+    .tg-stat .tg-bone {
+        display: inline-block;
+        width: 5rem;
+        height: 0.625em;
+    }
+    .tg-stat-change > .tg-bone {
+        width: 9rem;
+        height: 0.625rem;
+        margin-block: 0.3125rem;
+    }
+}
+</style>

@@ -1,0 +1,23 @@
+---
+import Pagination from 'tategu/Pagination.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const pagesOf = (name: string, first: number, pages: number) => {
+    const { at, to } = placeIn(Astro.url, name, String(first));
+    const page = Math.min(pages, Math.max(1, Number(at) || first));
+    return { page, pages, summary: `${page} of ${pages}`, hrefOf: (one: number) => to(String(one)) };
+};
+const said = { label: 'Pages', previousLabel: 'Previous', nextLabel: 'Next', pageLabel: 'Page' };
+---
+
+<Example name="basic" note="Press one. On a phone, only the two buttons and where it is.">
+    <Pagination {...said} {...pagesOf('page', 6, 24)} />
+</Example>
+<Example name="ends">
+    <Pagination {...said} {...pagesOf('few', 1, 3)} />
+    <Pagination {...said} {...pagesOf('last', 24, 24)} />
+</Example>

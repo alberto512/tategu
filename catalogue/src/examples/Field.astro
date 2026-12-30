@@ -1,0 +1,76 @@
+---
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import Plus from '@lucide/astro/icons/plus';
+import Button from 'tategu/Button.astro';
+import Field from 'tategu/Field.astro';
+import IconButton from 'tategu/IconButton.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic" note="Mark what is optional, not what is required.">
+    <div class="grid max-w-sm gap-4">
+        <Field label="Customer" name="customer" value="Nora Lindqvist" />
+        <Field label="Email" name="email" type="email" note="Optional" placeholder="name@example.com" invalidMessage="Write an email like name@example.com" />
+    </div>
+</Example>
+<Example name="hint" note="The hint is read before typing, so it goes before.">
+    <div class="max-w-sm">
+        <Field label="Workshop name" name="workshop" hint="Your customers see it on each receipt." />
+    </div>
+</Example>
+<Example name="types">
+    <div class="grid max-w-sm gap-4">
+        <Field label="Password" name="password" type="password" value="oak-and-elm" showLabel="Show the password" hideLabel="Hide the password" autocomplete="current-password" />
+        <Field label="Price" name="price" type="number" value="140" suffix="€" />
+        <Field label="Search repairs" name="q" type="search" value="oak" clearLabel="Clear the search" />
+        <Field label="Opens at" name="opens" type="time" value="09:30" class="max-w-36" />
+    </div>
+</Example>
+<Example name="multiline" note="It grows with what is written.">
+    <div class="max-w-sm">
+        <Field label="Notes" name="notes" multiline value="The left leg is loose. Keep the old varnish." />
+    </div>
+</Example>
+<Example name="message" note="What sends it stays at the foot while the box grows.">
+    <div class="max-w-md">
+        <Field label="Message to Nora Lindqvist" labelHidden name="message" multiline rows={1} placeholder="Write to Nora">
+            <IconButton slot="end" label="Send" type="submit" variant="primary"><ArrowUp aria-hidden="true" /></IconButton>
+        </Field>
+    </div>
+</Example>
+<Example name="error" note="Try it: the error comes when you leave the field, and goes as soon as it is right.">
+    <div class="grid max-w-sm gap-4">
+        <Field label="Email" name="wrong" type="email" value="nora@mail" error="Write an email like name@example.com" invalidMessage="Write an email like name@example.com" pattern=".+@.+\..+" />
+        <Field label="Notes" name="wrong-notes" multiline required error="Write what has to be repaired" />
+    </div>
+</Example>
+<Example name="disabled">
+    <div class="max-w-sm">
+        <Field label="Repair number" name="number" value="2041" disabled />
+    </div>
+</Example>
+<Example name="number" note="It takes “12,5” and “12.5”, and has its limits.">
+    <div class="max-w-xs">
+        <Field label="Hours" name="hours" type="number" min={1} max={40} value="2,5" suffix="h" invalidMessage="Between 1 and 40" />
+    </div>
+</Example>
+<Example name="loading" note="The same size as with its value. What is already known is drawn at once.">
+    <div class="grid max-w-sm gap-4">
+        <Field label="Customer" name="late" loading />
+        <Field label="Notes" name="late-notes" multiline loading />
+    </div>
+</Example>
+<Example name="beside-buttons" note="A field and a button beside it have the same height.">
+    <div class="flex max-w-md items-center gap-2">
+        <Field class="flex-1" label="Search repairs" name="search" type="search" labelHidden placeholder="Search" clearLabel="Clear the search" />
+        <Button variant="primary"><Plus slot="icon" aria-hidden="true" />Add</Button>
+    </div>
+</Example>
+<Example name="long-text">
+    <div class="max-w-60">
+        <Field label="The name of the person who will come to collect the piece" name="long" note="Optional" value="Maria del Carmen Fernandez de la Vega y Santos" error="This name is longer than what fits on the label of the piece" />
+    </div>
+</Example>

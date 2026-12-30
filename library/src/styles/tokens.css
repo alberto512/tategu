@@ -1,0 +1,168 @@
+/* Required, with no default. Without one, the component looks broken.
+ *
+ *   --tg-page            the background of the page
+ *   --tg-surface         what lies on the page, one step nearer
+ *   --tg-ink             text, 4.5:1 on page and surface
+ *   --tg-muted           secondary text, 4.5:1 on page and surface
+ *   --tg-line            a line that separates
+ *   --tg-field-line      the edge of a field, 3:1 on page and surface
+ *   --tg-accent          what acts, and a link: 4.5:1 on page and surface; with an `--tg-accent-ink`, 3:1. For a light one, such as a yellow, give there a darker one of the same
+ *   --tg-on-accent       text on the accent, 4.5:1
+ *   --tg-focus           the focus ring, 3:1 on page and surface
+ *   --tg-danger          text of a danger, 4.5:1 on page and surface
+ *   --tg-ok              the same for what went well
+ *   --tg-warning         the same for a warning
+ *   --tg-font-body       family of the text
+ *   --tg-font-title      family of the titles
+ *   --tg-radius-control  corners of buttons and fields
+ *   --tg-radius-surface  corners of panels and dialogs
+ *   --tg-control-height  the middle size of a control, with a mouse
+ */
+
+@layer theme, base, components, utilities;
+
+/* Optional: derived from the required ones. Declared on [data-theme] too, or a
+ * theme on one part of a page would keep the colours of the root. */
+:root,
+[data-theme] {
+    /* The line that a component draws: stronger when more contrast is asked for. */
+    --tg-edge: var(--tg-line);
+
+    /* Surfaces. In the dark, what is nearer is lighter. */
+    --tg-raised: light-dark(var(--tg-surface), color-mix(in oklab, var(--tg-surface), white 7%));
+    /* What is in the hand, nearer still. */
+    --tg-held: light-dark(var(--tg-raised), color-mix(in oklab, var(--tg-raised), white 6%));
+    /* Where something is written or chosen. In the dark it is lighter than what is around it, as
+     * in the light: darker, it is a hole. */
+    --tg-sunken: light-dark(
+        color-mix(in oklab, var(--tg-surface), var(--tg-ink) 1.5%),
+        color-mix(in oklab, var(--tg-ink) 5%, transparent)
+    );
+    --tg-hover: color-mix(in oklab, var(--tg-ink) 6%, transparent);
+    /* The knob of a Switch that is off. */
+    --tg-knob-color: light-dark(white, oklch(0.93 0 0));
+    /* And on. With square corners and a dark --tg-on-accent it looks like a hole: give the one of before. */
+    --tg-knob-on: var(--tg-on-accent);
+    --tg-press: color-mix(in oklab, var(--tg-ink) 11%, transparent);
+    --tg-groove: light-dark(
+        color-mix(in oklab, var(--tg-ink) 7%, transparent),
+        color-mix(in oklab, var(--tg-ink) 11%, transparent)
+    );
+    /* The accent where it is written or drawn on the page: a link, the line of a chart. A theme
+     * whose accent is too dark for that in the dark gives another one here. */
+    --tg-accent-ink: var(--tg-accent);
+    --tg-accent-hover: color-mix(in oklab, var(--tg-accent), var(--tg-ink) 14%);
+    /* A danger is readable on the page, so the page is readable on a danger. */
+    --tg-on-danger: var(--tg-page);
+    --tg-danger-hover: color-mix(in oklab, var(--tg-danger), var(--tg-ink) 14%);
+    /* In the light, a clean tint of the same colour: the colour itself, thinned over a grey, is
+     * dirty. A dark amber is brown, so the one of a warning is a little nearer to yellow. */
+    --tg-danger-soft: light-dark(
+        oklch(from var(--tg-danger) 0.935 0.022 h),
+        color-mix(in oklab, var(--tg-danger) 10%, transparent)
+    );
+    --tg-ok-soft: light-dark(
+        oklch(from var(--tg-ok) 0.94 0.022 h),
+        color-mix(in oklab, var(--tg-ok) 10%, transparent)
+    );
+    --tg-warning-soft: light-dark(
+        oklch(from var(--tg-warning) 0.945 0.035 calc(h + 12)),
+        color-mix(in oklab, var(--tg-warning) 12%, transparent)
+    );
+
+    /* Text */
+    --tg-text-base: 0.875rem;
+    --tg-text-label: 0.8125rem;
+    --tg-text-small: 0.75rem;
+    /* Of a Section, a Card or a Dialog. The one of a page grows with it, from 1.5rem. */
+    --tg-text-title: 1.0625rem;
+
+    /* Depth */
+    --tg-shadow-color: light-dark(oklch(0.25 0.02 260), oklch(0 0 0));
+    /* In the dark a shadow is hardly seen: what is nearer has some light on its upper edge. */
+    --tg-light: light-dark(transparent, oklch(1 0 0 / 0.06));
+    /* Its line is inside, as the one of a field: side by side, both measure the same. */
+    --tg-shadow-raised:
+        inset 0 1px 0 var(--tg-light),
+        inset 0 0 0 1px color-mix(in oklab, var(--tg-shadow-color) 12%, transparent),
+        0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 12%, transparent);
+    /* The edge of a Card: a thin line, or a soft shadow, as the project likes. In the dark it has
+     * none: it is lighter than the page. */
+    --tg-shadow-card:
+        inset 0 1px 0 var(--tg-light), 0 0 0 1px light-dark(var(--tg-edge), transparent);
+    --tg-shadow-float:
+        0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 8%, transparent),
+        0 6px 16px -4px color-mix(in oklab, var(--tg-shadow-color) 14%, transparent),
+        0 20px 48px -12px color-mix(in oklab, var(--tg-shadow-color) 26%, transparent);
+    /* A project may have round buttons and square fields. */
+    --tg-radius-button: var(--tg-radius-control);
+    /* A project may use pills. What is higher than one line cannot be one. */
+    --tg-radius-box: min(var(--tg-radius-control), 0.75rem);
+    --tg-radius-float: calc(var(--tg-radius-box) + 0.3125rem);
+
+    /* Glass: only on what floats. The more text it holds, the more solid. */
+    --tg-glass-filter: blur(24px) saturate(1.8);
+    --tg-glass-menu: 78%;
+    --tg-glass-panel: 90%;
+    --tg-glass-bar: 72%;
+    --tg-glass-edge: light-dark(oklch(1 0 0 / 0.85), oklch(1 0 0 / 0.16));
+    --tg-glass-line: light-dark(oklch(0.25 0.02 260 / 0.1), oklch(1 0 0 / 0.1));
+
+    /* Motion: a small spring for what enters, slides or is pressed. What leaves
+     * is fast and never bounces. */
+    --tg-motion-fast: 160ms;
+    --tg-motion-base: 320ms;
+    --tg-motion-slow: 480ms;
+    /* What opens in its place, and closes. */
+    --tg-motion-fold: 400ms;
+    --tg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    /* What opens or closes in its place: the same forwards and backwards. */
+    --tg-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+    --tg-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+    --tg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+    /* Sizes. A finger needs 44 px, whatever the project chose for the mouse. What is
+     * small keeps its look, and grows only where it can be pressed. */
+    --tg-height: var(--tg-control-height);
+    --tg-height-small: calc(var(--tg-control-height) - 0.25rem);
+    --tg-height-large: calc(var(--tg-control-height) + 0.5rem);
+
+    /* From the edge of a control to its text: more in a pill, or the curve would touch it. */
+    --tg-inset: max(0.625rem, min(var(--tg-radius-control), var(--tg-height) / 2) * 0.8);
+    --tg-leading-title: max(1.375rem, var(--tg-text-title) * 1.3);
+    /* From one line to the next, in what is written with `--tg-text-base`. */
+    --tg-leading: max(1.25rem, var(--tg-text-base) * 4 / 3);
+    --tg-panel-width: 26rem;
+    /* The line of SiteHeader and SiteFooter. */
+    --tg-site-width: 72rem;
+
+    /* What a person needs wins over the theme too, that is not in a layer. */
+    @media (pointer: coarse) {
+        --tg-height: max(var(--tg-control-height), 2.75rem) !important;
+        --tg-height-small: max(var(--tg-control-height) - 0.25rem, 2rem) !important;
+        --tg-height-large: max(var(--tg-control-height) + 0.5rem, 3rem) !important;
+    }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        --tg-glass-menu: 100% !important;
+        --tg-glass-panel: 100% !important;
+        --tg-glass-bar: 100% !important;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        --tg-glass-filter: none !important;
+        --tg-glass-menu: 100% !important;
+        --tg-glass-panel: 100% !important;
+        --tg-glass-bar: 100% !important;
+    }
+
+    @media (prefers-contrast: more) {
+        --tg-glass-filter: none !important;
+        --tg-glass-menu: 100% !important;
+        --tg-glass-panel: 100% !important;
+        --tg-glass-bar: 100% !important;
+        --tg-glass-line: var(--tg-field-line) !important;
+        --tg-edge: var(--tg-field-line);
+        --tg-shadow-card: 0 0 0 1px var(--tg-edge);
+    }
+}

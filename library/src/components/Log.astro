@@ -1,0 +1,377 @@
+---
+/**
+ * Lines that keep arriving, such as what an application or a machine says.
+ *
+ * @also console, terminal output
+ * @use Around several LogLine, the newest at the end. Give it a height, or put it in a page as high as the window (`tg-fill` of AppShell): it follows the last line, stops when the person goes up to read, and says how many arrived meanwhile.
+ * @avoid For what people write use Messages. For what is searched, ordered and compared use Table. For what happened to one thing use Timeline.
+ * @example
+ * <Log label="Lines of the shop" endLabel="Go to the last line" newLabel="New lines: {n}" max={2000} class="h-96">
+ *     {lines.map((one) => <LogLine time={one.time} level={one.level} source={one.service} href={`/logs/${one.id}`}>{one.text}</LogLine>)}
+ * </Log>
+ * @example
+ * <Log label="What the last copy said" endLabel="Go to the last line" newLabel="New lines: {n}" copyLabel="Copy this line" doneLabel="Copied" failText="It was not copied" class="max-h-80">…</Log>
+ * @slot default - The LogLine of each one.
+ * @slot start - Over the first one, and it moves with them: a Button that asks for the ones before. Put them before the first `<li>`, and what is read stays in its place.
+ * @script To add some, `append` them to `root.querySelector('ol')`. The easiest is that your server draws them: the recipe "A page that is watched".
+ * @script They are not read aloud, because they never end. Say what matters with a toast. When they are links, the whole list is one stop of the keyboard, and the arrows go through it.
+ * @script With `copyLabel`, the button is over the line under the pointer, the one that has the focus or, with a finger, the one that is pressed; on it, the arrows go from line to line. With a finger, a line that is a link is opened: let it be copied there.
+ * @script All its words, one line for each: `logText(root)` from `tategu/scripts/log.ts`. With `copyText` of CopyButton, a button of your own copies them.
+ */
+import '../styles/parts/fade.css';
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import type { HTMLAttributes } from 'astro/types';
+import CopyButton from './CopyButton.astro';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What they are, for screen readers. */
+    label: string;
+    /** The way back to the last one, when it is far. */
+    endLabel: string;
+    /** What it says instead when some have arrived meanwhile: `{n}` is how many. */
+    newLabel: string;
+    /** The oldest ones go when there are more, or a page that is open all day grows without end. */
+    max?: number;
+    /** What it says while there are none. */
+    emptyText?: string;
+    /** With it, each line has its button to copy it, such as "Copy this line". With `doneLabel` and `failText`. */
+    copyLabel?: string;
+    /** With it, there is a button over the lines that copies all of them, such as "Copy all of it", and `label` is seen beside it. With `doneLabel` and `failText`. */
+    copyAllLabel?: string;
+    /** What those buttons say for a moment afterwards, such as "Copied". */
+    doneLabel?: string;
+    /** What they say when the browser does not let it, such as "It was not copied". */
+    failText?: string;
+}
+
+const { label, endLabel, newLabel, max, emptyText, copyLabel, copyAllLabel, doneLabel = '', failText = '', class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-log', className]} data-tg-log data-max={max} data-new={newLabel} data-copies={Boolean(copyLabel) || undefined} {...rest}>
+    {copyAllLabel && <div class="tg-log-head"><span aria-hidden="true">{label}</span><CopyButton iconOnly size="small" value="" label={copyAllLabel} doneLabel={doneLabel} failText={failText} data-tg-log-copy /></div>}
+    <div class="tg-log-view tg-fade" role="log" aria-live="off" aria-label={label}>{Astro.slots.has('start') && <div class="tg-log-start"><slot name="start" /></div>}<ol role="list"><slot /></ol>{emptyText && <p class="tg-log-empty">{emptyText}</p>}</div>
+    {copyLabel && <CopyButton class="tg-log-one" iconOnly size="small" value="" label={copyLabel} doneLabel={doneLabel} failText={failText} data-tg-log-one />}
+    <button class="tg-log-end" type="button" hidden><ArrowDown aria-hidden="true" /><span data-tg-count>{endLabel}</span></button>
+</div>
+
+<script>
+    import '../scripts/log';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-log {
+        position: relative;
+        anchor-scope: --tg-log-line;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        /* The words are on the edge of the page, and what lights up goes a little out of it. */
+        margin-inline: -0.5rem;
+    }
+    .tg-fill .tg-log {
+        flex: 1;
+    }
+    .tg-log-view {
+        flex: 1;
+        min-height: 0;
+        container-type: inline-size;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: var(--tg-radius-box);
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+    }
+    .tg-log-view:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    /* What it is, and its button at the end of the lines. */
+    .tg-log-head {
+        display: flex;
+        flex: none;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: space-between;
+        padding-block: 0 0.25rem;
+        padding-inline: 0.5rem 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-log-head > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-log:not(:has(> .tg-log-view > ol > li)) > .tg-log-head > .tg-button {
+        visibility: hidden;
+    }
+    .tg-log-view > ol {
+        /* The new ones come in from under its edge, and what moves is not made longer by them. */
+        overflow: clip;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-log-start {
+        padding: 0.25rem 0.5rem 0.5rem;
+    }
+    .tg-log-empty {
+        margin: 0;
+        padding: 0.25rem 0.5rem;
+        color: var(--tg-muted);
+    }
+    .tg-log-view > ol:has(> li) ~ .tg-log-empty {
+        display: none;
+    }
+    /* Thousands of them: only the ones that are seen are drawn. */
+    .tg-log-item {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 1.625rem;
+    }
+    .tg-log-item[data-tg-new] {
+        content-visibility: visible;
+    }
+    .tg-log-line {
+        display: flex;
+        column-gap: 1.5ch;
+        padding: 0.1875rem 0.5rem;
+        border-radius: var(--tg-radius-box);
+        color: var(--tg-ink);
+        font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    /* The one that its button copies. */
+    .tg-log-item[data-tg-near] {
+        anchor-name: --tg-log-line;
+    }
+    .tg-log-item[data-tg-near] > .tg-log-line:not([aria-current='true']) {
+        background: var(--tg-hover);
+    }
+    /* One button for all the lines: it goes to the one that is looked at. Only its symbol, in the
+     * place that each line leaves at its end. */
+    .tg-log > .tg-button.tg-copy-icon.tg-log-one[data-tg-log-one] {
+        position: absolute;
+        position-anchor: --tg-log-line;
+        position-visibility: anchors-visible;
+        top: anchor(top, 0px);
+        inset-inline-end: anchor(end, 0px);
+        width: 1.875rem;
+        min-width: 0;
+        height: 1.625rem;
+        min-height: 0;
+        margin: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--tg-muted);
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-log > .tg-button.tg-copy-icon.tg-log-one[data-tg-log-one]:is(:hover, :active, [data-state='done']) {
+        color: var(--tg-ink);
+    }
+    .tg-log > .tg-log-one svg {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+    .tg-log[data-copies] .tg-log-line {
+        padding-inline-end: 2rem;
+    }
+    .tg-log > .tg-log-one:not([data-tg-shown]) {
+        opacity: 0;
+        pointer-events: none;
+    }
+    .tg-log-line > time,
+    .tg-log-level,
+    .tg-log-source {
+        flex: none;
+        color: var(--tg-muted);
+        white-space: nowrap;
+    }
+    /* The same for all, or their words would not be one under another. */
+    .tg-log-level {
+        min-width: 7ch;
+    }
+    .tg-log-source {
+        width: 10ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tg-log-text {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    a.tg-log-line > .tg-log-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-log-text mark {
+        border-radius: 0.1875rem;
+        background: color-mix(in oklab, var(--tg-accent-ink) 22%, transparent);
+        color: inherit;
+    }
+    .tg-log-item[data-tone] .tg-log-level {
+        font-weight: 600;
+    }
+    .tg-log-item[data-tone='warning'] .tg-log-level {
+        color: var(--tg-warning);
+    }
+    .tg-log-item[data-tone='danger'] .tg-log-level {
+        color: var(--tg-danger);
+    }
+    .tg-log-line[aria-current='true'] {
+        background: var(--tg-press);
+    }
+    @media (hover: hover) {
+        a.tg-log-line:hover:not([aria-current='true']) {
+            background: var(--tg-hover);
+        }
+    }
+    .tg-log-line:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    /* A finger has nothing to press until it has chosen a line, and then more than what is drawn. */
+    @media (hover: none) {
+        .tg-log > .tg-log-one:not([data-tg-shown]) {
+            visibility: hidden;
+        }
+    }
+    @media (pointer: coarse) {
+        .tg-log > .tg-log-one::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem -0.5rem;
+        }
+        /* The first line is not over what is pressed of its button. */
+        .tg-log-head {
+            min-height: 2.75rem;
+            padding-bottom: 0;
+        }
+        /* A small button is pressed further out than it looks. */
+        .tg-log-start {
+            padding-block: 0.75rem;
+        }
+        a.tg-log-line {
+            align-items: center;
+            box-sizing: border-box;
+            min-height: 2.75rem;
+        }
+    }
+    .tg-log-end {
+        position: absolute;
+        inset-block-end: 0.5rem;
+        inset-inline: 0;
+        display: flex;
+        gap: 0.375rem;
+        align-items: center;
+        width: max-content;
+        max-width: calc(100% - 1rem);
+        min-height: var(--tg-height);
+        margin-inline: auto;
+        padding-block: 0;
+        padding-inline: 0.625rem 0.875rem;
+        border: 0;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-menu), transparent);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+        box-shadow:
+            inset 0 1px 0 var(--tg-glass-edge),
+            0 0 0 1px var(--tg-glass-line),
+            0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 12%, transparent);
+        color: var(--tg-ink);
+        font: inherit;
+        font-size: var(--tg-text-label);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            translate var(--tg-motion-base) var(--tg-ease-spring),
+            scale var(--tg-motion-fast) var(--tg-ease-out),
+            display var(--tg-motion-fast) allow-discrete;
+    }
+    .tg-log-end > svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-log-end:active {
+        scale: 0.97;
+    }
+    .tg-log-end:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: 2px;
+    }
+    .tg-log-end[hidden] {
+        display: none;
+        opacity: 0;
+        translate: 0 0.5rem;
+    }
+    @starting-style {
+        .tg-log-end:not([hidden]) {
+            opacity: 0;
+            translate: 0 0.5rem;
+        }
+    }
+    /* With little room, its words go under what says when and who. */
+    @container (width < 40rem) {
+        /* Each one has its own height here: what is read would jump when the ones above are drawn. */
+        .tg-log-item {
+            content-visibility: visible;
+        }
+        .tg-log-line {
+            flex-wrap: wrap;
+            padding-block: 0.375rem;
+        }
+        .tg-log > .tg-button.tg-copy-icon.tg-log-one[data-tg-log-one] {
+            margin-block: 0.1875rem;
+        }
+        .tg-log-text {
+            flex: 1 0 100%;
+        }
+        a.tg-log-line > .tg-log-text {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            white-space: normal;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-log-end {
+            border: 1px solid ButtonBorder;
+        }
+        .tg-log-line[aria-current='true'] {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-log-end {
+            translate: none !important;
+            scale: none !important;
+        }
+    }
+    @media print {
+        .tg-log-view {
+            overflow: visible;
+            mask-image: none;
+        }
+        .tg-log-item {
+            content-visibility: visible;
+        }
+    }
+}
+</style>

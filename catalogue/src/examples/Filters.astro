@@ -1,0 +1,46 @@
+---
+import EmptyState from 'tategu/EmptyState.astro';
+import Field from 'tategu/Field.astro';
+import FilterMenu from 'tategu/FilterMenu.astro';
+import Filters from 'tategu/Filters.astro';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Example from '@/components/Example.astro';
+import { repairs } from '@/screens/repairs';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const asked = Astro.url.searchParams;
+const q = asked.get('q') ?? '';
+const states = asked.getAll('state');
+const order = asked.get('order') ?? 'due';
+// To see what happens when they do not arrive.
+if (q === 'fail' && Astro.request.headers.get('accept') === 'text/html') throw new Error('It fails on purpose, to show what happens then');
+
+const stateOf = (repair: (typeof repairs)[number]) => (repair.late ? 'late' : 'open');
+const found = repairs
+    .filter((one) => `${one.piece} ${one.customer} ${one.job}`.toLowerCase().includes(q.trim().toLowerCase()))
+    .filter((one) => states.length === 0 || states.includes(stateOf(one)))
+    .sort((a, b) => (order === 'price' ? Number(b.price) - Number(a.price) : a.due.localeCompare(b.due)));
+const count = (state: string) => repairs.filter((one) => stateOf(one) === state).length;
+const words = { submitLabel: 'Search', failText: 'The repairs did not arrive.', retryLabel: 'Try again' };
+/** The theme of this preview, which is in its address too. */
+const kept = ['theme', 'mode'].flatMap((name) => (asked.has(name) ? [{ name, value: asked.get(name) ?? '' }] : []));
+---
+
+<Example name="basic" note="Write, or choose a state. With the word 'fail' the server does not answer." tall>
+    <Filters results="found" summary={found.length === 1 ? '1 repair' : `${found.length} repairs`} {...words}>
+        <Field name="q" type="search" label="Search repairs" labelHidden placeholder="Search" clearLabel="Clear the search" value={q} />
+        <FilterMenu id="state-filter" name="state" label="State" values={states} options={[{ value: 'late', label: 'Late', count: count('late') }, { value: 'open', label: 'In time', count: count('open') }]} clearLabel="Show all" />
+        <FilterMenu single id="order-filter" name="order" label="Order by" value={order} options={[{ value: 'due', label: 'By date' }, { value: 'price', label: 'By price' }]} />
+        {kept.map((one) => <input type="hidden" {...one} />)}
+    </Filters>
+    <div id="found" class="mt-4">
+        {found.length > 0 ? (
+            <List label="Repairs">{found.map((one) => <Row title={one.piece} detail={one.customer} href={`#${one.id}`}><span slot="end">{one.price} €</span></Row>)}</List>
+        ) : (
+            <EmptyState title="No repair matches">Try another word, or another state.</EmptyState>
+        )}
+    </div>
+</Example>

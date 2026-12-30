@@ -1,0 +1,12 @@
+---
+import Preview from '@/layouts/Preview.astro';
+import { readLoad } from '@/lib/late';
+import { screens } from '@/lib/screens';
+
+const screen = screens.find(({ slug }) => slug === Astro.params.screen);
+if (!screen) return new Response('Not found', { status: 404 });
+---
+
+<Preview title={screen.title}>
+    <screen.Screen load={readLoad(Astro.url.searchParams.get('load'))} />
+</Preview>

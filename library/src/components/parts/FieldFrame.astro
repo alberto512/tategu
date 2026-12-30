@@ -1,0 +1,48 @@
+---
+/** The label, the help and the error of a control. Only for the library's own components. */
+import '../../styles/parts/field.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+
+export interface FieldFrameProps {
+    /** What it asks for. Always there. */
+    label: string;
+    /** The name with which it is sent. It is also its id, unless `id` is given. */
+    name: string;
+    /** Only when the page has two controls with the same name. */
+    id?: string;
+    /** Keeps the label only for screen readers. For a search beside its results. */
+    labelHidden?: boolean;
+    /** A word at the end of the label, such as "Optional". */
+    note?: string;
+    /** What helps to answer. Not what the label already says. */
+    hint?: string;
+    /** An error found by the server. */
+    error?: string;
+    class?: string;
+}
+
+interface Props extends FieldFrameProps, Omit<HTMLAttributes<'div'>, 'class' | 'id'> {
+    id: string;
+}
+
+const { id, name: _name, label, labelHidden, note, hint, error, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-field', className]} {...rest}>
+    <div class="tg-field-head" data-hidden={labelHidden || undefined}>
+        <label class="tg-field-label" id={`${id}-label`} for={id}>{label}</label>
+        {note && <span class="tg-field-note">{note}</span>}
+        <slot name="note" />
+    </div>
+    {hint && <p class="tg-field-hint" id={`${id}-hint`}>{hint}</p>}
+    <slot />
+    <p class="tg-field-error" id={`${id}-error`} hidden={!error}>
+        <CircleAlert aria-hidden="true" />
+        <span data-tg-error-text>{error}</span>
+    </p>
+</div>
+
+<script>
+    import '../../scripts/field';
+</script>

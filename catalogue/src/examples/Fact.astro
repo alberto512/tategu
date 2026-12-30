@@ -1,0 +1,18 @@
+---
+import Badge from 'tategu/Badge.astro';
+import CopyButton from 'tategu/CopyButton.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="contents" note="A text, a state, something to copy, and something not known.">
+    <Facts>
+        <Fact label="State"><Badge tone="warning">Waiting for wood</Badge></Fact>
+        <Fact label="Number"><span class="flex items-center gap-1">REP-2041 <CopyButton iconOnly size="small" value="REP-2041" label="Copy the number" doneLabel="Copied" failText="It was not copied" /></span></Fact>
+        <Fact label="Given back"><span class="text-muted">Not yet</span></Fact>
+    </Facts>
+</Example>

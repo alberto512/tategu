@@ -1,0 +1,36 @@
+---
+/**
+ * A few words about something that is already understood without them. They are seen with the pointer or the keyboard, never with a finger.
+ *
+ * @use For what a short label leaves out, such as a shortcut or a complete date. Around one thing that can have the focus.
+ * @avoid For an icon alone use IconButton, which has its own. For what everybody has to read, write it in the page. Nor to say why a button is disabled: the keyboard does not get to it.
+ * @example
+ * <Tooltip text="Friday, 8 January 2027"><Button variant="ghost">8 Jan</Button></Tooltip>
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/tooltip.css';
+
+interface Props {
+    /** A few words, without a link or a button. */
+    text: string;
+}
+
+const { text } = Astro.props;
+---
+
+<span class="tg-tooltip-around" data-tg-tooltip={text} data-tg-tooltip-around><slot /></span>
+
+<script>
+    import '../scripts/tooltip';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* It is not there for the layout of whoever uses it. */
+    .tg-tooltip-around {
+        display: contents;
+    }
+}
+</style>

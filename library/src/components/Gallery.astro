@@ -1,0 +1,232 @@
+---
+/**
+ * Several pictures of one thing, small, that open large one after another.
+ *
+ * @use For the photographs of an order, a place or a person. Large, they pass with the finger, the arrows or the buttons.
+ * @avoid When a small picture has to be seen whole: they are cut to a square. For a picture that is part of a text use `<img>`. For pictures that go to another page use Tiles.
+ * @example
+ * <Gallery id="photos" label="Photographs" pictures={[{ src: '/chair.jpg', alt: 'The broken leg, from below', width: 1600, height: 1200 }]} openLabel="Open" closeLabel="Close" previousLabel="Previous picture" nextLabel="Next picture" />
+ * @example
+ * <Gallery id="photos" variant="lead" label="Pictures of the lamp" pictures={pictures} openLabel="Open" closeLabel="Close" previousLabel="Previous picture" nextLabel="Next picture" />
+ * @script For other pictures, such as the ones of another colour, put it in an element with an `id` and ask for it again with `refreshParts`. Its `id` is the one of what opens large, and the pictures of the page are outside of it.
+ */
+import '../styles/parts/dialog.css';
+import '../styles/parts/float.css';
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import X from '@lucide/astro/icons/x';
+import type { HTMLAttributes } from 'astro/types';
+import IconButton from './IconButton.astro';
+
+export interface GalleryPicture {
+    src: string;
+    /** What is seen in it. */
+    alt: string;
+    width: number;
+    height: number;
+    /** A smaller file for the list. */
+    thumbnail?: string;
+    /** Under it, when it is large. */
+    caption?: string;
+}
+
+interface Props extends HTMLAttributes<'ul'> {
+    id: string;
+    /** What they are, such as "Photographs of the chair". */
+    label: string;
+    pictures: GalleryPicture[];
+    size?: 'small' | 'medium';
+    /** `lead` when it is the thing itself, a product or a place: the first one is large, over the others. */
+    variant?: 'plain' | 'lead';
+    openLabel: string;
+    closeLabel: string;
+    previousLabel: string;
+    nextLabel: string;
+}
+
+const { id, label, pictures, size = 'medium', variant, openLabel, closeLabel, previousLabel, nextLabel, class: className, ...rest } = Astro.props;
+---
+
+<ul class:list={['tg-gallery', className]} role="list" aria-label={label} data-size={size} data-variant={variant} {...rest}>
+    {pictures.map((picture, index) => (
+        <li>
+            <button type="button" class="tg-thumbnail" commandfor={id} command="show-modal" aria-label={`${openLabel}: ${picture.alt}`} data-tg-picture={index}>
+                <img src={index === 0 && variant === 'lead' ? picture.src : (picture.thumbnail ?? picture.src)} alt="" width={picture.width} height={picture.height} loading={index === 0 && variant === 'lead' ? 'eager' : 'lazy'} decoding="async" />
+            </button>
+        </li>
+    ))}
+</ul>
+<dialog class="tg-dialog tg-viewer" id={id} data-tg-dialog="viewer" tabindex="-1" aria-label={label}>
+    <ul class="tg-viewer-strip" role="list" data-tg-viewer>
+        {pictures.map((picture, index) => (
+            <li>
+                <figure>
+                    <img src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} loading="lazy" decoding="async" />
+                    <figcaption>{pictures.length > 1 && <span dir="ltr">{index + 1} / {pictures.length}</span>}{picture.caption}</figcaption>
+                </figure>
+            </li>
+        ))}
+    </ul>
+    <div class="tg-viewer-close"><IconButton label={closeLabel} tooltip={false} commandfor={id} command="close"><X aria-hidden="true" /></IconButton></div>
+    {pictures.length > 1 && (
+        <div class="tg-viewer-moves">
+            <IconButton label={previousLabel} tooltip={false} data-tg-viewer-go="-1"><ChevronLeft aria-hidden="true" /></IconButton>
+            <IconButton label={nextLabel} tooltip={false} data-tg-viewer-go="1"><ChevronRight aria-hidden="true" /></IconButton>
+        </div>
+    )}
+</dialog>
+
+<script>
+    import '../scripts/gallery';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-gallery[data-size='small'] {
+        grid-template-columns: repeat(auto-fill, minmax(4rem, 4.5rem));
+    }
+    .tg-gallery[data-variant='lead'] {
+        grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+    }
+    .tg-gallery[data-variant='lead'] > :first-child {
+        grid-column: 1 / -1;
+    }
+    .tg-thumbnail {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--tg-radius-box);
+        background: var(--tg-sunken);
+        cursor: zoom-in;
+        -webkit-tap-highlight-color: transparent;
+        transition: scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-thumbnail > img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    @media (hover: hover) {
+        .tg-thumbnail:hover > img {
+            opacity: 0.86;
+        }
+    }
+    .tg-thumbnail:active {
+        scale: 0.97;
+        transition-duration: 60ms;
+    }
+
+    .tg-viewer {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        margin: 0;
+        border-radius: 0;
+        background: var(--tg-page);
+        box-shadow: none;
+        /* From its small picture, and back to the one of what is seen. */
+        --tg-away: scale(0.3);
+    }
+    /* All of the window: with the spring, the page would be seen at its edges. */
+    .tg-viewer[open] {
+        transition-timing-function: var(--tg-ease-out);
+        transition-duration: var(--tg-motion-fast), var(--tg-motion-base);
+    }
+    @starting-style {
+        .tg-viewer[open] {
+            transform: scale(0.3);
+        }
+    }
+    .tg-viewer-strip {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        overflow: auto hidden;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        list-style: none;
+    }
+    .tg-viewer-strip > li {
+        flex: none;
+        width: 100%;
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+    }
+    .tg-viewer figure {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        height: 100%;
+        margin: 0;
+        padding: 3.75rem 1rem 1rem;
+    }
+    .tg-viewer figure > img {
+        display: block;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        object-fit: contain;
+    }
+    .tg-viewer figcaption {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        gap: 0 0.75rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 3rem;
+        padding-block: 0.75rem 0;
+        padding-inline: 0.25rem 6.5rem;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-viewer figcaption > span {
+        color: var(--tg-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .tg-viewer-close,
+    .tg-viewer-moves {
+        position: absolute;
+        right: 0.75rem;
+        display: flex;
+        gap: 0.25rem;
+    }
+    .tg-viewer-close {
+        top: 0.75rem;
+    }
+    .tg-viewer-moves {
+        /* In line with the words. */
+        bottom: calc(2.125rem - var(--tg-height) / 2);
+        background: var(--tg-page);
+    }
+    .tg-viewer-moves svg:dir(rtl) {
+        rotate: 180deg;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-thumbnail {
+            scale: none !important;
+        }
+    }
+}
+</style>

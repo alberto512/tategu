@@ -1,0 +1,32 @@
+[
+    {
+        "label": "Oak side table",
+        "hint": "Nora Lindqvist",
+        "keywords": "leg joint",
+        "href": "#oak"
+    },
+    {
+        "label": "Walnut dining chair",
+        "hint": "Tomas Reuter",
+        "keywords": "seat webbing",
+        "href": "#walnut"
+    },
+    {
+        "label": "Beech stool",
+        "hint": "Iris Okafor",
+        "keywords": "wax",
+        "href": "#beech"
+    },
+    {
+        "label": "Side drawer of pine",
+        "hint": "Nora Lindqvist",
+        "keywords": "runs",
+        "href": "#side"
+    },
+    {
+        "label": "Extending table",
+        "hint": "Iris Okafor",
+        "keywords": "brass leaves",
+        "href": "#extending"
+    }
+]

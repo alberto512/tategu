@@ -1,0 +1,148 @@
+---
+/**
+ * One answer of up to six, all of them in sight.
+ *
+ * @use For two to six options, above all when each one needs an explanation.
+ * @avoid For short options that change what is seen use SegmentedControl. For a longer list use Select. For several answers use CheckboxGroup.
+ * @example
+ * <RadioGroup label="Delivery" name="delivery" value="collect" options={[{ value: 'collect', label: 'They collect it' }, { value: 'van', label: 'With the van', hint: 'Only on Thursdays' }]} />
+ */
+import '../styles/parts/choice.css';
+import '../styles/parts/loading.css';
+import type Check from '@lucide/astro/icons/check';
+import type { HTMLAttributes } from 'astro/types';
+import type { FieldFrameProps } from './parts/FieldFrame.astro';
+import GroupFrame from './parts/GroupFrame.astro';
+
+export interface RadioOption {
+    value: string;
+    label: string;
+    hint?: string;
+    /** At the end of its box, when it tells it apart sooner than its words. Only with `boxes`. */
+    icon?: typeof Check;
+    /** A picture over its words, when what is chosen is how something looks. Only with `boxes`. */
+    src?: string;
+    disabled?: boolean;
+}
+
+interface Props extends FieldFrameProps, Omit<HTMLAttributes<'div'>, 'class' | 'id'> {
+    options: RadioOption[];
+    /** `boxes` for short words in a line, or for options that have to stand out: with a `hint` each one has its own line. */
+    variant?: 'plain' | 'boxes';
+    value?: string;
+    required?: boolean;
+    /** What it says when it is required and nothing is chosen. */
+    invalidMessage?: string;
+    disabled?: boolean;
+    /** The id of the form that it goes with, when it is outside. */
+    form?: string;
+    /** Its value has not arrived. Draw it again without this when it does. */
+    loading?: boolean;
+}
+
+const { options, variant, value, required, invalidMessage, disabled, form, loading, ...frame } = Astro.props;
+const id = frame.id ?? frame.name;
+if (variant !== 'boxes' && options.some(({ icon, src }) => icon || src)) throw new Error(`RadioGroup "${frame.label}": an icon or a picture needs \`variant="boxes"\`.`);
+---
+
+<GroupFrame {...frame} id={id} required={required} aria-disabled={disabled ? 'true' : undefined} aria-busy={loading ? 'true' : undefined}>
+    <div class="tg-choices" data-variant={variant} data-hints={options.some(({ hint, src }) => hint || src) || undefined} data-pictures={options.some(({ src }) => src) || undefined}>
+        {
+            options.map((option, index) => (
+                <label class="tg-choice" data-tg-target data-loading={loading || undefined}>
+                    {option.src && <img class="tg-choice-picture" src={option.src} alt="" loading="lazy" decoding="async" />}
+                    <span class="tg-mark">
+                        <input
+                            type="radio"
+                            id={`${id}-${index + 1}`}
+                            name={frame.name}
+                            form={form}
+                            value={option.value}
+                            checked={option.value === value && !loading}
+                            required={required}
+                            disabled={disabled || option.disabled || loading}
+                            aria-invalid="false"
+                            aria-labelledby={`${id}-${index + 1}-label`}
+                            aria-describedby={option.hint ? `${id}-${index + 1}-hint` : undefined}
+                            data-tg-control={id}
+                            data-tg-invalid={invalidMessage}
+                        />
+                        <span class="tg-dot" />
+                        {loading && <span class="tg-bone" data-round />}
+                    </span>
+                    <span class="tg-choice-text">
+                        <span id={`${id}-${index + 1}-label`}>{option.label}</span>
+                        {option.hint && <span class="tg-choice-hint" id={`${id}-${index + 1}-hint`}>{option.hint}</span>}
+                    </span>
+                    {option.icon && <option.icon class="tg-choice-icon" aria-hidden="true" />}
+                </label>
+            ))
+        }
+    </div>
+</GroupFrame>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-dot {
+        position: relative;
+        /* Four pixels to its ring, at any size. */
+        width: calc(100% - 0.5rem);
+        height: calc(100% - 0.5rem);
+        border-radius: 50%;
+        background: var(--tg-accent);
+        pointer-events: none;
+        scale: 0;
+        transition: scale 100ms var(--tg-ease-exit);
+    }
+    .tg-mark > input:checked + .tg-dot {
+        scale: 1;
+        transition: scale var(--tg-motion-base) var(--tg-ease-spring);
+    }
+    /* Under the picture, or before the icon, the mark and the words are where they always are. */
+    .tg-choice:has(> .tg-choice-icon) {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .tg-choice-icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+        transition: color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-choice:has(:checked) > .tg-choice-icon {
+        color: var(--tg-ink);
+    }
+    /* Two in a row on a phone: they are compared with each other. */
+    .tg-choices[data-pictures] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, 22%)), 1fr));
+    }
+    .tg-choices[data-pictures]:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, clamp(22%, (36rem - 100%) * 999, 40%))), 1fr));
+    }
+    /* What is left over of the height goes under the words, or they would not be in line. */
+    .tg-choice:has(> .tg-choice-picture) {
+        align-content: start;
+    }
+    .tg-choice-picture {
+        grid-column: 1 / -1;
+        width: 100%;
+        margin-bottom: 0.625rem;
+        aspect-ratio: 8 / 5;
+        border-radius: max(min(var(--tg-radius-box), 0.25rem), var(--tg-radius-box) - 0.5rem);
+        background: var(--tg-groove);
+        object-fit: cover;
+    }
+    @media (forced-colors: active) {
+        .tg-dot {
+            background: Highlight;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-dot {
+            transition: none !important;
+        }
+    }
+}
+</style>

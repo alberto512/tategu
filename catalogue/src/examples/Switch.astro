@@ -1,0 +1,35 @@
+---
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Switch from 'tategu/Switch.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic" note="One under another, they make a list of settings.">
+    <div class="max-w-md divide-y divide-line">
+        <Switch class="py-1.5" label="Messages by email" name="by-email" checked hint="When a repair changes." />
+        <Switch class="py-1.5" label="Messages by phone" name="by-phone" />
+        <Switch class="py-1.5" label="Ask for a deposit" name="deposit" checked />
+    </div>
+</Example>
+<Example name="in-a-list" note="The words are of the row, and the switch says them only aloud.">
+    <List label="Days" class="max-w-md">
+        <Row title="Two people at the counter" detail="Only on Saturdays"><Switch slot="end" label="Two people at the counter" labelHidden name="two" checked /></Row>
+        <Row title="Collections on Mondays" detail="The workshop is closed"><Switch slot="end" label="Collections on Mondays" labelHidden name="mondays" /></Row>
+    </List>
+</Example>
+<Example name="error">
+    <div class="max-w-md">
+        <Switch label="Messages by email" name="wrong" error="It was not saved. Try again." />
+    </div>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="max-w-md">
+        <Switch label="Two people at the counter" name="fixed-on" checked disabled />
+        <Switch label="Open on Saturdays" name="fixed-off" disabled />
+        <Switch label="Messages by email" name="late" loading />
+    </div>
+</Example>

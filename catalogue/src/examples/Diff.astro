@@ -1,0 +1,66 @@
+---
+import Diff from 'tategu/Diff.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+
+const words = { removedLabel: 'Taken out', addedLabel: 'Added', sameLabel: 'Lines without changes: {n}', emptyText: 'The two versions are the same' };
+const second = `The table is taken apart, and the four joints are cleaned.
+The old glue comes off with warm water, without touching the wood.
+Each joint is glued with hide glue and stays clamped for two days.
+The varnish stays as it is, with its marks.
+
+The price is 140 €, and it does not include the way.
+A deposit of 40 € is paid when the piece arrives.
+The rest is paid when it is collected.
+
+The work takes two weeks.
+If something else is found inside, we ask before going on.
+The piece is kept for three months after it is ready.
+The repair has a guarantee of two years.`;
+const third = second
+    .replace('stays clamped for two days', 'stays clamped for three days')
+    .replace('The varnish stays as it is, with its marks.', 'The top is sanded and oiled twice.\nThe varnish of the legs stays as it is, with its marks.')
+    .replace('140 €, and it does not include the way', '180 €, and it includes the way')
+    .replace('The piece is kept for three months after it is ready.\n', '');
+const config = `service: checkout
+region: eu-west
+replicas: 2
+
+limits:
+  memory: 512Mi
+  cpu: 500m
+
+env:
+  PAYMENTS_URL: https://payments.internal
+  RETRY: "3"
+  LOG_LEVEL: info
+  CACHE_SECONDS: "60"
+
+health:
+  path: /health
+  every: 10s
+  after: 3
+
+alerts:
+  - errors > 2 %
+  - latency > 800 ms`;
+const nextConfig = config.replace('replicas: 2', 'replicas: 4').replace('512Mi', '1Gi').replace('latency > 800 ms', 'latency > 500 ms\n  - queue > 1000');
+---
+
+<Example name="basic" note="Two versions of an estimate. Make the window narrow: one goes under the other.">
+    <Diff label="Changes of the estimate" before={second} after={third} beforeLabel="Version 2" afterLabel="Version 3" {...words} />
+</Example>
+<Example name="code" note="A configuration before it is saved.">
+    <Diff label="Changes of checkout.yaml" code before={config} after={nextConfig} beforeLabel="In use" afterLabel="Yours" {...words} />
+</Example>
+<Example name="new-and-equal">
+    <div class="grid gap-6">
+        <Diff label="A new note" before="" after={'Bring it any morning.\nWe close on Mondays.'} beforeLabel="Nothing" afterLabel="Version 1" {...words} />
+        <Diff label="Version 3 against version 3" before={second} after={second} beforeLabel="Version 2" afterLabel="Version 2, again" {...words} />
+    </div>
+</Example>
+<Example name="long-lines">
+    <Diff label="Changes of the address" code before="https://workshop.example/repairs/2041/photos/left-leg-before-the-work-with-the-old-glue-still-inside.jpg?size=large" after="https://workshop.example/repairs/2041/photos/left-leg-after-the-work-with-the-old-glue-still-inside.jpg?size=small" beforeLabel="The address of the photograph that was there" afterLabel="The one that takes its place" {...words} />
+</Example>

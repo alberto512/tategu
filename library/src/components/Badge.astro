@@ -1,0 +1,75 @@
+---
+/**
+ * A word about the state of something, or a small fact beside a title.
+ *
+ * @also chip, tag
+ * @use Only for what is out of the ordinary: "Late", "Draft", "New". `neutral` is a quiet pill; the others are coloured words with an icon.
+ * @avoid On every row of a list: what is on all of them says nothing. For a message with a sentence use Notice.
+ * @example
+ * <Badge tone="danger">Late</Badge>
+ */
+
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import TriangleAlert from '@lucide/astro/icons/triangle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'span'> {
+    tone?: 'neutral' | 'ok' | 'warning' | 'danger';
+}
+
+const { tone = 'neutral', class: className, ...rest } = Astro.props;
+const Icon = { neutral: undefined, ok: CircleCheck, warning: TriangleAlert, danger: CircleAlert }[tone];
+---
+
+<span class:list={['tg-badge', className]} data-tone={tone} {...rest}>{Icon && <Icon aria-hidden="true" />}<slot /></span>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-badge {
+        display: inline-flex;
+        gap: 0.25rem;
+        align-items: baseline;
+        max-width: 100%;
+        font-family: var(--tg-font-body);
+        font-size: var(--tg-text-label);
+        font-weight: 500;
+        line-height: 1.25rem;
+        overflow-wrap: anywhere;
+        vertical-align: baseline;
+    }
+    .tg-badge svg {
+        flex: none;
+        align-self: center;
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 2;
+    }
+    .tg-badge[data-tone='neutral'] {
+        padding-inline: 0.4375rem;
+        border-radius: min(var(--tg-radius-control), 0.625rem);
+        background: var(--tg-groove);
+        font-size: var(--tg-text-small);
+    }
+    /* It is a word of the line where it is, and as large. */
+    .tg-badge:not([data-tone='neutral']) {
+        font-size: min(1em, var(--tg-text-base));
+    }
+    .tg-badge[data-tone='ok'] {
+        color: var(--tg-ok);
+    }
+    .tg-badge[data-tone='warning'] {
+        color: var(--tg-warning);
+    }
+    .tg-badge[data-tone='danger'] {
+        color: var(--tg-danger);
+    }
+    @media (forced-colors: active) {
+        .tg-badge[data-tone='neutral'] {
+            border: 1px solid CanvasText;
+        }
+    }
+}
+</style>

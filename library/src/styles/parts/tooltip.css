@@ -1,0 +1,69 @@
+/* The words of an icon. One for the whole page, moved to what has the pointer. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-tooltip {
+        position: fixed;
+        position-anchor: --tg-tooltip;
+        /* Only the height counts to go to the other side, or it could stay over its own button. */
+        position-area: block-start span-all;
+        position-try-fallbacks: flip-block;
+        inset: auto;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(15rem, calc(100vw - 1rem));
+        margin: 0.375rem;
+        padding: 0.25rem 0.5rem;
+        overflow: visible;
+        border-radius: min(var(--tg-radius-box), 0.5rem);
+        font-family: var(--tg-font-body);
+        font-size: var(--tg-text-small);
+        font-weight: 500;
+        line-height: 1.125rem;
+        opacity: 0;
+        transform: scale(0.94);
+        transition:
+            opacity 100ms var(--tg-ease-exit),
+            transform 100ms var(--tg-ease-exit),
+            display 100ms allow-discrete,
+            overlay 100ms allow-discrete;
+    }
+    .tg-tooltip[data-beside] {
+        position-area: inline-end span-all;
+        position-try-fallbacks: flip-inline;
+    }
+    .tg-tooltip:popover-open {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            transform var(--tg-motion-base) var(--tg-ease-spring),
+            display var(--tg-motion-base) allow-discrete,
+            overlay var(--tg-motion-base) allow-discrete;
+    }
+    @starting-style {
+        .tg-tooltip:popover-open {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+    }
+    /* The pointer may cross the gap to read it. */
+    .tg-tooltip::before {
+        content: '';
+        position: absolute;
+        inset: -0.375rem 0;
+        z-index: -1;
+    }
+    /* The first one waits; the next ones beside it are there at once. */
+    .tg-tooltip[data-instant],
+    .tg-tooltip[data-instant]:popover-open {
+        transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-tooltip,
+        .tg-tooltip:popover-open {
+            transform: none !important;
+            transition-timing-function: linear;
+        }
+    }
+}

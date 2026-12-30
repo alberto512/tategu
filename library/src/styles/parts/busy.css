@@ -1,0 +1,39 @@
+/* The spinner and the tick that is drawn. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-spinner {
+        flex: none;
+        box-sizing: border-box;
+        width: 0.875rem;
+        height: 0.875rem;
+        border: 2px solid currentcolor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: tg-spin 700ms linear infinite;
+    }
+    @keyframes tg-spin {
+        to {
+            rotate: 1turn;
+        }
+    }
+    @keyframes tg-draw {
+        from {
+            stroke-dashoffset: 24;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-spinner {
+            border-top-color: Canvas;
+        }
+    }
+    /* Still: the broken ring and the word beside it already say it. */
+    @media (prefers-reduced-motion: reduce) {
+        .tg-spinner {
+            animation: none;
+        }
+    }
+}

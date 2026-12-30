@@ -1,0 +1,68 @@
+---
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Combobox from 'tategu/Combobox.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import Popover from 'tategu/Popover.astro';
+import QuantityField from 'tategu/QuantityField.astro';
+import Repeater from 'tategu/Repeater.astro';
+import SaveBar from 'tategu/SaveBar.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const steps = ['Sand along the grain', 'Give a thin coat, and wait a quarter of an hour', 'Take away what the wood did not drink'];
+const lines = [{ wood: 'oak', many: 4, price: '18' }, { wood: 'walnut', many: 2, price: '46' }];
+const woods = ['Ash', 'Beech', 'Cherry', 'Oak', 'Pine', 'Walnut'].map((label) => ({ value: label.toLowerCase(), label }));
+---
+
+<Example name="basic" note="Move one with its handle, or with the arrows when it has the focus.">
+    <form class="max-w-md" data-repeater-demo>
+        <Repeater label="Steps" rows={steps} addLabel="Add a step" removeLabel="Take out" moveLabel="Move" upLabel="Up" downLabel="Down">
+            {(row: string | undefined, key: string) => <Field label="Step" labelHidden name={`steps[${key}]`} value={row} />}
+        </Repeater>
+        <SaveBar text="Not saved" saveLabel="Save changes" discardLabel="Discard" />
+    </form>
+</Example>
+<Example name="several-fields" note="At least one, and four at most.">
+    <div class="max-w-xl">
+        <Repeater label="Wood" rows={lines} addLabel="Add wood" removeLabel="Take out" min={1} max={4}>
+            <div slot="head" class="hidden gap-2 @lg:grid @lg:grid-cols-[minmax(0,1fr)_auto_7rem]"><span>Wood</span><span class="w-[calc(2*var(--tg-height)+2.875rem)]">Boards</span><span>Price of each</span></div>
+            {(row: (typeof lines)[number] | undefined, key: string) => (
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 @lg:grid-cols-[minmax(0,1fr)_auto_7rem]">
+                    <div class="col-span-full @lg:col-span-1"><Combobox label="Wood" labelHidden name={`wood[${key}].kind`} options={woods} value={row?.wood} emptyText="No wood has that name" /></div>
+                    <QuantityField label="Boards" labelHidden name={`wood[${key}].many`} value={row?.many ?? 1} min={1} max={99} moreLabel="One more" lessLabel="One less" invalidMessage="From 1 to 99" />
+                    <Field label="Price" labelHidden name={`wood[${key}].price`} type="number" suffix="€" value={row?.price} invalidMessage="Write a price, such as 18" />
+                </div>
+            )}
+        </Repeater>
+    </div>
+</Example>
+<Example name="with-more-inside" note="What is seldom needed is in the dots of each line." tall>
+    <div class="max-w-md">
+        <Repeater label="Ingredients of the varnish" rows={['Shellac', 'Alcohol']} addLabel="Add another" removeLabel="Take out" moveLabel="Move" upLabel="Up" downLabel="Down">
+            {(row: string | undefined, key: string) => (
+                <div class="flex gap-2">
+                    <Field class="flex-1" label="Ingredient" labelHidden name={`varnish[${key}].what`} value={row} />
+                    <Popover id={`more-${key}`} label="More" icon={Ellipsis} align="end">
+                        <Fields><Field label="Where it is bought" name={`varnish[${key}].shop`} /><Field label="Note" name={`varnish[${key}].note`} /></Fields>
+                    </Popover>
+                </div>
+            )}
+        </Repeater>
+    </div>
+</Example>
+<Example name="empty">
+    <div class="max-w-md">
+        <Repeater label="Notes for the van" rows={[]} addLabel="Add a note" removeLabel="Take out" emptyText="Nothing to know">
+            {(_row: undefined, key: string) => <Field label="Note" labelHidden name={`notes[${key}]`} />}
+        </Repeater>
+    </div>
+</Example>
+
+<script>
+    document.addEventListener('submit', (event) => {
+        if ((event.target as Element).matches('[data-repeater-demo]')) event.preventDefault();
+    });
+</script>

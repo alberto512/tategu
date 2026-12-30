@@ -1,0 +1,44 @@
+---
+import Badge from 'tategu/Badge.astro';
+import Button from 'tategu/Button.astro';
+import Card from 'tategu/Card.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Link from 'tategu/Link.astro';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Structure';
+---
+
+<Example name="basic">
+    <Card title="Payments" detail="The last three months">
+        <Button slot="actions" size="small">Add payment</Button>
+        <p>Nora Lindqvist paid 140 € on 22 December. Nothing is waiting.</p>
+        <Fragment slot="foot">Counted on 27 December</Fragment>
+    </Card>
+</Example>
+<Example name="with-a-list" note="The rows reach the edges of the card, and their words are under the title.">
+    <Card title="This week" flush>
+        <Link slot="actions" href="#all">All repairs</Link>
+        <List>
+            <Row title="Oak side table" detail="Loose leg" pressable><span slot="end">8 Jan</span></Row>
+            <Row title="Walnut dining chair" detail="New seat" pressable><Badge slot="end" tone="danger">Late</Badge></Row>
+            <Row title="Beech stool" detail="Clean and wax" pressable><span slot="end">12 Jan</span></Row>
+        </List>
+    </Card>
+</Example>
+<Example name="links" note="All of the card is the link.">
+    <div class="grid gap-4 sm:grid-cols-2">
+        <Card title="Chairs" detail="14 repairs" href="#chairs">Seats, legs and webbing.</Card>
+        <Card title="Tables and desks with a very long name that takes two lines" detail="6 repairs" href="#tables">Loose joints, scratches and old varnish.</Card>
+    </div>
+</Example>
+<Example name="inside-another" note="The one inside loses its box.">
+    <Card title="Customer">
+        <Facts><Fact label="Name">Nora Lindqvist</Fact><Fact label="Phone">600 000 000</Fact></Facts>
+        <Card class="mt-5" title="Address" level={3}>12 Harbour Street</Card>
+    </Card>
+</Example>

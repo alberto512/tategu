@@ -1,0 +1,78 @@
+---
+/**
+ * A button with only an icon, for actions that everybody knows by it: close, more, search.
+ *
+ * @use Where there is no room for words. Its label is read aloud, and shown on hover and focus.
+ * @avoid For the main action of a view, or an icon that needs explaining: use Button with words.
+ * @example
+ * <IconButton label="Print"><Printer /></IconButton>
+ * @example
+ * <IconButton label="Basket, 2 pieces" count={2} href="/basket"><ShoppingBag /></IconButton>
+ * @script The count is its `data-count`: `button.dataset.count = '3'`, and nothing with `''`. Change its `aria-label` too, that is what is heard.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/tooltip.css';
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+
+interface Props
+    extends Omit<ComponentProps<typeof Button>, 'busyLabel' | 'doneLabel' | 'aria-label'> {
+    /** What it does. Required: nobody else can say it. */
+    label: string;
+    /** How many wait behind it: messages, what is in a basket. Nothing when it is 0. Say it in the `label` too. */
+    count?: number;
+    /** `false` when the label is already written beside it. */
+    tooltip?: boolean;
+}
+
+const { label, count, tooltip = true, variant = 'ghost', ...rest } = Astro.props;
+---
+
+<Button
+    variant={variant}
+    {...rest}
+    aria-label={label}
+    data-icon-only
+    data-count={count === undefined ? undefined : count > 99 ? '99+' : count || ''}
+    data-tg-tooltip={tooltip ? label : undefined}
+>
+    <slot />
+</Button>
+
+<script>
+    import '../scripts/tooltip';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-button[data-count]:not([data-count='']) {
+        position: relative;
+        overflow: visible;
+    }
+    .tg-button[data-count]:not([data-count=''])::before {
+        content: attr(data-count);
+        position: absolute;
+        /* On the corner of the icon, and not on the one of a button that a finger needs large. */
+        inset-block-end: calc(50% + 0.25rem);
+        inset-inline-start: calc(50% + 0.25rem);
+        box-sizing: border-box;
+        min-width: 1.125rem;
+        padding-inline: 0.25rem;
+        border-radius: 1rem;
+        background: var(--tg-accent);
+        color: var(--tg-on-accent);
+        font-size: var(--tg-text-small);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.125rem;
+        text-align: center;
+    }
+    @media (forced-colors: active) {
+        .tg-button[data-count]:not([data-count=''])::before {
+            border: 1px solid;
+        }
+    }
+}
+</style>

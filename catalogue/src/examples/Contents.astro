@@ -1,0 +1,31 @@
+---
+import Contents from 'tategu/Contents.astro';
+import Prose from 'tategu/Prose.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const parts = [
+    { id: 'before', title: 'Before you begin', level: 2 },
+    { id: 'sand', title: 'Sand it', level: 2 },
+    { id: 'grain', title: 'Along the grain', level: 3 },
+    { id: 'dust', title: 'Take the dust away', level: 3 },
+    { id: 'coats', title: 'Give the coats', level: 2 },
+    { id: 'dry', title: 'Let it dry, and do not move it', level: 2 },
+    { id: 'wrong', title: 'If something goes wrong', level: 2 },
+];
+const items = parts.map(({ id, title, level }) => ({ label: title, href: `#${id}`, level }));
+---
+
+<Example name="basic" note="In a narrow window it is one line, before the text.">
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">
+        <Contents class="lg:order-last" label="On this page" items={items} />
+        <Prose>
+            {parts.map(({ id, title, level }) => {
+                const Title = level === 2 ? 'h2' : 'h3';
+                return <Fragment><Title id={id}>{title}</Title><p>Oil goes into the wood and does not cover it, so it can be repaired in one small place. A thin coat is always better than a thick one, and what the wood did not drink is taken away with a cloth after a quarter of an hour.</p><p>Look at it against the light: what shines is still wet. The next coat goes when the hand does not notice the first.</p></Fragment>;
+            })}
+        </Prose>
+    </div>
+</Example>

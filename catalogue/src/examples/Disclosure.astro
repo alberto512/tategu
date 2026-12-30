@@ -1,0 +1,32 @@
+---
+import Avatar from 'tategu/Avatar.astro';
+import Disclosure from 'tategu/Disclosure.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Structure';
+---
+
+<Example name="questions" note="With the same name, one closes when another opens.">
+    <Disclosure name="questions" label="How is it packed?" open>In felt, and in a wooden box made for it. The box comes back with the van.</Disclosure>
+    <Disclosure name="questions" label="What if the wood is not the same?">You see a sample before anything is cut. If you do not like it, there is nothing to pay.</Disclosure>
+    <Disclosure name="questions" label="Can it be done at home?">Only what weighs more than 60 kg.</Disclosure>
+</Example>
+<Example name="with-a-note" note="What is inside, in a few words.">
+    <Disclosure label="Address of the invoice" note="The same one">
+        <Fields columns={2}><Field label="Street" name="street" /><Field label="City" name="city" /></Fields>
+    </Disclosure>
+    <Disclosure label="Discount" note="None"><Field label="Discount" name="discount" type="number" suffix="%" /></Disclosure>
+</Example>
+<Example name="with-a-detail" note="To tell one from another before it is opened.">
+    <Disclosure label="Oak side table" detail="Nora Lindqvist, given back on 8 January">
+        <Avatar slot="start" name="Nora Lindqvist" /><span slot="end">140 €</span>
+        <p>The left leg was loose. New glue, and the old varnish.</p>
+    </Disclosure>
+    <Disclosure label="Walnut dining chair" detail="Tomas Reuter, in the workshop">
+        <Avatar slot="start" name="Tomas Reuter" /><span slot="end">95 €</span>
+        <p>One leg is new, and it has to be stained.</p>
+    </Disclosure>
+</Example>

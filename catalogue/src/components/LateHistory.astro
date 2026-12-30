@@ -1,0 +1,22 @@
+---
+/** What has happened to one repair. It can take its time, or fail. */
+import Timeline from 'tategu/Timeline.astro';
+import { beLate } from '@/lib/late';
+
+interface Props {
+    seconds?: number;
+    failsUntil?: number;
+}
+
+const { seconds = 0, failsUntil = 0 } = Astro.props;
+await beLate({ seconds, failsUntil });
+---
+
+<Timeline
+    label="History of the table"
+    items={[
+        { title: 'Collected by the customer', time: '8 January', upcoming: true },
+        { title: 'New joint glued', time: '17 December, 16:10', datetime: '2026-12-17T16:10', detail: 'It dries for two days' },
+        { title: 'Brought in', time: '14 December, 9:15', datetime: '2026-12-14T09:15', detail: 'With the broken piece in a bag' },
+    ]}
+/>

@@ -1,0 +1,131 @@
+---
+/**
+ * Code to read and to copy, with the name of its file.
+ *
+ * @also snippet, terminal command
+ * @use For an example, a command or an answer of an API, in documentation or in a screen of settings. With `wrap`, for a long text to paste in another place.
+ * @avoid Inside a long text of Markdown: Prose already draws it, without a button to copy. For one, cut the text there, and put this between two Prose. For a number or a key to copy use CopyButton. To write code: it needs an editor of its own.
+ * @example
+ * <CodeBlock code="pnpm add tategu" copyLabel="Copy the command" doneLabel="Copied" failText="It was not copied" />
+ * @example
+ * <CodeBlock title="astro.config.mjs" code={code} copyLabel="Copy" doneLabel="Copied" failText="It was not copied">
+ *     <Prism lang="js" code={code} />
+ * </CodeBlock>
+ * @slot default - The same code with its colours: `Prism` of `@astrojs/prism`. The library gives the colours, from the theme. Not `Code` of Astro: Shiki writes a `style` in each word, and a strict CSP blocks it. For Markdown, `markdown: { syntaxHighlight: 'prism' }` in the configuration of Astro.
+ * @script `Prism` in a page that is drawn when it is asked for: `pnpm add prismjs`, and `vite: { ssr: { external: ['prismjs'] } }`, or it does not find its languages.
+ */
+import '../styles/parts/code.css';
+import '../styles/parts/fade.css';
+import type { HTMLAttributes } from 'astro/types';
+import CopyButton from './CopyButton.astro';
+
+interface Props extends Omit<HTMLAttributes<'figure'>, 'title'> {
+    /** The code itself: what is seen, and what is copied. */
+    code: string;
+    /** The name of its file, or what it is, such as "Terminal". */
+    title?: string;
+    /** What its button does, such as "Copy the code". */
+    copyLabel: string;
+    /** What it says for a moment afterwards, such as "Copied". */
+    doneLabel: string;
+    /** What it says when the browser does not let it, such as "It was not copied". */
+    failText: string;
+    /** Long lines go on below: for a text to paste in another place, such as a prompt or a key. Code is easier to read without it. */
+    wrap?: boolean;
+}
+
+const { code, title, copyLabel, doneLabel, failText, wrap, class: className, ...rest } = Astro.props;
+---
+
+<figure class:list={['tg-code-block', className]} data-wrap={wrap || undefined} {...rest}>
+    {title && <figcaption class="tg-code-block-title">{title}</figcaption>}
+    <CopyButton class="tg-code-block-copy" iconOnly size="small" value={code} label={copyLabel} doneLabel={doneLabel} failText={failText} />
+    <div class="tg-code-block-view tg-fade" role="group" aria-label={title ?? code.trim().split('\n')[0]} tabindex={wrap ? undefined : '0'}>{Astro.slots.has('default') ? <slot /> : <pre><code>{code}</code></pre>}</div>
+</figure>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-code-block {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        margin: 0;
+        border-radius: var(--tg-radius-box);
+        background: var(--tg-groove);
+    }
+    .tg-code-block-title {
+        align-self: center;
+        min-width: 0;
+        padding-block: 0.375rem;
+        padding-inline-start: 1rem;
+        overflow-wrap: anywhere;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    /* One class more than its own rule beside words. */
+    .tg-code-block > .tg-button.tg-copy-icon.tg-code-block-copy {
+        grid-area: 1 / 2;
+        /* In the middle of the first line. */
+        margin: calc((2.75rem - var(--tg-height-small)) / 2) 0.375rem;
+    }
+    .tg-code-block-title ~ .tg-button.tg-copy-icon.tg-code-block-copy {
+        margin-block: 0.375rem;
+    }
+    .tg-code-block-view {
+        --tg-fade-to: to right;
+        --tg-fade-axis: inline;
+        grid-area: 1 / 1;
+        /* Code is read from the left in every language. */
+        direction: ltr;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        border-radius: inherit;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+    }
+    .tg-code-block-title ~ .tg-code-block-view {
+        grid-area: 2 / 1 / auto / -1;
+    }
+    .tg-code-block-view:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    .tg-code-block-view > pre {
+        width: max-content;
+        min-width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0.6875rem 1rem;
+        background: none;
+        font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+        font-size: 0.8125rem;
+        line-height: 1.375rem;
+        tab-size: 4;
+    }
+    .tg-code-block[data-wrap] > .tg-code-block-view > pre {
+        width: auto;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+    @media print {
+        .tg-code-block-view {
+            overflow: visible;
+            mask-image: none;
+        }
+        .tg-code-block-view > pre {
+            width: auto;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+    }
+    .tg-code-block-title ~ .tg-code-block-view > pre {
+        padding-top: 0.125rem;
+        padding-bottom: 0.875rem;
+    }
+    .tg-code-block-view code {
+        font: inherit;
+    }
+}
+</style>

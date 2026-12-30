@@ -1,0 +1,36 @@
+---
+import { BAR, readBar } from '@/lib/bar';
+import '@/styles/global.css';
+
+interface Props {
+    title: string;
+}
+
+/** A page inside an iframe: the theme and the mode come in its address. Without them, as after
+ * a link of an example, they are the ones of the bar, and not the ones of the computer. */
+const chosen = Astro.cookies.get(BAR)?.value;
+const bar = chosen ? readBar(chosen) : undefined;
+const kept = bar?.theme === 'all' ? undefined : bar?.theme;
+const theme = Astro.url.searchParams.get('theme') ?? kept ?? 'plain';
+// Alone, the window is dark from the start. In a frame it is the page around it that is seen.
+const isFrame = Astro.request.headers.get('sec-fetch-dest') === 'iframe';
+const mode = Astro.url.searchParams.get('mode') ?? bar?.mode;
+---
+
+<!doctype html>
+<html lang="en" data-theme={theme} data-mode={mode}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content={(!isFrame && mode) || 'light dark'} />
+        <link rel="icon" href="data:," />
+        <title>{Astro.props.title}</title>
+        <slot name="head" />
+    </head>
+    <body class="text-[length:var(--tg-text-base)] antialiased">
+        <slot />
+        <script>
+            import '@/scripts/frame';
+        </script>
+    </body>
+</html>

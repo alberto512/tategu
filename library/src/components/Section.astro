@@ -1,0 +1,114 @@
+---
+/**
+ * A part of a page with its title, straight on the page.
+ *
+ * @also heading
+ * @use For each part of a page that has a title: "Payments", "Before you come". What is done only there goes in `actions`.
+ * @avoid For the title of the page use PageHeader. When it has to stand apart, on its own surface, use Card. For a part of a form use Fields with `legend`. For what most people do not need use Disclosure.
+ * @example
+ * <Section class="mt-10" title="Payments" note="3">
+ *     <Button slot="actions" size="small">Add payment</Button>
+ *     <p>Nora Lindqvist paid 140 € on 22 December.</p>
+ * </Section>
+ * @slot actions - At the right of the title: a small Button, a Link or a Menu.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'section'>, 'title'> {
+    title: string;
+    /** After the title and grey, such as how many there are. */
+    note?: string | number;
+    /** One line under the title. */
+    detail?: string;
+    /** The level of its title in the page. */
+    level?: 2 | 3 | 4;
+    /** `large` for the pages of a public site. */
+    size?: 'medium' | 'large';
+}
+
+const { title, note, detail, level = 2, size, class: className, ...rest } = Astro.props;
+const Title = `h${level}` as 'h2';
+---
+
+<section class:list={['tg-section', className]} data-size={size} aria-label={title} {...rest}>
+    <div class="tg-section-head">
+        <div class="tg-section-names">
+            <Title class="tg-section-title">{title}{note !== undefined && ' '}{note !== undefined && <span class="tg-section-note" data-tg-note>{note}</span>}</Title>
+            {detail && <p class="tg-section-detail">{detail}</p>}
+        </div>
+        {Astro.slots.has('actions') && <div class="tg-section-actions"><slot name="actions" /></div>}
+    </div>
+    <slot />
+</section>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-section {
+        --tg-section-line: var(--tg-leading-title);
+        min-width: 0;
+    }
+    .tg-section[data-size='large'] {
+        --tg-section-line: 1.75rem;
+    }
+    .tg-section-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-section[data-size='large'] > .tg-section-head {
+        margin-bottom: 1rem;
+    }
+    .tg-section-head:last-child {
+        margin-bottom: 0;
+    }
+    .tg-section-names {
+        flex: 1 1 8rem;
+        min-width: 0;
+    }
+    .tg-section-title {
+        margin: 0;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        line-height: var(--tg-section-line);
+        overflow-wrap: anywhere;
+        /* Only a word that is very long, and where its language says. */
+        @supports (hyphenate-limit-chars: 16 5 5) {
+            hyphens: auto;
+            hyphenate-limit-chars: 16 5 5;
+        }
+    }
+    .tg-section[data-size='large'] > .tg-section-head .tg-section-title {
+        font-size: 1.375rem;
+        letter-spacing: -0.015em;
+        text-wrap: balance;
+    }
+    .tg-section-note {
+        color: var(--tg-muted);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-section-detail {
+        max-width: 42rem;
+        margin: 0.125rem 0 0;
+        color: var(--tg-muted);
+    }
+    /* As high as the title, so that both are on one line and what is under does not move. */
+    .tg-section-actions {
+        display: flex;
+        flex: 0 1 auto;
+        gap: 0.25rem;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        height: var(--tg-section-line);
+        margin-inline-start: auto;
+    }
+}
+</style>

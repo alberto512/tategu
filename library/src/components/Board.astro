@@ -1,0 +1,326 @@
+---
+/**
+ * Things in columns by how far they are.
+ *
+ * @also kanban
+ * @use For work in a few states, when each thing is moved by hand: repairs, tasks, requests. A card is taken with the pointer, or held for a moment with a finger; and its menu does the same.
+ * @avoid For more than about six states, or when most of the work is to look for one, or for more than some hundred cards at once: use Table with a FilterMenu. To change the state of one thing use Select or Menu. For hours use Schedule.
+ * @example
+ * <Board id="work" label="Repairs" menuLabel="More" moveLabel="Move to" emptyText="Nothing here" columns={[{ value: 'new', label: 'New', items: [{ value: '2041', title: 'Oak side table', detail: 'Nora Lindqvist', href: '/repairs/2041' }] }, { value: 'done', label: 'Done', items: [] }]} />
+ * @slot default - One function, that draws what is inside of a card, under its words: `{(item) => <Badge tone="danger">Late</Badge>}`. It is called with each one of `items`. Nothing that is pressed. They go in a line, with space between them: `ms-auto` takes one to the end, and one that has to fill it says `flex-1`.
+ * @script Each time that one is moved it sends `tg-move`: in `event.detail`, `value` is the card, `from` and `to` its columns, `index` its new place from 0, and `restore()` puts it back if it could not be saved: say that with a toast. The figures of the columns follow alone. In TypeScript, `(event as CustomEvent<MoveDetail>).detail`, from `tategu/scripts/order.ts`.
+ * @script What is chosen in `groups` sends `tg-select`, as in Menu.
+ */
+import '../styles/parts/fade.css';
+import '../styles/parts/press.css';
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import type { HTMLAttributes } from 'astro/types';
+import Menu, { type MenuGroup } from './Menu.astro';
+
+export interface BoardItem {
+    value: string;
+    title: string;
+    detail?: string;
+    href?: string;
+    /** More that can be done with it, in its menu. */
+    groups?: MenuGroup[];
+}
+export interface BoardColumn {
+    value: string;
+    label: string;
+    items: BoardItem[];
+}
+
+interface Props extends HTMLAttributes<'section'> {
+    /** The menu of each card starts with it. */
+    id: string;
+    /** What they are. */
+    label: string;
+    columns: BoardColumn[];
+    /** The name of the menu of each card. The one of the card goes after it. */
+    menuLabel: string;
+    /** Over the columns in that menu, such as "Move to". */
+    moveLabel: string;
+    /** With both, the cards of a column have an order of their own: "Up" and "Down" in the menu. Without them, a card goes to the end. */
+    upLabel?: string;
+    downLabel?: string;
+    /** What a column says when it has none. */
+    emptyText: string;
+    /** For who may only look at it: the cards do not move, and their menu has only their `groups`. */
+    readOnly?: boolean;
+    /** The level of the titles of the columns in the page. */
+    level?: 2 | 3 | 4;
+}
+
+const { id, label, columns, menuLabel, moveLabel, upLabel, downLabel, emptyText, readOnly, level = 2, class: className, ...rest } = Astro.props;
+const Title = `h${level}` as 'h2';
+if (Boolean(upLabel) !== Boolean(downLabel)) throw new Error(`Board "${id}": upLabel and downLabel go together.`);
+const isOrdered = Boolean(upLabel && downLabel);
+const draw = async (item: BoardItem) =>
+    Astro.slots.has('default') ? Astro.slots.render('default', [item]) : '';
+const drawn = await Promise.all(
+    columns.map(async (column) => ({
+        ...column,
+        items: await Promise.all(
+            column.items.map(async (item) => ({ item, html: await draw(item) })),
+        ),
+    })),
+);
+const groupsOf = (item: BoardItem, at: string): MenuGroup[] => [
+    ...(item.groups ?? []),
+    ...(readOnly ? [] : moves(at)),
+];
+const moves = (at: string): MenuGroup[] => [
+    ...(upLabel && downLabel
+        ? [{ items: [{ label: upLabel, value: 'tg-up' }, { label: downLabel, value: 'tg-down' }] }]
+        : []),
+    {
+        label: moveLabel,
+        items: columns.map((column) => ({
+            label: column.label,
+            value: `tg-to:${column.value}`,
+            checked: column.value === at,
+        })),
+    },
+];
+---
+
+<section class:list={['tg-board', className]} id={id} aria-label={label} data-ordered={isOrdered || undefined} data-tg-board={readOnly ? undefined : ''} {...rest}>
+    <div class="tg-board-columns tg-fade">
+        {drawn.map((column, index) => (
+            <div class="tg-board-column">
+                <Title class="tg-board-title" id={`${id}-column-${index}`}>{column.label}{' '}<span class="tg-board-count" data-tg-count>{column.items.length}</span></Title>
+                <ol class="tg-board-list" role="list" aria-labelledby={`${id}-column-${index}`} data-value={column.value}>
+                    {column.items.map(({ item, html }) => (
+                        <li class="tg-board-card" data-value={item.value} data-link={item.href ? '' : undefined}>
+                            <div class="tg-board-head">
+                                <div class="tg-board-words">
+                                    {item.href ? <a class="tg-board-name tg-press" href={item.href} draggable="false">{item.title}</a> : <span class="tg-board-name">{item.title}</span>}
+                                    {item.detail && <span class="tg-board-detail">{item.detail}</span>}
+                                </div>
+                                {(!readOnly || item.groups?.length) && <Menu id={`${id}-of-${item.value}`} label={`${menuLabel}: ${item.title}`} icon={Ellipsis} align="end" size="small" groups={groupsOf(item, column.value)} />}
+                            </div>
+                            {html && <div class="tg-board-more" set:html={html} />}
+                        </li>
+                    ))}
+                </ol>
+                <p class="tg-board-empty">{emptyText}</p>
+            </div>
+        ))}
+    </div>
+</section>
+
+<script>
+    import '../scripts/board';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-board {
+        min-width: 0;
+    }
+    /* It moves sideways, and what is on its edges is not cut. */
+    .tg-board-columns {
+        --tg-fade-to: to right;
+        --tg-fade-axis: inline;
+        display: grid;
+        grid-auto-columns: minmax(14.5rem, 1fr);
+        grid-auto-flow: column;
+        gap: 0.5rem;
+        margin: -0.5rem -0.75rem;
+        padding: 0.5rem 0.25rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 0.25rem;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+    }
+    .tg-board-columns:dir(rtl) {
+        --tg-fade-to: to left;
+    }
+    /* All of them, one line under another. */
+    @media print {
+        .tg-board-columns {
+            grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr));
+            grid-auto-flow: row;
+            overflow: visible;
+            mask-image: none;
+        }
+    }
+    .tg-board[data-moves] .tg-board-columns {
+        scroll-snap-type: none;
+    }
+    .tg-board-column {
+        position: relative;
+        display: grid;
+        grid-template: auto 1fr / minmax(0, 1fr);
+        align-content: start;
+        min-width: 0;
+        padding: 0.5rem;
+        border-radius: calc(var(--tg-radius-box) + 0.5rem);
+        scroll-snap-align: start;
+        transition: background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* Where it would be left. */
+    .tg-board-column:has(> [data-over]) {
+        background: var(--tg-hover);
+    }
+    .tg-board-title {
+        margin: 0;
+        padding-bottom: 0.625rem;
+        font-size: var(--tg-text-base);
+        font-weight: 600;
+        line-height: var(--tg-leading);
+        overflow-wrap: anywhere;
+    }
+    .tg-board-count {
+        margin-inline-start: 0.25rem;
+        color: var(--tg-muted);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+    /* As high as the longest one: a card is left anywhere in the column. */
+    .tg-board-list {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-height: 4rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-board-empty {
+        position: absolute;
+        inset-inline: 0.5rem;
+        inset-block-start: 2.375rem;
+        margin: 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+        pointer-events: none;
+    }
+    .tg-board-list:has(> .tg-board-card) ~ .tg-board-empty {
+        display: none;
+    }
+    .tg-board-card {
+        position: relative;
+        box-sizing: border-box;
+        padding: 0.625rem 0.75rem;
+        border-radius: var(--tg-radius-box);
+        background: var(--tg-raised);
+        box-shadow: var(--tg-shadow-raised);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-base) var(--tg-ease-out),
+            scale var(--tg-motion-base) var(--tg-ease-spring);
+    }
+    /* Dragging would choose the words of all of it. */
+    .tg-board[data-tg-board] {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .tg-board[data-tg-board] .tg-board-card {
+        cursor: grab;
+        -webkit-touch-callout: none;
+    }
+    .tg-board-card .tg-press::after {
+        cursor: inherit;
+    }
+    .tg-board-head {
+        display: flex;
+        gap: 0.5rem;
+        align-items: flex-start;
+    }
+    .tg-board-words {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-board-name {
+        display: block;
+        color: inherit;
+        font-weight: 500;
+        text-decoration: none;
+        text-wrap: balance;
+    }
+    .tg-board-detail {
+        display: block;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    /* Over the link that is all of the card, with its icon on the edge. */
+    .tg-board-card .tg-menu-place {
+        z-index: 1;
+        flex: none;
+        margin-block: calc((var(--tg-leading) - var(--tg-height-small)) / 2);
+        margin-inline-end: calc((1rem - var(--tg-height-small)) / 2);
+    }
+    .tg-board-card .tg-menu-place > .tg-button {
+        color: var(--tg-muted);
+    }
+    /* With a mouse, one for each card would be louder than the names. */
+    @media (hover: hover) and (pointer: fine) {
+        .tg-board-card .tg-menu-place {
+            transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+        }
+        .tg-board-card:not(:hover, :focus-within, :has(:popover-open)) .tg-menu-place {
+            opacity: 0;
+        }
+    }
+    .tg-board-more {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem 0.75rem;
+        align-items: center;
+        /* With a face or without it, the cards are as high. */
+        min-height: 1.5rem;
+        margin-top: 0.5rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-board-card:has(.tg-press:focus-visible) {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: 2px;
+    }
+    @media (hover: hover) {
+        .tg-board-card[data-link]:hover:not([data-moving]) {
+            background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 3%);
+        }
+    }
+    .tg-board-card[data-link]:has(.tg-press:active):not([data-moving]) {
+        scale: 0.99;
+        background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 7%);
+    }
+    /* In the hand: nearer than all the rest. */
+    .tg-board-card[data-moving] {
+        z-index: 2;
+        scale: 1.02;
+        background: var(--tg-held);
+        box-shadow: 0 0 0 1px var(--tg-edge), var(--tg-shadow-float);
+    }
+    .tg-board-card[data-landing] {
+        z-index: 2;
+    }
+    .tg-board[data-moves],
+    .tg-board[data-moves] .tg-board-card {
+        cursor: grabbing;
+    }
+    @media (forced-colors: active) {
+        .tg-board-card {
+            border: 1px solid CanvasText;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-board-card {
+            scale: none !important;
+            transition: none;
+        }
+    }
+}
+</style>

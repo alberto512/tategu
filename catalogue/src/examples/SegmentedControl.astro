@@ -1,0 +1,39 @@
+---
+import LayoutGrid from '@lucide/astro/icons/layout-grid';
+import List from '@lucide/astro/icons/list';
+import MapIcon from '@lucide/astro/icons/map';
+import SegmentedControl from 'tategu/SegmentedControl.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const periods = [
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+    { value: 'year', label: 'Year' },
+];
+---
+
+<Example name="basic" note="The words change colour exactly where the piece covers them. The arrows work too.">
+    <SegmentedControl label="Show" name="show" value="week" options={periods} />
+</Example>
+<Example name="two-and-icons">
+    <div class="flex flex-wrap items-center gap-4">
+        <SegmentedControl label="Repairs" labelHidden name="repairs" options={[{ value: 'open', label: 'Open' }, { value: 'done', label: 'Finished' }]} />
+        <SegmentedControl label="View" labelHidden name="view" options={[{ value: 'list', label: 'List', icon: List }, { value: 'grid', label: 'Grid', icon: LayoutGrid }, { value: 'map', label: 'Map', icon: MapIcon }]} />
+        <SegmentedControl label="Period" labelHidden name="period" size="small" options={periods.slice(0, 3)} />
+    </div>
+</Example>
+<Example name="wide" note="As wide as its place, for a phone or a form.">
+    <div class="max-w-sm">
+        <SegmentedControl label="Urgency" hint="It changes the price." name="urgency" value="normal" wide options={[{ value: 'slow', label: 'No hurry' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'This week' }]} />
+    </div>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="flex flex-wrap gap-6">
+        <SegmentedControl label="Show" name="fixed" options={periods.slice(0, 3)} disabled />
+        <SegmentedControl label="Show" name="late" options={periods.slice(0, 3)} loading />
+    </div>
+</Example>

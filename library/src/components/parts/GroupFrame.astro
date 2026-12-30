@@ -1,0 +1,55 @@
+---
+/** The label, the help and the error of several options. Only for the library's own components. */
+import '../../styles/parts/field.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+import type { FieldFrameProps } from './FieldFrame.astro';
+
+interface Props extends FieldFrameProps, Omit<HTMLAttributes<'div'>, 'class' | 'id'> {
+    id: string;
+    /** Several answers, and not only one. */
+    isMultiple?: boolean;
+    required?: boolean;
+}
+
+const {
+    id,
+    name: _name,
+    label,
+    labelHidden,
+    note,
+    hint,
+    error,
+    required,
+    isMultiple,
+    class: className,
+    ...rest
+} = Astro.props;
+---
+
+<div
+    class:list={['tg-field', className]}
+    id={id}
+    role={isMultiple ? 'group' : 'radiogroup'}
+    aria-labelledby={`${id}-label`}
+    {...rest}
+    aria-describedby={[rest['aria-describedby'], hint && `${id}-hint`, `${id}-error`].filter(Boolean).join(' ')}
+    aria-required={required && !isMultiple ? 'true' : undefined}
+    data-tg-least={required && isMultiple ? '' : undefined}
+    aria-invalid={error ? 'true' : undefined}
+>
+    <div class="tg-field-head" data-hidden={labelHidden || undefined}>
+        <span class="tg-field-label" id={`${id}-label`}>{label}</span>
+        {note && <span class="tg-field-note">{note}</span>}
+    </div>
+    {hint && <p class="tg-field-hint" id={`${id}-hint`}>{hint}</p>}
+    <slot />
+    <p class="tg-field-error" id={`${id}-error`} hidden={!error}>
+        <CircleAlert aria-hidden="true" />
+        <span data-tg-error-text>{error}</span>
+    </p>
+</div>
+
+<script>
+    import '../../scripts/field';
+</script>

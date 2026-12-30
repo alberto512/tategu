@@ -1,0 +1,14 @@
+packages:
+    - library
+    - catalogue
+
+minimumReleaseAgeExclude:
+    - "@fontsource-variable/ibm-plex-sans@6.0.1"
+    - "@fontsource-variable/literata@6.0.1"
+    - "@fontsource/ibm-plex-sans-condensed@6.0.1"
+    - "@astrojs/node@11.2.3"
+    - "@astrojs/runtime@0.1.6"
+    - "@astrojs/vite-plugin-astro@0.1.9"
+    - astro@7.5.4
+
+savePrefix: ""

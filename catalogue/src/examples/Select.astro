@@ -1,0 +1,40 @@
+---
+import Select from 'tategu/Select.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const woods = ['Ash', 'Beech', 'Cherry', 'Elm', 'Oak', 'Pine', 'Walnut'].map((label) => ({
+    value: label.toLowerCase(),
+    label,
+}));
+---
+
+<Example name="basic" tall>
+    <div class="grid max-w-sm gap-4">
+        <Select label="Wood" name="wood" value="oak" options={woods} />
+        <Select label="Finish" name="finish" note="Optional" placeholder="No finish" options={[{ value: 'oil', label: 'Oil' }, { value: 'wax', label: 'Wax' }, { value: 'varnish', label: 'Varnish' }, { value: 'shellac', label: 'Shellac', disabled: true }]} />
+    </div>
+</Example>
+<Example name="groups" tall>
+    <div class="max-w-sm">
+        <Select label="Shelf" name="shelf" hint="Where the piece waits." value="b2" options={[{ label: 'Front room', options: [{ value: 'a1', label: 'A1' }, { value: 'a2', label: 'A2' }] }, { label: 'Back room', options: [{ value: 'b1', label: 'B1' }, { value: 'b2', label: 'B2, the high one' }] }]} />
+    </div>
+</Example>
+<Example name="long-text" note="It is cut on its line, and complete in the list." tall="menu">
+    <div class="max-w-56">
+        <Select label="Wood" name="long" value="old" options={[{ value: 'old', label: 'Oak from the old barn at the end of the valley, second quality' }, { value: 'new', label: 'New oak' }]} />
+    </div>
+</Example>
+<Example name="error">
+    <div class="max-w-sm">
+        <Select label="Wood" name="wrong" placeholder="Choose a wood" options={woods} required error="Choose the wood of the piece" invalidMessage="Choose the wood of the piece" />
+    </div>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="grid max-w-sm gap-4">
+        <Select label="Wood" name="fixed" value="elm" options={woods} disabled />
+        <Select label="Wood" name="late" options={woods} loading />
+    </div>
+</Example>

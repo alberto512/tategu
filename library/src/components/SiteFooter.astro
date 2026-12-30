@@ -1,0 +1,135 @@
+---
+/**
+ * The end of a public site: its other pages, and what the law asks for.
+ *
+ * @use Once in each page of a site that is read, with SiteHeader. Only what people look for there.
+ * @avoid In an application. Do not repeat all the pages of the top.
+ * @example
+ * <SiteFooter label="More pages" groups={[{ label: 'The workshop', items: [{ label: 'Prices', href: '/prices' }] }]} note="© 2026 Lindqvist & Holm" links={[{ label: 'Privacy', href: '/privacy' }]}>
+ *     <p>Kaserntorget 4, Gothenburg</p>
+ * </SiteFooter>
+ * @slot default - At the start: the name, an address, a sentence.
+ * @slot end - At the end of the last line, such as a ThemeSwitch.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+export interface FooterLink {
+    label: string;
+    href: string;
+}
+
+interface Props extends HTMLAttributes<'footer'> {
+    /** The name of its navigation, for screen readers. */
+    label: string;
+    /** Up to three. */
+    groups?: { label: string; items: FooterLink[] }[];
+    /** The last line. */
+    note?: string;
+    /** Beside it: privacy, terms. */
+    links?: FooterLink[];
+}
+
+const { label, groups = [], note, links = [], class: className, ...rest } = Astro.props;
+/** A telephone is read from its first figure, also in Arabic. */
+const dirOf = ({ href }: FooterLink) => (href.startsWith('tel:') ? 'ltr' : undefined);
+---
+
+<footer class:list={['tg-end', className]} {...rest}>
+    <div class="tg-end-top">
+        <div class="tg-end-own"><slot /></div>
+        {groups.length > 0 && (
+            <nav class="tg-end-groups" aria-label={label}>
+                {groups.map((group) => (
+                    <div>
+                        <p class="tg-end-title">{group.label}</p>
+                        <ul role="list">{group.items.map((item) => <li><a href={item.href} dir={dirOf(item)}>{item.label}</a></li>)}</ul>
+                    </div>
+                ))}
+            </nav>
+        )}
+    </div>
+    {(note || links.length > 0 || Astro.slots.has('end')) && (
+        <div class="tg-end-last">
+            {note && <p>{note}</p>}
+            {links.map((item) => <a href={item.href} dir={dirOf(item)}>{item.label}</a>)}
+            {Astro.slots.has('end') && <div class="tg-end-end"><slot name="end" /></div>}
+        </div>
+    )}
+</footer>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-end {
+        padding: 2.5rem max(1.25rem, (100% - var(--tg-site-width)) / 2) 1.5rem;
+        border-top: 1px solid var(--tg-edge);
+        font-size: var(--tg-text-base);
+        line-height: calc(var(--tg-leading) * 1.1);
+    }
+    .tg-end p {
+        margin: 0;
+    }
+    .tg-end ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-end-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2rem 4rem;
+        justify-content: space-between;
+    }
+    .tg-end-own {
+        flex: 1 1 14rem;
+        max-width: 26rem;
+        color: var(--tg-muted);
+    }
+    .tg-end-groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2rem 4rem;
+    }
+    .tg-end-title {
+        margin-bottom: 0.25rem;
+        font-weight: 500;
+    }
+    .tg-end a {
+        display: inline-flex;
+        align-items: center;
+        min-height: max(1.75rem, calc(var(--tg-height) - 0.25rem));
+        border-radius: 0.25rem;
+        color: var(--tg-muted);
+        text-decoration: none;
+        transition: color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-end a:hover {
+        color: var(--tg-ink);
+    }
+    .tg-end-last {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.25rem;
+        align-items: center;
+        margin-top: 2.5rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-end-end {
+        margin-inline-start: auto;
+    }
+    @media (width < 40rem) {
+        .tg-end-end {
+            flex: 1 0 100%;
+            margin: 0.5rem 0 0;
+        }
+    }
+    @media (pointer: coarse) {
+        .tg-end a {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+    }
+}
+</style>

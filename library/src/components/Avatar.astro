@@ -1,0 +1,96 @@
+---
+/**
+ * Who it is: a picture, or the first letters of the name.
+ *
+ * @use In a Row, a Menu or a header, beside the name.
+ * @avoid Alone in a list without the name: nobody knows people by two letters. For a picture that is content, use an image.
+ * @example
+ * <Avatar name="Nora Lindqvist" src="/people/nora.jpg" />
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'span'> {
+    name: string;
+    /** Without it, or when it does not arrive, the first letters. */
+    src?: string;
+    size?: 'small' | 'medium' | 'large';
+    /** `square` for a company, a place or a thing. */
+    shape?: 'circle' | 'square';
+    /** The name is not written beside it: it is read aloud. */
+    alone?: boolean;
+}
+
+const { name, src, size = 'medium', shape = 'circle', alone, class: className, ...rest } = Astro.props;
+const words = name.trim().split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word));
+const [first = '', second = ''] = [words[0], words.length > 1 ? words.at(-1) : '']
+    .map((word) => ([...(word ?? '')][0] ?? '').toLocaleUpperCase());
+const said = alone ? { role: 'img' as const, 'aria-label': name } : { 'aria-hidden': 'true' as const };
+---
+
+<span class:list={['tg-avatar', className]} data-size={size} data-shape={shape} {...said} {...rest}>{first}{size !== 'small' && second}{src && <img src={src} alt="" loading="lazy" decoding="async" />}</span>
+
+<script>
+    import '../scripts/avatar';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-avatar {
+        --tg-avatar-size: 2rem;
+        position: relative;
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--tg-avatar-size);
+        height: var(--tg-avatar-size);
+        overflow: hidden;
+        border-radius: 50%;
+        color: color-mix(in oklab, var(--tg-ink) 82%, transparent);
+        /* Solid, or what is under it would change its colour. */
+        background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 7%);
+        /* A light from above, inside its edge. A picture covers it. */
+        box-shadow:
+            inset 0 2px 0 color-mix(in oklab, light-dark(white, transparent) 75%, transparent),
+            0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 8%, transparent);
+        font-size: calc(var(--tg-avatar-size) * 0.375);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .tg-avatar[data-size='small'] {
+        --tg-avatar-size: 1.5rem;
+        font-size: var(--tg-text-small);
+    }
+    .tg-avatar[data-size='large'] {
+        --tg-avatar-size: 3.5rem;
+    }
+    .tg-avatar[data-shape='square'] {
+        border-radius: min(var(--tg-radius-control), 22%);
+    }
+    .tg-avatar > img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    /* A picture with the colour of the page keeps its edge, and letters are not a hole in it. */
+    .tg-avatar::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tg-ink) 12%, transparent);
+    }
+    @media (forced-colors: active) {
+        .tg-avatar {
+            border: 1px solid CanvasText;
+        }
+    }
+}
+</style>

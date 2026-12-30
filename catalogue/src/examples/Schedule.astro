@@ -1,0 +1,69 @@
+---
+import PeriodNav from 'tategu/PeriodNav.astro';
+import Schedule from 'tategu/Schedule.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const rooms = [
+    { value: 'bench', label: 'Large bench' },
+    { value: 'machine', label: 'Machine room' },
+    { value: 'finish', label: 'Varnish' },
+];
+const events = [
+    { column: 'bench', from: '09:00', to: '11:30', label: 'Extending table', detail: 'Ines Duarte', href: '#table' },
+    { column: 'bench', from: '12:00', to: '12:30', label: 'The van', value: 'van' },
+    { column: 'bench', from: '15:00', to: '18:00', label: 'Walnut dining chair', detail: 'Tom Hale', href: '#chair' },
+    { column: 'machine', from: '10:15', to: '11:45', label: 'Kitchen in old oak', detail: 'Marta Vidal', href: '#kitchen' },
+    { column: 'machine', from: '11:00', to: '13:00', label: 'Shelves of the school', detail: 'Two at the same time', href: '#shelves', tone: 'danger' as const, toneLabel: 'Wrong' },
+];
+const week = ['Mon 11', 'Tue 12', 'Wed 13', 'Thu 14', 'Fri 15'].map((label, index) => ({ value: String(index), label, current: index === 1 }));
+const classes = [
+    { column: '0', from: '18:00', to: '20:30', label: 'First pots', detail: '6 of 8', href: '#1' },
+    { column: '1', from: '10:00', to: '12:00', label: 'Open studio', href: '#2' },
+    { column: '1', from: '18:00', to: '20:30', label: 'Wheel, second course', detail: 'Full', href: '#3' },
+    { column: '2', from: '10:00', to: '12:00', label: 'Open studio', href: '#4' },
+    { column: '2', from: '11:00', to: '13:00', label: 'Glazes and how they change in the kiln', detail: '3 of 10', href: '#5' },
+    { column: '2', from: '11:30', to: '12:00', label: 'A visit', detail: 'Two people', href: '#6' },
+    { column: '4', from: '17:30', to: '21:15', label: 'Firing', value: 'firing' },
+];
+const visits = [
+    { from: '09:00', to: '09:20', label: 'Nora Lindqvist', href: '#a' },
+    { from: '09:20', to: '09:40', label: 'Pau Ferrer', href: '#b' },
+    { from: '10:00', to: '10:45', label: 'Aiko Mori', detail: 'First time', href: '#c' },
+    { from: '12:15', to: '13:00', label: 'Leo Brandt', href: '#d' },
+];
+const crowd = [
+    ...['Nora', 'Pau', 'Aiko', 'Leo', 'Marta', 'Tom'].map((label) => ({ from: '10:00', to: '11:00', label, href: `#${label}` })),
+    { from: '12:50', to: '13:00', label: 'The last one', href: '#last' },
+];
+const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const { at, to } = placeIn(Astro.url, 'day', 'Tuesday');
+const day = Math.max(0, names.indexOf(at));
+const beside = (by: number) => ({ label: names[day + by] ?? 'It is closed', href: names[day + by] && to(names[day + by] ?? ''), disabled: !names[day + by] });
+const today = `${names[day]}, ${11 + day} January`;
+const common = { locale: 'en-GB', emptyText: 'Free' };
+---
+
+<Example name="rooms" note="Two things at the same time go side by side. On a phone, each room is a list.">
+    <PeriodNav class="mb-4" label="Day" text={today} previous={beside(-1)} next={beside(1)} />
+    <Schedule label={today} columns={rooms} events={events.filter((_, index) => day === 1 || (index + day) % 2 === 0)} from={9} to={18} {...common} />
+</Example>
+<Example name="week" note="The days of a week, with a line at this hour.">
+    <Schedule label="Week of 11 January" columns={week} events={classes} from={10} to={21} now="13:40" {...common} />
+</Example>
+<Example name="one-day" note="With things of less than half an hour the day is taller.">
+    <div class="max-w-md">
+        <Schedule label="Visits of today" events={visits} from={9} to={13} now="11:10" {...common} />
+    </div>
+</Example>
+<Example name="crowded" note="Six at the same time, in a language with two halves of the day.">
+    <div class="max-w-xl">
+        <Schedule label="Open morning" events={crowd} from={10} to={13} {...common} locale="en-US" />
+    </div>
+</Example>
+<Example name="loading">
+    <Schedule label="Tuesday, 12 January" columns={rooms} events={[]} from={9} to={14} {...common} loading />
+</Example>

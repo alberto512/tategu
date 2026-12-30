@@ -1,0 +1,50 @@
+---
+/**
+ * The keys of a shortcut.
+ *
+ * @use At the end of a Button or in a text, for something that also has another way.
+ * @avoid For code or a file name: use `<code>`. On a phone it is not seen, because there are no keys.
+ * @example
+ * <Kbd keys={['mod', 'K']} />
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'kbd'> {
+    /** One for each key. `mod` is ⌘ on a Mac and Ctrl elsewhere. */
+    keys: string[];
+}
+
+const { keys, class: className, ...rest } = Astro.props;
+---
+
+<kbd class:list={['tg-kbd', className]} {...rest}>{keys.map((key) => (key === 'mod' ? <kbd data-tg-mod>Ctrl</kbd> : <kbd>{key}</kbd>))}</kbd>
+
+<script>
+    import '../scripts/kbd';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-kbd {
+        display: inline-flex;
+        gap: 0.1875rem;
+        /* Ctrl goes before its letter in any language. */
+        direction: ltr;
+        color: var(--tg-muted);
+        font-family: var(--tg-font-body);
+        font-size: var(--tg-text-small);
+        font-weight: 400;
+        line-height: 1.25rem;
+    }
+    .tg-kbd > kbd {
+        font: inherit;
+    }
+    @media (hover: none) {
+        .tg-kbd {
+            display: none;
+        }
+    }
+}
+</style>

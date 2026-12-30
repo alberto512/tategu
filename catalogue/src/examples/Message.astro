@@ -1,0 +1,40 @@
+---
+import RotateCw from '@lucide/astro/icons/rotate-cw';
+import Avatar from 'tategu/Avatar.astro';
+import Button from 'tategu/Button.astro';
+import CopyButton from 'tategu/CopyButton.astro';
+import Message from 'tategu/Message.astro';
+import Messages from 'tategu/Messages.astro';
+import Prose from 'tategu/Prose.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="sending" note="One that is on its way, and one that could not be sent.">
+    <Messages label="Conversation with Tomas Reuter" endLabel="Go to the last one" class="max-w-xl">
+        <Message name="Tomas Reuter" time="12:30">Is it ready?</Message>
+        <Message name="You" own error="It was not sent"><Button slot="actions" size="small"><RotateCw slot="icon" aria-hidden="true" />Send again</Button>It is. You can come until five.</Message>
+        <Message name="You" own sending>And bring the key, please.</Message>
+    </Messages>
+</Example>
+<Example name="answer" note="A long answer, with what can be done with it.">
+    <Messages label="Questions about the workshop" endLabel="Go to the last one" class="max-w-2xl">
+        <Message name="You" time="11:20" own>How do I dry a wet oak board?</Message>
+        <Message name="Assistant" time="11:20">
+            <Prose size="small">
+                <p>Slowly. Oak that dries fast opens at its ends:</p>
+                <ol><li>Paint both ends with wax the same day.</li><li>Put it on thin strips, away from the sun and from any heat.</li><li>Wait about a year for each 25 mm.</li></ol>
+                <p>It is ready when it weighs the same for two weeks.</p>
+            </Prose>
+            <CopyButton slot="actions" iconOnly size="small" value="Slowly. Oak that dries fast opens at its ends." label="Copy the answer" doneLabel="Copied" failText="It was not copied" />
+            <Button slot="actions" size="small" variant="ghost"><RotateCw slot="icon" aria-hidden="true" />Answer again</Button>
+        </Message>
+    </Messages>
+</Example>
+<Example name="picture">
+    <Messages label="Comments" endLabel="Go to the last one" class="max-w-xl">
+        <Message name="Iris Okafor" time="14:05"><Avatar slot="start" name="Iris Okafor" /><p>This is how it was before.</p><img class="mt-2 rounded-box" src="/pictures/table.svg" width="320" height="240" alt="The table with a green vase" /></Message>
+    </Messages>
+</Example>

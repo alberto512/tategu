@@ -1,0 +1,85 @@
+---
+/**
+ * What is said where there is nothing yet, or nothing that matches.
+ *
+ * @also 404
+ * @use In the place of a list or a table that has nothing. Say why it is empty, and give the action that fills it. For a whole page that says one thing, such as a 404, with `centered` and `level={1}`.
+ * @avoid For something that went wrong use Notice. For something that has not arrived use Loading. When a region is empty and it is normal, one quiet line of text is enough.
+ * @example
+ * <EmptyState title="No repairs yet">The first one appears here when a customer brings it.<Button slot="actions" variant="primary">New repair</Button></EmptyState>
+ * @slot actions - One Button, or two.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'div'>, 'title'> {
+    title: string;
+    /** In the middle, for a whole page. In a list or a Card, its text is on the edge of the rest. */
+    centered?: boolean;
+    /** When it is a title of the page: `1` in a 404. Without it, it is only text. */
+    level?: 1 | 2 | 3;
+}
+
+const { title, centered, level, class: className, ...rest } = Astro.props;
+const Title = level ? (`h${level}` as 'h1') : 'p';
+---
+
+<div class:list={['tg-empty', className]} data-centered={centered || undefined} {...rest}>
+    <Title class="tg-empty-title">{title}</Title>
+    {Astro.slots.has('default') && <div class="tg-empty-text"><slot /></div>}
+    {Astro.slots.has('actions') && <div class="tg-empty-actions"><slot name="actions" /></div>}
+</div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-empty {
+        max-width: 26rem;
+        padding-block: 1.5rem;
+        font-size: var(--tg-text-base);
+        line-height: calc(var(--tg-leading) * 1.1);
+    }
+    .tg-empty[data-centered] {
+        margin-inline: auto;
+        padding-block: clamp(2rem, 12vh, 7rem);
+        text-align: center;
+    }
+    .tg-empty-title {
+        margin: 0;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        line-height: inherit;
+        text-wrap: balance;
+    }
+    /* Under a title it is a sentence, and not another title. */
+    .tg-card .tg-empty {
+        padding-block: 0;
+    }
+    .tg-card .tg-empty-title {
+        font-family: inherit;
+        font-size: inherit;
+        font-weight: 500;
+    }
+    .tg-card[data-flush] .tg-empty {
+        padding: 0 var(--tg-card-inset) 0.75rem;
+    }
+    .tg-empty-text {
+        margin-top: 0.25rem;
+        color: var(--tg-muted);
+        text-wrap: pretty;
+    }
+    .tg-empty-text > p {
+        margin: 0;
+    }
+    .tg-empty-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    .tg-empty[data-centered] .tg-empty-actions {
+        justify-content: center;
+    }
+}
+</style>

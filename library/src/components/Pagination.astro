@@ -1,0 +1,163 @@
+---
+/**
+ * The pages of a long list, as links.
+ *
+ * @use Under a list or a table that the server gives in parts. Each page has its own address, so Back works.
+ * @avoid With less than about fifty things show them all. For the steps of a task use Steps.
+ * @example
+ * <Pagination label="Pages" page={4} pages={12} hrefOf={(page) => `?page=${page}`} previousLabel="Previous" nextLabel="Next" pageLabel="Page" />
+ */
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'nav'> {
+    /** The name of this navigation, for screen readers. */
+    label: string;
+    /** The one that is seen, from 1. */
+    page: number;
+    /** How many there are. With only one, nothing is drawn. */
+    pages: number;
+    /** The address of a page. */
+    hrefOf: (page: number) => string;
+    previousLabel: string;
+    nextLabel: string;
+    /** What is read before each number, such as "Page". */
+    pageLabel: string;
+    /** On a phone, instead of the numbers, such as "4 of 12". */
+    summary?: string;
+}
+
+const { label, page, pages, hrefOf, previousLabel, nextLabel, pageLabel, summary = `${page} / ${pages}`, class: className, ...rest } = Astro.props;
+
+// Always the same quantity of pieces, so that the buttons do not move from one page to another.
+const around = 7;
+let shown: number[];
+if (pages <= around) shown = Array.from({ length: pages }, (_, index) => index + 1);
+else if (page <= 4) shown = [1, 2, 3, 4, 5, 0, pages];
+else if (page >= pages - 3) shown = [1, 0, pages - 4, pages - 3, pages - 2, pages - 1, pages];
+else shown = [1, 0, page - 1, page, page + 1, 0, pages];
+---
+
+{
+    pages > 1 && (
+        <nav class:list={['tg-pages', className]} aria-label={label} {...rest}>
+            <a class="tg-pages-step" href={page > 1 ? hrefOf(page - 1) : undefined} rel="prev" aria-disabled={page > 1 ? undefined : 'true'} role={page > 1 ? undefined : 'link'}>
+                <ChevronLeft aria-hidden="true" /><span>{previousLabel}</span>
+            </a>
+            <span class="tg-pages-summary">{summary}</span>
+            <ol role="list">
+                {shown.map((one) => (
+                    <li>
+                        {one === 0 ? <span aria-hidden="true">…</span> : <a href={hrefOf(one)} aria-label={`${pageLabel} ${one}`} aria-current={one === page ? 'page' : undefined}>{one}</a>}
+                    </li>
+                ))}
+            </ol>
+            <a class="tg-pages-step" href={page < pages ? hrefOf(page + 1) : undefined} rel="next" aria-disabled={page < pages ? undefined : 'true'} role={page < pages ? undefined : 'link'}>
+                <span>{nextLabel}</span><ChevronRight aria-hidden="true" />
+            </a>
+        </nav>
+    )
+}
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-pages {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 1rem;
+        font-size: var(--tg-text-base);
+        font-variant-numeric: tabular-nums;
+        line-height: var(--tg-leading);
+    }
+    .tg-pages > ol {
+        display: flex;
+        gap: 0.25rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-pages :is(li > *, .tg-pages-step) {
+        display: inline-flex;
+        gap: 0.25rem;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        min-width: var(--tg-height);
+        height: var(--tg-height);
+        padding-inline: 0.375rem;
+        border-radius: var(--tg-radius-control);
+        color: var(--tg-muted);
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            color var(--tg-motion-fast) var(--tg-ease-out),
+            background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-pages .tg-pages-step {
+        max-width: 100%;
+        height: auto;
+        min-height: var(--tg-height);
+        overflow-wrap: anywhere;
+        padding-inline: max(0.5rem, var(--tg-inset) * 0.8);
+        color: var(--tg-ink);
+        font-weight: 500;
+    }
+    /* Its words, and not its invisible box, are on the edge. */
+    .tg-pages-step:first-child {
+        margin-inline-start: calc(max(0.5rem, var(--tg-inset) * 0.8) * -1);
+    }
+    .tg-pages-step:last-child {
+        margin-inline-end: calc(max(0.5rem, var(--tg-inset) * 0.8) * -1);
+    }
+    .tg-pages svg {
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-pages svg:dir(rtl) {
+        rotate: 180deg;
+    }
+    .tg-pages a[aria-current] {
+        color: var(--tg-ink);
+        background: var(--tg-raised);
+        box-shadow: var(--tg-shadow-raised);
+        font-weight: 500;
+    }
+    .tg-pages .tg-pages-step[aria-disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    @media (hover: hover) {
+        .tg-pages a:not([aria-current], [aria-disabled]):hover {
+            color: var(--tg-ink);
+            background: var(--tg-hover);
+        }
+    }
+    .tg-pages a:not([aria-current], [aria-disabled]):active {
+        background: var(--tg-press);
+    }
+    .tg-pages-summary {
+        display: none;
+        color: var(--tg-muted);
+    }
+    @media (width < 40rem) {
+        .tg-pages > ol {
+            display: none;
+        }
+        .tg-pages-summary {
+            display: block;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-pages a[aria-current] {
+            outline: 2px solid Highlight;
+        }
+    }
+}
+</style>

@@ -1,0 +1,29 @@
+---
+import DateRange from 'tategu/DateRange.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const words = {
+    openLabel: 'Choose a day',
+    previousLabel: 'Previous month',
+    nextLabel: 'Next month',
+    invalidMessage: 'Write a day, such as 8/1',
+    locale: 'en-GB',
+    orderMessage: 'The last day is before the first one',
+};
+---
+
+<Example name="basic" note="Choose a first day that is after the last one." tall>
+    <div class="max-w-96"><DateRange label="Holiday of the workshop" from={{ label: 'First day', name: 'from', value: '2027-08-02' }} to={{ label: 'Last day', name: 'to', value: '2027-08-20' }} {...words} /></div>
+</Example>
+<Example name="empty" tall>
+    <div class="max-w-96"><DateRange label="Days of the report" hint="Up to today" from={{ label: 'From', name: 'since' }} to={{ label: 'To', name: 'until' }} max="2026-12-27" {...words} /></div>
+</Example>
+<Example name="error" tall>
+    <div class="max-w-96"><DateRange label="Holiday" from={{ label: 'First day', name: 'a', value: '2027-08-02' }} to={{ label: 'Last day', name: 'b', error: 'Choose the last day' }} {...words} /></div>
+</Example>
+<Example name="turned" note="As it comes back from the server." tall>
+    <div class="max-w-96"><DateRange label="Holiday" error="The workshop is closed on those days" from={{ label: 'First day', name: 'c', value: '2027-01-20' }} to={{ label: 'Last day', name: 'd', value: '2027-01-10' }} {...words} /></div>
+</Example>

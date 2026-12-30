@@ -1,0 +1,43 @@
+/* What continues fades at its edge. Without scroll timelines it just ends. */
+@layer theme, base, components, utilities;
+
+@property --tg-fade-start {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@property --tg-fade-end {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@layer components.parts {
+    @supports (animation-timeline: scroll(self)) {
+        .tg-fade {
+            mask-image: linear-gradient(
+                var(--tg-fade-to, to bottom),
+                transparent,
+                #000 var(--tg-fade-start) calc(100% - var(--tg-fade-end)),
+                transparent
+            );
+            animation: tg-fade linear both;
+            animation-timeline: scroll(self var(--tg-fade-axis, block));
+        }
+    }
+    @keyframes tg-fade {
+        0% {
+            --tg-fade-start: 0px;
+            --tg-fade-end: 1.5rem;
+        }
+        12%,
+        88% {
+            --tg-fade-start: 1.5rem;
+            --tg-fade-end: 1.5rem;
+        }
+        100% {
+            --tg-fade-start: 1.5rem;
+            --tg-fade-end: 0px;
+        }
+    }
+}

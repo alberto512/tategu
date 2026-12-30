@@ -1,0 +1,27 @@
+{
+    "name": "tategu-workspace",
+    "private": true,
+    "type": "module",
+    "license": "Apache-2.0",
+    "engines": {
+        "node": ">=26.15.0",
+        "pnpm": "^12.31.0"
+    },
+    "scripts": {
+        "format": "biome check --write .",
+        "lint": "biome check --error-on-warnings .",
+        "types": "pnpm --filter catalogue types && tsc -p tools",
+        "docs": "node tools/docs.ts",
+        "verify:docs": "node tools/docs.ts --check && node tools/examples.ts && node tools/version.ts",
+        "design": "pnpm --filter tategu --filter catalogue design",
+        "build": "pnpm --filter catalogue build"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
+        "@biomejs/biome": "2.6.12",
+        "@playwright/test": "1.66.1",
+        "@types/node": "26.6.12",
+        "typescript": "7.1.2"
+    },
+    "packageManager": "pnpm@12.31.0"
+}

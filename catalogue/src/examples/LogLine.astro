@@ -1,0 +1,17 @@
+---
+import Log from 'tategu/Log.astro';
+import LogLine from 'tategu/LogLine.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="basic">
+    <Log label="Lines of the shop" endLabel="Go to the last line" newLabel="New lines: {n}">
+        <LogLine time="10:42:07" level="Info" source="mail" href="#1">A message was sent</LogLine>
+        <LogLine time="10:42:09" level="Warning" tone="warning" source="payments" href="#2">The bank is slow</LogLine>
+        <LogLine time="10:42:12" level="Error" tone="danger" source="payments" href="#3" current>The card was not accepted</LogLine>
+        <LogLine time="10:42:15">Only the hour and its words</LogLine>
+    </Log>
+</Example>

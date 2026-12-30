@@ -1,0 +1,65 @@
+---
+/**
+ * Things that are known by how they look, side by side. Each one is a Tile.
+ *
+ * @also grid of cards
+ * @use For products, recipes, clothes, projects, places: when the picture is what people look for.
+ * @avoid When the name is enough use List. For the pictures of one thing use Gallery. When figures are compared use Table.
+ * @example
+ * <Tiles label="Chairs">
+ *     <Tile title="Walnut dining chair" detail="Tomas Reuter" href="/pieces/2038" src="/chair.jpg" alt=""><span slot="end">95 €</span></Tile>
+ * </Tiles>
+ * @script `await removeRow(tile)` from `tategu/scripts/list.ts` takes one out. `tile` is the `<li>`.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'ul'> {
+    /** What they are, for screen readers. */
+    label?: string;
+    /**
+     * How wide each one is, at least: 8, 12 or 18rem. As many as fit go side by side. On a phone
+     * `small` and `medium` are two or more, and `large` is one. For another width, with two on a
+     * phone: `class="[--tg-tile:16rem]"`.
+     */
+    size?: 'small' | 'medium' | 'large';
+    /** The shape of all the pictures. */
+    shape?: 'square' | 'wide' | 'tall';
+    /** `contain` for what was cut out of its background: all of it is seen. */
+    fit?: 'cover' | 'contain';
+}
+
+const { label, size = 'medium', shape = 'square', fit = 'cover', class: className, ...rest } = Astro.props;
+---
+
+<ul class:list={['tg-tiles', className]} role="list" aria-label={label} data-size={size} data-shape={shape} data-fit={fit} {...rest}><slot /></ul>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-tiles {
+        --tg-tile: 12rem;
+        --tg-tile-shape: 1;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(var(--tg-tile), (100% - 1rem) / 2), 1fr));
+        gap: 1.5rem 1rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-tiles[data-size='small'] {
+        --tg-tile: 8rem;
+        gap: 1rem 0.75rem;
+    }
+    /* One under another on a phone: a large picture is not cut in two. */
+    .tg-tiles[data-size='large'] {
+        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    }
+    .tg-tiles[data-shape='wide'] {
+        --tg-tile-shape: 4 / 3;
+    }
+    .tg-tiles[data-shape='tall'] {
+        --tg-tile-shape: 3 / 4;
+    }
+}
+</style>

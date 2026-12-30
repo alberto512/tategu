@@ -1,0 +1,105 @@
+---
+/** A public page where a day changes the hours that can be chosen. */
+import Button from 'tategu/Button.astro';
+import DatePicker from 'tategu/DatePicker.astro';
+import EmptyState from 'tategu/EmptyState.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import RadioGroup from 'tategu/RadioGroup.astro';
+import Section from 'tategu/Section.astro';
+import SiteHeader from 'tategu/SiteHeader.astro';
+import Toast from 'tategu/Toast.astro';
+import { address } from '@/lib/screens';
+
+const FIRST = '2027-01-11';
+const full = ['2027-01-13', '2027-01-14', '2027-01-20'];
+const asked = Astro.url.searchParams.get('day') ?? FIRST;
+const day = /^2027-01-\d\d$/.test(asked) ? asked : FIRST;
+// To see what happens when they do not arrive.
+if (day === '2027-01-22') return new Response('It fails on purpose', { status: 503 });
+
+/** What is said of an hour that nobody chose. */
+const NONE = 'Not chosen yet';
+const number = Number(day.slice(-2));
+/** Saturday and Sunday it is closed, and each day has its own free hours. */
+const isClosed = [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+const hours = isClosed ? [] : ['9:00', '10:30', '12:00', '15:00', '16:30'].filter((_, index) => (number + index) % 3 !== 0);
+const written = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+const kinds = [
+    { value: 'look', label: 'Look at a piece', hint: '30 minutes, free' },
+    { value: 'bring', label: 'Bring a piece', hint: '15 minutes, free' },
+];
+const site = address('site', Astro.url);
+---
+
+<SiteHeader class="[--tg-site-width:56rem]" label="Main" skipLabel="Go to the content" menuLabel="Pages" items={[{ label: 'Work', href: `${site}#work` }, { label: 'Prices', href: `${site}#prices` }]}>
+    <a slot="brand" href={site}>Lindqvist & Holm</a>
+</SiteHeader>
+<main class="mx-auto w-[min(56rem,100%-2.5rem)] py-8 sm:py-12" id="content" tabindex="-1">
+    <PageHeader size="large" title="Come to the workshop" detail="Choose a day and an hour. You can change it until the day before." />
+    <form class="grid gap-x-16 gap-y-8 md:grid-cols-[minmax(0,32rem)_18rem]" data-booking>
+        <Fields>
+            <RadioGroup label="What for" name="kind" variant="boxes" value="look" options={kinds} />
+            <DatePicker label="Day" name="day" value={day} min="2027-01-11" max="2027-01-29" unavailable={full} required locale="en-GB" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="That day is full, or closed. Choose another one" />
+            <div id="hours">
+                {hours.length > 0 ? (
+                    <RadioGroup label="Hour" name="hour" variant="boxes" required invalidMessage="Choose an hour" options={hours.map((hour) => ({ value: hour, label: hour }))} />
+                ) : (
+                    <EmptyState title="Closed that day">We open from Monday to Friday.</EmptyState>
+                )}
+            </div>
+            <Field label="Email" name="email" type="email" autocomplete="email" required invalidMessage="Write an email like name@example.com" />
+        </Fields>
+        <aside class="self-start md:col-start-2 md:row-span-2 md:row-start-1 md:border-s md:border-line md:ps-8">
+            <Section title="Your visit">
+                <Facts>
+                    <Fact label="What for"><span data-said="kind">{kinds[0]?.label}</span></Fact>
+                    <Fact label="Day"><span id="visit">{written}</span></Fact>
+                    <Fact label="Hour"><span class="data-empty:text-muted" data-said="hour" data-none={NONE} data-empty>{NONE}</span></Fact>
+                    <Fact label="Where">Kaserntorget 4, Gothenburg</Fact>
+                </Facts>
+            </Section>
+        </aside>
+        <Button class="md:justify-self-start" variant="primary" size="large" type="submit" busyLabel="Booking" doneLabel="Booked">Book the visit</Button>
+    </form>
+</main>
+<Toast label="Messages" closeLabel="Close" />
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+    import { refreshParts } from 'tategu/scripts/refresh.ts';
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    /** The visit says what is chosen, as it is chosen. */
+    const say = () => {
+        for (const said of document.querySelectorAll<HTMLElement>('[data-said]')) {
+            const chosen = document.querySelector(`[name="${said.dataset.said}"]:checked`)?.closest('label');
+            said.textContent = chosen?.querySelector('[id$="-label"]')?.textContent ?? said.dataset.none ?? '';
+            said.toggleAttribute('data-empty', !chosen);
+        }
+    };
+    const showHours = async (day: HTMLInputElement) => {
+        const url = new URL(location.href);
+        url.searchParams.set('day', day.value);
+        if (await refreshParts(['hours', 'visit'], { url })) return say();
+        toast({ text: 'The hours of that day did not arrive', tone: 'danger', action: { label: 'Try again', run: () => showHours(day) } });
+    };
+    document.addEventListener('change', ({ target }) => {
+        say();
+        if (target instanceof HTMLInputElement && target.name === 'day' && target.value) void showHours(target);
+    });
+    document.addEventListener('submit', (event) => {
+        if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-booking]')) return;
+        event.preventDefault();
+        const button = event.submitter as HTMLElement;
+        setButtonState(button, 'busy');
+        // Invented: nothing leaves the page.
+        setTimeout(() => {
+            setButtonState(button, 'done');
+            toast({ text: 'Your visit is booked', detail: 'It is only a sample.' });
+        }, 700);
+    });
+</script>

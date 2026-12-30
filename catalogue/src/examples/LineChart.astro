@@ -1,0 +1,43 @@
+---
+import Card from 'tategu/Card.astro';
+import LineChart from 'tategu/LineChart.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Charts';
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const days = Array.from({ length: 60 }, (_, index) => new Date(Date.UTC(2026, 9, 29 + index)));
+const said = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const damp = days.map((_, index) => (index > 20 && index < 26 ? null : 11.8 + Math.sin(index / 6) * 0.7 + Math.sin(index * 2.3) * 0.18 - index * 0.012));
+---
+
+<Example name="basic" note="Go over it with the pointer, or with Tab and the arrows.">
+    <Card title="Repairs finished">
+        <LineChart label="Repairs finished each month" points={months} series={[{ label: 'Repairs', values: [12, 14, 11, 16, 19, 18, 22, 9, 21, 24, 23, 28] }]} emptyText="Nothing was finished yet" />
+    </Card>
+</Example>
+<Example name="compared" note="What it is compared with is grey, and never another colour.">
+    <LineChart label="Income each month" points={months} format={(value) => `${value.toLocaleString('en')} €`} series={[{ label: 'This year', values: [2100, 2300, 1950, 2600, 3100, 2900, 3400, 1500, 3300, 3700] }, { label: 'Last year', values: [1800, 1900, 2100, 2000, 2500, 2600, 2400, 1300, 2700, 2900, 3000, 3300] }, { label: 'Expected', values: [2000, 2150, 2300, 2450, 2600, 2750, 2900, 1700, 3200, 3350, 3500, 3650] }]} emptyText="No income yet" />
+</Example>
+<Example name="band" note="What is usual, as a soft area behind.">
+    <LineChart label="Water in the wood, in %" axis="values" points={months} format={(value) => `${value} %`} series={[{ label: 'This oak', values: [15, 14.2, 13.1, 12.4, 11.6, 10.9, 10.2, 9.8, 9.9, 10.4] }]} band={{ label: 'Usual', low: [12, 12, 11, 10.5, 10, 9.5, 9, 9, 9.5, 10, 10.5, 11.5], high: [16, 15.5, 15, 14, 13, 12.5, 12, 12, 12.5, 13, 14, 15] }} emptyText="Nobody has measured it" />
+</Example>
+<Example name="stopped" note="Nothing was measured while it was stopped, and the words say why.">
+    <LineChart label="Seconds of each answer" points={['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30']} series={[{ label: 'Seconds', values: [0.4, 0.5, 0.9, null, null, 0.5, 0.4] }]} marks={[{ at: 3, label: 'It stopped' }]} emptyText="Nothing was measured" />
+</Example>
+<Example name="what-is-left" note="What is between two lines has a name and a colour, and grey where it is less than nothing. One to three moments say why.">
+    <LineChart label="Money each month" points={months} format={(value) => `${value.toLocaleString('en')} €`} series={[{ label: 'Earned', values: [2100, 2300, 1950, 2600, 3100, 2900, 3400, 1500, 3300, 3700, 3500, 4100] }, { label: 'Spent', values: [1500, 1450, 1700, 1600, 1750, 2900, 3700, 1900, 1650, 1700, 1800, 2100] }]} between="Saved" marks={[{ at: 6, label: 'New band saw' }, { at: 11, label: 'Two wardrobes' }]} emptyText="No month has been closed yet" />
+</Example>
+<Example name="many-days" note="With days without a value, from near its lowest, and a limit.">
+    <LineChart size="small" axis="values" label="Humidity of the oak, in %" points={days.map(said)} format={(value) => `${value.toFixed(1)} %`} series={[{ label: 'Humidity', values: damp }]} goal={{ value: 12, label: 'Too damp to glue: 12 %' }} emptyText="Nobody has measured it" />
+</Example>
+<Example name="nothing">
+    <div class="grid gap-6">
+        <LineChart size="small" label="Repairs" points={[]} series={[]} emptyText="Here you will see the repairs of each month" />
+        <LineChart size="small" label="Repairs" points={[]} series={[]} emptyText="" loading />
+    </div>
+</Example>
+<Example name="some-days" note="What is measured only some days is joined with a thin line.">
+    <LineChart label="Weight of the seasoning wood" points={days.slice(0, 21).map(said)} series={[{ label: 'Weight', values: [42.1, null, 41.6, 41.4, 41.3, null, null, 40.8, null, 40.5, null, 40.1, 39.9, null, null, 39.6, null, 39.4, 39.3, null, 39.1] }]} axis="values" format={(value) => `${value.toFixed(1)} kg`} emptyText="Nobody has weighed it" />
+</Example>

@@ -1,0 +1,49 @@
+---
+import Button from 'tategu/Button.astro';
+import FileUpload from 'tategu/FileUpload.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic" note="Choosing again adds to what there is." tall>
+    <div class="max-w-md">
+        <FileUpload label="Photographs" name="photos" multiple accept="image/*" maxSize={10} hint="Up to 10 MB each" chooseLabel="Choose photographs" dropText="or drop them here" removeLabel="Take out" typeMessage="it is not a photograph" sizeMessage="it is more than 10 MB" />
+    </div>
+</Example>
+<Example name="from-a-script" note="The button leaves only the second one." tall>
+    <div class="grid max-w-md justify-items-start gap-3">
+        <FileUpload class="w-full" label="Photographs" name="some" multiple chooseLabel="Choose photographs" dropText="or drop them here" removeLabel="Take out" />
+        <Button data-leave-one>Leave the second one</Button>
+    </div>
+</Example>
+<Example name="one">
+    <div class="max-w-md">
+        <FileUpload label="Receipt" name="receipt" note="Optional" accept=".pdf" chooseLabel="Choose a PDF" dropText="or drop it here" removeLabel="Take out" typeMessage="it is not a PDF" />
+    </div>
+</Example>
+<Example name="error">
+    <div class="max-w-md">
+        <FileUpload label="Photographs" name="wrong" required error="Add at least one photograph" chooseLabel="Choose photographs" dropText="or drop them here" removeLabel="Take out" />
+    </div>
+</Example>
+<Example name="loading" note="The page has to say first which ones there are.">
+    <div class="max-w-md">
+        <FileUpload label="Photographs" name="later" loading chooseLabel="Choose photographs" dropText="or drop them here" removeLabel="Take out" />
+    </div>
+</Example>
+<Example name="disabled">
+    <div class="max-w-md">
+        <FileUpload label="Photographs" name="fixed" disabled chooseLabel="Choose photographs" dropText="or drop them here" removeLabel="Take out" />
+    </div>
+</Example>
+
+<script>
+    import { setFiles } from 'tategu/scripts/upload.ts';
+
+    document.querySelector('[data-leave-one]')?.addEventListener('click', ({ target }) => {
+        const input = (target as Element).closest('.grid')?.querySelector<HTMLInputElement>('input[type="file"]');
+        if (input) setFiles(input, [...(input.files ?? [])].slice(1, 2));
+    });
+</script>

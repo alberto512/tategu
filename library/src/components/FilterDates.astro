@@ -1,0 +1,86 @@
+---
+/**
+ * A filter of a list by its days, from the first to the last one.
+ *
+ * @also date filter
+ * @use Beside FilterMenu, over a List, a Table or a chart, when the days are free: what was sold between two days. It works inside Filters, inside a `<form method="get">`, or with a script. The person may give only one: from a day on, or until a day.
+ * @avoid In a form that saves something use DateRange. For periods with a name, such as "This month", use FilterMenu with `single`.
+ * @example
+ * <FilterDates id="when" label="Dates" from={{ label: 'From', name: 'from', value: '2027-01-08' }} to={{ label: 'To', name: 'to' }} locale="en-GB" clearLabel="Any day" orderMessage="The last day is before the first one" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="Write a day, such as 8/1" />
+ * @script The form gets two days, as `2027-01-08`, and each one sends its own `change`. The server has to look at both: what comes from an address may be anything.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/menu.css';
+import '../styles/parts/popover.css';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import type { ComponentProps } from 'astro/types';
+import { rangeText } from '../scripts/day';
+import Button from './Button.astro';
+import DateRange from './DateRange.astro';
+
+type Range = ComponentProps<typeof DateRange>;
+
+interface Props
+    extends Pick<Range, 'from' | 'to' | 'min' | 'max' | 'openLabel' | 'previousLabel' | 'nextLabel' | 'invalidMessage' | 'orderMessage' | 'form'>,
+        Pick<ComponentProps<typeof Button>, 'size' | 'class' | 'disabled'> {
+    /** Of what it opens, and not of its button. */
+    id: string;
+    /** What it filters by, such as "Dates": the button says it until there is a day. */
+    label: string;
+    /** How days are read and written, such as `en-GB`. */
+    locale: string;
+    /** The button that takes the two days out. */
+    clearLabel: string;
+}
+
+const { id, label, locale, clearLabel, from, to, size, disabled, class: className, ...days } = Astro.props;
+const said = rangeText(locale, from, to);
+---
+
+<div class:list={['tg-menu-place', className]} data-tg-filter-dates={label} data-locale={locale} data-from={from.label} data-to={to.label}>
+    <Button variant="secondary" size={size} disabled={disabled} popovertarget={id} aria-haspopup="dialog" aria-label={said ? `${label}: ${said}` : undefined}>
+        <span class="tg-menu-labels">
+            <span class="tg-menu-label" data-tg-filter-now>{said || label}</span>
+            <span class="tg-menu-label" aria-hidden="true">{label}</span>
+            {/* As wide as two days from the start: what is beside it does not move. */}
+            <span class="tg-menu-label" aria-hidden="true">{rangeText(locale, { value: '2027-11-28' }, { value: '2027-12-28' }, 2027)}</span>
+        </span>
+        <ChevronDown slot="end" class="tg-menu-arrow" aria-hidden="true" />
+    </Button>
+    <div class="tg-menu tg-popover tg-filter-dates tg-float" id={id} popover role="dialog" aria-label={label} tabindex="-1" data-align="start" data-place="start" data-tg-popover>
+        {/* It is over its button, that said it. */}
+        <p class="tg-filter-dates-title" aria-hidden="true">{label}</p>
+        <DateRange label={label} labelHidden locale={locale} from={from} to={to} {...days} />
+        <Button class="tg-filter-dates-clear" variant="ghost" size="small" hidden={!said} data-tg-filter-dates-clear>{clearLabel}</Button>
+    </div>
+</div>
+
+<script>
+    import '../scripts/filter-dates';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* The button becomes it, as in a FilterMenu. */
+    .tg-menu.tg-popover.tg-filter-dates {
+        top: anchor(top);
+        width: 14rem;
+        overflow: visible;
+    }
+    .tg-filter-dates-title {
+        margin: 0 0 0.5rem;
+        color: color-mix(in oklab, var(--tg-ink) 82%, transparent);
+        font-size: var(--tg-text-small);
+        line-height: 1rem;
+    }
+    .tg-popover > .tg-filter-dates-clear {
+        margin-block: 0.5rem -0.25rem;
+        margin-inline: calc(var(--tg-inset) * -1) 0;
+    }
+    .tg-popover > .tg-filter-dates-clear[hidden] {
+        display: none;
+    }
+}
+</style>

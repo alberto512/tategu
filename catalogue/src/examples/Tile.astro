@@ -1,0 +1,19 @@
+---
+import Tile from 'tategu/Tile.astro';
+import Tiles from 'tategu/Tiles.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="basic" note="All that it can have is in Tiles.">
+    <Tiles label="Pieces"><Tile title="Oak side table" detail="Nora Lindqvist" src="/pictures/table.svg" href="#piece"><span slot="end">140 €</span></Tile></Tiles>
+</Example>
+<Example name="current" note="The one that is open beside them.">
+    <Tiles label="Pieces" size="small">
+        <Tile title="Oak side table" src="/pictures/table.svg" pressable current />
+        <Tile title="Walnut chair" src="/pictures/chair.svg" pressable />
+        <Tile title="Pine drawer" src="/pictures/drawer.svg" pressable />
+    </Tiles>
+</Example>

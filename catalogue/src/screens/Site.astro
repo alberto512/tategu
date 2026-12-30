@@ -1,0 +1,79 @@
+---
+/** A site that is read. The same pieces, with more air. */
+import Button from 'tategu/Button.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Prose from 'tategu/Prose.astro';
+import Section from 'tategu/Section.astro';
+import SiteFooter from 'tategu/SiteFooter.astro';
+import SiteHeader from 'tategu/SiteHeader.astro';
+import ThemeSwitch from 'tategu/ThemeSwitch.astro';
+import Tile from 'tategu/Tile.astro';
+import Tiles from 'tategu/Tiles.astro';
+
+const items = [
+    { label: 'Work', href: '#work' },
+    { label: 'How it goes', href: '#how' },
+    { label: 'Prices', href: '#prices' },
+];
+const work = [
+    { title: 'A chair with a new seat', detail: 'Walnut, 1960', src: '/pictures/chair.svg', alt: 'The chair, from one side' },
+    { title: 'A table that did not stand', detail: 'Oak, 1920', src: '/pictures/table.svg', alt: 'The table, with a vase' },
+    { title: 'A drawer that runs again', detail: 'Pine, 1890', src: '/pictures/drawer.svg', alt: 'The open drawer' },
+];
+const groups = [
+    { label: 'The workshop', items: [{ label: 'Work', href: '#work' }, { label: 'Prices', href: '#prices' }] },
+    { label: 'Reach us', items: [{ label: '+46 31 555 01 20', href: 'tel:+46315550120' }, { label: 'hello@example.com', href: 'mailto:hello@example.com' }] },
+];
+---
+
+<SiteHeader label="Main" skipLabel="Go to the content" menuLabel="Pages" items={items} sticky>
+    <a slot="brand" href="#content">Lindqvist & Holm</a>
+    <Button slot="actions" href="mailto:hello@example.com">Write to us</Button>
+</SiteHeader>
+<main class="mx-auto w-[min(72rem,100%-2.5rem)]" id="content" tabindex="-1">
+    <div class="grid items-center gap-x-12 gap-y-10 py-12 sm:py-16 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div>
+            <h1 class="max-w-[17ch] wrap-anywhere hyphens-auto font-title text-4xl font-semibold tracking-tight text-balance lg:text-5xl">Furniture that has to last another life</h1>
+            <p class="mt-5 max-w-[46ch] text-lg text-pretty text-muted">We have repaired chairs, tables and drawers in Gothenburg since 1986. We say the price before we start.</p>
+            <Button class="mt-7" variant="primary" size="large" href="#prices">Ask for a price</Button>
+        </div>
+        <figure>
+            <img class="aspect-[4/3] w-full rounded-surface object-cover" src="/pictures/stool.svg" width="800" height="600" alt="A small wooden stool on the floor of the workshop" />
+            <figcaption class="mt-3 text-[0.8125rem] text-muted">Beech stool, 1935</figcaption>
+        </figure>
+    </div>
+    <Section id="work" size="large" title="Work">
+        <Tiles label="Work" size="large" shape="wide">
+            {work.map((one, index) => <Tile {...one} href="#work" priority={index === 0} />)}
+        </Tiles>
+    </Section>
+    <div class="mt-20 mb-24 grid gap-x-16 gap-y-14 md:grid-cols-[minmax(0,1fr)_20rem]">
+        <section id="how">
+            <Prose>
+                <h2>How it goes</h2>
+                <p>Bring it, or send two photographs. The same day we say <strong>what it needs and how much it is</strong>, and you decide.</p>
+                <ol>
+                    <li>We take it apart, and keep every piece that can be kept.</li>
+                    <li>The joints are glued with glue that another person can open in fifty years.</li>
+                    <li>It is oiled or waxed as it was. Its marks stay.</li>
+                </ol>
+                <p>It takes from one week to three. You get a message when it is ready.</p>
+            </Prose>
+        </section>
+        <Section id="prices" size="large" title="Prices">
+            <Facts variant="sum">
+                <Fact label="A loose leg">from 90 €</Fact>
+                <Fact label="A new seat">from 120 €</Fact>
+                <Fact label="Sand and oil a table">from 180 €</Fact>
+                <Fact label="Inspection">free</Fact>
+            </Facts>
+            <Button class="mt-6" href="mailto:hello@example.com">Write to us</Button>
+        </Section>
+    </div>
+</main>
+<SiteFooter label="More pages" groups={groups} note="© 2026 Lindqvist & Holm" links={[{ label: 'Privacy', href: '#privacy' }]}>
+    <p class="font-medium text-ink">Lindqvist & Holm</p>
+    <p>Kaserntorget 4, Gothenburg. Monday to Friday, 9 to 17.</p>
+    <ThemeSwitch slot="end" label="Colours" labelHidden iconOnly lightLabel="Light" darkLabel="Dark" systemLabel="As the system" />
+</SiteFooter>

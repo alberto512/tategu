@@ -1,0 +1,114 @@
+/* A button and what it becomes when it is pressed: Menu and FilterMenu. */
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-menu-place {
+        display: inline-flex;
+        flex: 0 1 auto;
+        /* Not as wide as the cell of a grid. */
+        width: fit-content;
+        min-width: 0;
+        max-width: 100%;
+        anchor-scope: --tg-menu;
+    }
+    .tg-menu-place > .tg-button {
+        flex: 1 1 auto;
+        anchor-name: --tg-menu;
+    }
+    .tg-menu-labels {
+        display: grid;
+        min-width: 0;
+        text-align: start;
+    }
+    .tg-menu-label {
+        grid-area: 1 / 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tg-menu-label[aria-hidden] {
+        visibility: hidden;
+    }
+    .tg-menu-arrow {
+        margin-inline-end: -0.125rem;
+        color: var(--tg-muted);
+    }
+
+    /* The button becomes the menu: it opens over it, from its corner. */
+    .tg-menu {
+        position: fixed;
+        position-anchor: --tg-menu;
+        position-try-fallbacks:
+            flip-block,
+            flip-inline,
+            flip-block flip-inline;
+        inset: auto;
+        top: anchor(top);
+        inset-inline-start: anchor(start);
+        box-sizing: border-box;
+        width: max-content;
+        min-width: max(12rem, anchor-size(width));
+        max-width: min(20rem, calc(100vw - 1rem));
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        border-radius: var(--tg-radius-float);
+        opacity: 0;
+        filter: blur(4px);
+        translate: var(--tg-shift, 0) 0;
+        transform: scale(0.8);
+        transform-origin: top left;
+        transition:
+            opacity 120ms var(--tg-ease-exit),
+            transform 120ms var(--tg-ease-exit),
+            filter 120ms var(--tg-ease-exit),
+            display 120ms allow-discrete,
+            overlay 120ms allow-discrete;
+    }
+    .tg-menu[data-place='end'] {
+        inset-inline: auto anchor(end);
+    }
+    .tg-menu[data-align='end'] {
+        transform-origin: top right;
+    }
+    .tg-menu[data-side='top'] {
+        transform-origin: bottom left;
+    }
+    .tg-menu[data-side='top'][data-align='end'] {
+        transform-origin: bottom right;
+    }
+    .tg-menu:popover-open {
+        opacity: 1;
+        filter: none;
+        transform: none;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            transform var(--tg-motion-slow) var(--tg-ease-spring),
+            filter var(--tg-motion-fast) var(--tg-ease-out),
+            display var(--tg-motion-slow) allow-discrete,
+            overlay var(--tg-motion-slow) allow-discrete;
+    }
+    @starting-style {
+        .tg-menu:popover-open {
+            opacity: 0;
+            filter: blur(8px);
+            transform: scale(0.55, 0.3);
+        }
+    }
+
+    /* Without anchors it opens in the middle, and each item has its own highlight. */
+    @supports not (anchor-name: --x) {
+        .tg-menu {
+            inset: 0;
+            height: fit-content;
+            margin: auto;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-menu,
+        .tg-menu:popover-open {
+            transform: none !important;
+            filter: none !important;
+            transition-timing-function: linear;
+        }
+    }
+}

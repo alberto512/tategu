@@ -1,0 +1,144 @@
+---
+/**
+ * A name that is changed where it is read.
+ *
+ * @also inline edit, rename
+ * @use For the title of a document, a list or a photograph, saved alone as soon as it is left. Enter saves it, and Escape leaves it as it was.
+ * @avoid In a form with its own button, or where the server may refuse it, use Field: this one has no place for an error. For a long text, or for something that is dangerous to change by mistake, use a Panel.
+ * @example
+ * <EditableText name="title" label="Name of the piece" value="Oak side table" required />
+ * @example
+ * <h1><EditableText name="title" label="Name of the piece" value="Oak side table" size="large" required /></h1>
+ * @script It is a native input: listen to `change`, and save `event.target.value`. If it could not be saved, `event.target.value = event.target.defaultValue` puts back the one before, and a toast says it. In a `<form method="post">` of its own it works without scripts: Enter sends it.
+ */
+import Pencil from '@lucide/astro/icons/pencil';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'class' | 'size' | 'type'> {
+    name: string;
+    /** What it is, such as "Name of the piece": it is read aloud. */
+    label: string;
+    value?: string;
+    /** `large` is the title of a page. */
+    size?: 'medium' | 'large';
+    /** It cannot be left empty: then it is again the one before. */
+    required?: boolean;
+    class?: string;
+}
+
+const { label, size = 'medium', class: className, ...rest } = Astro.props;
+---
+
+<span class:list={['tg-editable', className]} data-size={size} data-tg-target><input class="tg-editable-text" type="text" aria-label={label} autocomplete="off" spellcheck="false" enterkeyhint="done" {...rest} data-tg-editable /><Pencil aria-hidden="true" /></span>
+
+<script>
+    import '../scripts/editable';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Its words are where they would be without it: what lights up goes a little out of them. */
+    .tg-editable {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        max-width: calc(100% + 1rem);
+        margin-inline: -0.5rem;
+        border-radius: min(var(--tg-radius-control), 0.75rem);
+        vertical-align: middle;
+        transition: background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-editable-text {
+        box-sizing: border-box;
+        min-width: 4rem;
+        max-width: 100%;
+        height: var(--tg-height);
+        margin: 0;
+        padding-block: 0;
+        padding-inline: 0.5rem 1.875rem;
+        border: 0;
+        border-radius: inherit;
+        outline: 0;
+        color: var(--tg-ink);
+        background: none;
+        font-family: inherit;
+        font-size: var(--tg-text-base);
+        font-weight: 500;
+        line-height: calc(var(--tg-leading) * 1.1);
+        text-overflow: ellipsis;
+        appearance: none;
+        cursor: text;
+        field-sizing: content;
+    }
+    .tg-editable-text::placeholder {
+        color: var(--tg-muted);
+        opacity: 1;
+        font-weight: 400;
+    }
+    .tg-editable > svg {
+        position: absolute;
+        inset-inline-end: 0.5rem;
+        width: 0.875rem;
+        height: 0.875rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-editable[data-size='large'] > .tg-editable-text {
+        height: calc(2rem + 0.5rem);
+        padding-inline-end: 2.25rem;
+        font-family: var(--tg-font-title);
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 2rem;
+        letter-spacing: -0.015em;
+    }
+    .tg-editable[data-size='large'] > svg {
+        width: 1rem;
+        height: 1rem;
+    }
+    .tg-editable:has(:focus) {
+        background: var(--tg-raised);
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -1px;
+        /* The space of the pencil goes to the frame: it stays as wide, and the words reach the edge. */
+        padding-inline-end: 1.375rem;
+    }
+    .tg-editable[data-size='large']:has(:focus) {
+        padding-inline-end: 1.75rem;
+    }
+    .tg-editable:has(:focus) > .tg-editable-text {
+        padding-inline-end: 0.5rem;
+    }
+    .tg-editable:has(:disabled) > .tg-editable-text {
+        cursor: default;
+        -webkit-text-fill-color: currentcolor;
+        opacity: 1;
+    }
+    @media (hover: hover) {
+        .tg-editable:hover:not(:has(:focus, :disabled)) {
+            background: var(--tg-hover);
+        }
+        .tg-editable:hover > input:enabled:not(:focus) ~ svg {
+            opacity: 1;
+        }
+    }
+    /* Nothing goes over it with a finger: the pencil says it. */
+    @media (pointer: coarse) {
+        .tg-editable > .tg-editable-text {
+            min-height: 2.75rem;
+        }
+        .tg-editable[data-size='medium'] > .tg-editable-text {
+            font-size: max(1rem, var(--tg-text-base));
+        }
+        .tg-editable:not(:has(:focus, :disabled)) > svg {
+            opacity: 1;
+        }
+    }
+}
+</style>

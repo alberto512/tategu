@@ -1,0 +1,109 @@
+---
+/** A long form with lines, what they add up to, and what has changed since it was sent. */
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import BeforeAfter from 'tategu/BeforeAfter.astro';
+import Combobox from 'tategu/Combobox.astro';
+import DatePicker from 'tategu/DatePicker.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import Menu from 'tategu/Menu.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Popover from 'tategu/Popover.astro';
+import Repeater from 'tategu/Repeater.astro';
+import SaveBar from 'tategu/SaveBar.astro';
+import Section from 'tategu/Section.astro';
+import { address } from '@/lib/screens';
+import { repairs } from './repairs';
+import Workshop from './Workshop.astro';
+
+const customers = [...new Map(repairs.map(({ customer, email }) => [email, { value: email, label: customer, hint: email }])).values()];
+const lines = [
+    { what: 'Take it apart and clean the joints', hours: 1, price: 45 },
+    { what: 'New joint in the left leg', hours: 1.5, price: 65 },
+    { what: 'Glue, and two days in the clamps', hours: 0.5, price: 30 },
+];
+---
+
+<Workshop at="invoices">
+    <PageHeader title="Invoice 118" detail="Sent on 22 December. It is not paid yet." back={{ href: address('invoices', Astro.url), label: 'Invoices' }}>
+        <Menu slot="actions" id="more" label="More actions" icon={Ellipsis} align="end" groups={[{ items: [{ label: 'Print' }, { label: 'Duplicate' }] }, { items: [{ label: 'Delete', tone: 'danger' }] }]} />
+    </PageHeader>
+    <div class="@container">
+        <div class="grid gap-x-12 gap-y-10 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
+            <form data-invoice novalidate>
+                <Fields>
+                    <div class="grid gap-[inherit] @lg:grid-cols-[minmax(0,1fr)_11rem] @lg:gap-x-3">
+                        <Combobox label="Customer" name="customer" options={customers} value="nora@example.com" emptyText="Nobody has that name" />
+                        <DatePicker name="until" label="To be paid before" value="2027-01-22" locale="en-GB" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="Write a day, such as 8/1" />
+                    </div>
+                    <Repeater label="Work" rows={lines} addLabel="Add a line" removeLabel="Take out" moveLabel="Move" upLabel="Up" downLabel="Down" min={1}>
+                        <div slot="head" class="hidden gap-2 @lg:grid @lg:grid-cols-[minmax(0,1fr)_5.5rem_6.5rem]"><span>What was done</span><span class="text-end">Hours</span><span class="text-end">Price of the line</span></div>
+                        {(row: (typeof lines)[number] | undefined, key: string) => (
+                            <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-2 @lg:grid-cols-[minmax(0,1fr)_5.5rem_6.5rem]">
+                                <div class="col-span-full @lg:col-span-1"><Field label="What was done" labelHidden name={`lines[${key}].what`} value={row?.what} /></div>
+                                <Field class="@lg:text-end" label="Hours" labelHidden name={`lines[${key}].hours`} type="number" min={0} suffix="h" value={row?.hours} invalidMessage="Write a number" />
+                                <Field class="@lg:text-end" label="Price" labelHidden name={`lines[${key}].price`} type="number" min={0} suffix="€" value={row?.price} invalidMessage="Write a price" />
+                            </div>
+                        )}
+                    </Repeater>
+                    <Field label="A few words for the customer" name="words" multiline note="Optional" value="The old varnish is as it was, with its marks." />
+                </Fields>
+                <SaveBar text="Not saved" saveLabel="Save changes" busyLabel="Saving" doneLabel="Saved" discardLabel="Discard" />
+            </form>
+            <aside class="grid content-start gap-8 @3xl:border-s @3xl:border-line @3xl:ps-8">
+                <div>
+                    <p class="text-[0.8125rem] text-muted">Total</p>
+                    <p class="font-title text-3xl font-semibold tracking-tight tabular-nums"><output><span data-total>175</span> <span class="font-body text-base font-normal tracking-normal text-muted">€</span></output></p>
+                    <p class="mt-1 text-[0.8125rem] text-muted tabular-nums"><span data-tax>35 €</span> of it is tax</p>
+                    <Popover class="mt-3" id="deposit" label="How is it paid?" size="small"><p>Half when it is brought in, and the rest when it is collected. After 30 days a reminder is sent.</p></Popover>
+                </div>
+                <Section title="Changed on 23 December">
+                    <Facts>
+                        <Fact label="Glue"><BeforeAfter before="20 €" after="30 €" beforeLabel="Before" afterLabel="Now" /></Fact>
+                        <Fact label="To be paid"><BeforeAfter before="15 Jan" after="22 Jan" beforeLabel="Before" afterLabel="Now" /></Fact>
+                        <Fact label="Varnish"><BeforeAfter before="35 €" beforeLabel="Taken out" afterLabel="Now" /></Fact>
+                    </Facts>
+                </Section>
+            </aside>
+        </div>
+    </div>
+</Workshop>
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+    import { markSaved } from 'tategu/scripts/dialog.ts';
+
+    const written = (value: number) => value.toLocaleString('en', { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+    function add(form: HTMLFormElement): void {
+        const prices = [...new FormData(form)].filter(([name]) => name.endsWith('.price')).map(([, value]) => Number(value) || 0);
+        const sum = prices.reduce((all, one) => all + one, 0);
+        const [total, tax] = document.querySelectorAll('[data-total], [data-tax]');
+        // The tax goes on top of it.
+        // Only when it is another one: it is read aloud.
+        if (total && total.textContent !== written(sum * 1.25)) total.textContent = written(sum * 1.25);
+        if (tax) tax.textContent = `${written(sum * 0.25)} €`;
+    }
+
+    document.addEventListener('input', ({ target }) => {
+        const form = target instanceof Element && target.closest<HTMLFormElement>('[data-invoice]');
+        if (form) add(form);
+    });
+    document.addEventListener('reset', ({ target }) => setTimeout(() => add(target as HTMLFormElement)));
+    /** Invented: nothing leaves the page. */
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches('[data-invoice]')) return;
+        event.preventDefault();
+        const button = event.submitter as HTMLElement;
+        const sent = new FormData(form);
+        setButtonState(button, 'busy');
+        setTimeout(() => {
+            markSaved(form, sent);
+            setButtonState(button, 'done');
+            setTimeout(() => setButtonState(button, 'idle'), 1600);
+        }, 900);
+    });
+</script>

@@ -1,0 +1,54 @@
+---
+import Bell from '@lucide/astro/icons/bell';
+import Italic from '@lucide/astro/icons/italic';
+import Bold from '@lucide/astro/icons/letter-b';
+import Link2 from '@lucide/astro/icons/link-horizontal';
+import Pencil from '@lucide/astro/icons/pencil';
+import Printer from '@lucide/astro/icons/printer';
+import ShoppingBag from '@lucide/astro/icons/shopping-bag';
+import Trash from '@lucide/astro/icons/trash';
+import X from '@lucide/astro/icons/x';
+import IconButton from 'tategu/IconButton.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Actions';
+---
+
+<Example name="variants">
+    <div class="flex items-center gap-2">
+        <IconButton label="Close"><X /></IconButton>
+        <IconButton label="Print" variant="secondary"><Printer /></IconButton>
+        <IconButton label="Edit" variant="primary"><Pencil /></IconButton>
+        <IconButton label="Delete" tone="danger"><Trash /></IconButton>
+    </div>
+</Example>
+<Example name="sizes">
+    <div class="flex items-center gap-2">
+        <IconButton label="Print, small" variant="secondary" size="small"><Printer /></IconButton>
+        <IconButton label="Print" variant="secondary"><Printer /></IconButton>
+        <IconButton label="Print, large" variant="secondary" size="large"><Printer /></IconButton>
+    </div>
+</Example>
+<Example name="count" note="In a basket, or in what has arrived.">
+    <div class="flex items-center gap-3">
+        <IconButton label="Basket, 2 pieces" count={2}><ShoppingBag /></IconButton>
+        <IconButton label="What is new, 14" count={14} variant="secondary"><Bell /></IconButton>
+        <IconButton label="What is new, 214" count={214} size="large"><Bell /></IconButton>
+        <IconButton label="What is new" count={0}><Bell /></IconButton>
+    </div>
+</Example>
+<Example name="tooltips" note="The first one waits a little. Go along them: the next ones are there at once.">
+    <div class="flex items-center gap-0.5 pt-8">
+        <IconButton label="Bold"><Bold /></IconButton>
+        <IconButton label="Italic"><Italic /></IconButton>
+        <IconButton label="Add a link"><Link2 /></IconButton>
+        <IconButton label="Print"><Printer /></IconButton>
+    </div>
+</Example>
+<Example name="disabled">
+    <div class="flex items-center gap-2">
+        <IconButton label="Print" disabled><Printer /></IconButton>
+        <IconButton label="Print" variant="secondary" disabled><Printer /></IconButton>
+    </div>
+</Example>

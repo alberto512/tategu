@@ -1,0 +1,265 @@
+---
+/**
+ * Files to send with a form: chosen, or dropped on it. They are seen with their name and size, and can be taken out.
+ *
+ * @also dropzone
+ * @use For photographs and documents. Say in `hint` which ones and how big: that is what people ask themselves.
+ * @avoid To see how much of it has been sent put a Meter with `progress` under it, with your own request. For an image that is seen at once, such as a portrait: that is of your project.
+ * @example
+ * <FileUpload label="Photographs" name="photos" multiple accept="image/*" maxSize={10} hint="Up to 10 MB each" chooseLabel="Choose photographs" dropText="or drop them here" removeLabel="Take out" typeMessage="it is not a photograph" sizeMessage="it is more than 10 MB" />
+ * @script They stay in the native input, so the form sends them with `enctype="multipart/form-data"`. Check their type and size again in the server. `setFiles(input, files)` from `tategu/scripts/upload.ts` changes them from a script: a `change` of yours would add to the ones that there are.
+ */
+import '../styles/parts/busy.css';
+import '../styles/parts/loading.css';
+import File from '@lucide/astro/icons/file';
+import Upload from '@lucide/astro/icons/upload';
+import X from '@lucide/astro/icons/x';
+import type { HTMLAttributes } from 'astro/types';
+import IconButton from './IconButton.astro';
+import FieldFrame, { type FieldFrameProps } from './parts/FieldFrame.astro';
+import { describe } from './parts/frame';
+
+interface Props
+    extends FieldFrameProps,
+        Omit<HTMLAttributes<'input'>, 'class' | 'id' | 'name' | 'type' | 'value' | 'size'> {
+    /** What the button says, such as "Choose photographs". */
+    chooseLabel: string;
+    /** What goes after it, such as "or drop them here". Not seen with a finger. */
+    dropText: string;
+    /** The button that takes one out. The name of the file goes after it. */
+    removeLabel: string;
+    /** The most that each one weighs, in MB. */
+    maxSize?: number;
+    /** Needed with `maxSize`. What it says of a file that weighs more: its name and a colon go before. */
+    sizeMessage?: string;
+    /** Needed with `accept`. What it says of a file that is not of those: its name and a colon go before. */
+    typeMessage?: string;
+    /** What it says when it is required and there is none. */
+    invalidMessage?: string;
+    /** Its value has not arrived. It keeps its size. Draw it again without this when it does. */
+    loading?: boolean;
+}
+
+const {
+    label,
+    name,
+    id = name,
+    labelHidden,
+    note,
+    hint,
+    error,
+    chooseLabel,
+    dropText,
+    removeLabel,
+    maxSize,
+    sizeMessage,
+    typeMessage,
+    invalidMessage,
+    loading = false,
+    disabled,
+    class: className,
+    ...rest
+} = Astro.props;
+
+if (maxSize && !sizeMessage) throw new Error('FileUpload: `maxSize` needs a `sizeMessage`.');
+if (rest.accept && !typeMessage) throw new Error('FileUpload: `accept` needs a `typeMessage`.');
+
+const frame = { id, name, label, labelHidden, note, hint, error, class: className };
+---
+
+<FieldFrame {...frame}>
+    <div class="tg-upload" data-tg-upload data-max={maxSize} data-size-message={sizeMessage} data-type-message={typeMessage}>
+        <!-- The native input covers it: it is pressed, and files are dropped on it, without a script. -->
+        <div class="tg-box tg-drop" data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined}>
+            {loading && <span class="tg-bone" />}
+            <span class="tg-drop-button"><Upload aria-hidden="true" /><span id={`${id}-choose`}>{chooseLabel}</span></span>
+            <span class="tg-drop-text" aria-hidden="true">{dropText}</span>
+            <input type="file" {...rest} {...describe(id, hint, error, rest['aria-describedby'])} aria-labelledby={`${id}-label ${id}-choose`} name={name} disabled={disabled || loading} class="tg-control" data-tg-invalid={invalidMessage} />
+        </div>
+        <ul class="tg-files" aria-labelledby={`${id}-label`} hidden></ul>
+        <template>
+            <li class="tg-file">
+                <File aria-hidden="true" />
+                <span class="tg-file-name" data-name />
+                <span class="tg-file-size" data-size />
+                <IconButton size="small" label={removeLabel} tooltip={false} data-tg-take-out><X aria-hidden="true" /></IconButton>
+            </li>
+        </template>
+    </div>
+</FieldFrame>
+
+<script>
+    import '../scripts/upload';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-drop {
+        flex-wrap: wrap;
+        gap: 0.625rem;
+        height: auto;
+        min-height: calc(var(--tg-height) + 1.5rem);
+        padding: 0.75rem;
+        border-radius: var(--tg-radius-box);
+        cursor: pointer;
+    }
+    .tg-drop:has(:disabled) {
+        cursor: not-allowed;
+    }
+    .tg-drop > .tg-control {
+        position: absolute;
+        inset: 0;
+        height: auto;
+        opacity: 0;
+        cursor: inherit;
+    }
+    .tg-drop > .tg-control::file-selector-button {
+        cursor: inherit;
+    }
+    /* Only for whoever uses the keyboard: the dialog of the system comes with the mouse. */
+    .tg-drop:has(> .tg-control:focus:not(:focus-visible)) {
+        outline: 0;
+    }
+    .tg-drop:has(> .tg-control[aria-invalid='true']:focus:not(:focus-visible)) {
+        box-shadow: inset 0 0 0 1px var(--tg-danger);
+    }
+    /* Without a script nobody writes the files under it: the input says them. */
+    @media (scripting: none) {
+        .tg-drop > .tg-control {
+            position: static;
+            height: auto;
+            opacity: 1;
+        }
+        .tg-drop > :not(.tg-control) {
+            display: none;
+        }
+    }
+    /* It looks as a Button, and the input over it is the one that is pressed. */
+    .tg-drop-button {
+        display: inline-flex;
+        flex: none;
+        gap: 0.4375rem;
+        align-items: center;
+        box-sizing: border-box;
+        max-width: 100%;
+        min-height: var(--tg-height);
+        padding-inline: calc(var(--tg-inset) + 0.125rem);
+        border-radius: var(--tg-radius-button);
+        color: var(--tg-ink);
+        background: var(--tg-raised);
+        box-shadow:
+            var(--tg-shadow-raised),
+            inset 0 1px 0 var(--tg-glass-edge);
+        font-size: var(--tg-text-base);
+        font-weight: 500;
+        line-height: 1.25rem;
+        transition:
+            scale var(--tg-motion-slow) var(--tg-ease-spring),
+            background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    @media (hover: hover) {
+        .tg-drop:hover:not(:has(:disabled)) .tg-drop-button {
+            background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 5%);
+        }
+    }
+    .tg-drop:active:not(:has(:disabled)) .tg-drop-button {
+        scale: 0.95;
+    }
+    .tg-drop-button svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-drop-text {
+        min-width: 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-drop:has(:disabled) > .tg-drop-text {
+        display: none;
+    }
+    /* Files are over the page: this is where they go. */
+    .tg-upload[data-ready] > .tg-drop {
+        box-shadow: inset 0 0 0 2px var(--tg-focus);
+    }
+    .tg-upload[data-over] > .tg-drop {
+        background: color-mix(in oklab, var(--tg-accent) 9%, var(--tg-surface));
+    }
+    .tg-files {
+        margin: 0.375rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-files[hidden] {
+        display: none;
+    }
+    .tg-file {
+        display: flex;
+        gap: 0.625rem;
+        align-items: center;
+        min-height: calc(var(--tg-height) + 0.25rem);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            translate var(--tg-motion-base) var(--tg-ease-spring);
+    }
+    @starting-style {
+        .tg-file {
+            opacity: 0;
+            translate: 0 -0.25rem;
+        }
+    }
+    .tg-file + .tg-file {
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-file > svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+    }
+    /* The cross ends where the box over it ends. */
+    .tg-file > .tg-button {
+        margin-inline-end: -0.375rem;
+    }
+    .tg-file-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-file-size {
+        flex: none;
+        color: var(--tg-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    @media (hover: none) {
+        .tg-drop-text {
+            display: none;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-drop-button {
+            border: 1px solid ButtonBorder;
+        }
+        .tg-upload[data-ready] > .tg-drop {
+            outline: 2px solid Highlight;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-drop-button {
+            scale: none !important;
+        }
+        .tg-file {
+            translate: none !important;
+        }
+    }
+}
+</style>

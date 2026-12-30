@@ -1,0 +1,99 @@
+---
+/**
+ * The week, the month or the year that is seen, and the ones beside it.
+ *
+ * @use Over something that is seen by periods: a Calendar, a report, the meals of a week. Also to go through some things one by one: "3 of 12", with the names of the one before and the next.
+ * @avoid For any two days use FilterDates. For the pages of a list use Pagination.
+ * @example
+ * <PeriodNav label="Month" text="December 2026" previous={{ label: 'November', href: '?month=2026-11' }} next={{ label: 'January', href: '?month=2027-01' }} now={{ label: 'This month', href: '?' }} />
+ * @slot default - At the end: other ways to see it, such as a SegmentedControl.
+ * @script Without `href` they are buttons, and send `tg-step` with `event.detail.step`: -1, 1, or 0 for now (its type is `StepDetail`, from `tategu/scripts/period.ts`). Then change the words of `[data-tg-period]`, that are read aloud.
+ */
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+
+export interface PeriodStep {
+    /** Where it goes: "November", or "The week before". */
+    label: string;
+    href?: string;
+    /** There is nothing further. */
+    disabled?: boolean;
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What it changes, such as "Month". */
+    label: string;
+    /** What is seen now, such as "December 2026". */
+    text: string;
+    previous: PeriodStep;
+    next: PeriodStep;
+    /** Back to today. Leave it out when it is already there. */
+    now?: PeriodStep;
+}
+
+const { label, text, previous, next, now, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-period', className]} role="group" aria-label={label} {...rest}>
+    <div class="tg-period-steps">
+        <IconButton label={previous.label} href={previous.href} disabled={previous.disabled} data-tg-period-step="-1"><ChevronLeft aria-hidden="true" /></IconButton>
+        <IconButton label={next.label} href={next.href} disabled={next.disabled} data-tg-period-step="1"><ChevronRight aria-hidden="true" /></IconButton>
+    </div>
+    <p class="tg-period-text" aria-live="polite" data-tg-period>{text}</p>
+    {(now || Astro.slots.has('default')) && (
+        <div class="tg-period-end">
+            {now && <Button href={now.href} disabled={now.disabled} data-tg-period-step="0">{now.label}</Button>}
+            <slot />
+        </div>
+    )}
+</div>
+
+<script>
+    import '../scripts/period';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-period {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        min-width: 0;
+    }
+    /* Before the words, so that they stay in their place whatever the month is called. */
+    .tg-period-steps {
+        display: flex;
+        margin-inline-start: calc((1rem - var(--tg-height)) / 2);
+    }
+    .tg-period-steps svg:dir(rtl) {
+        rotate: 180deg;
+    }
+    .tg-period-text {
+        flex: 1 1 8rem;
+        min-width: 0;
+        margin: 0;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: var(--tg-leading-title);
+        overflow-wrap: anywhere;
+    }
+    .tg-period-end {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    /* The icon, and not its invisible box, is on the edge. */
+    .tg-period-end:has(> [data-icon-only][data-variant='ghost']:nth-last-child(1 of :not(script)), > :nth-last-child(1 of :not(script)) > [data-icon-only][data-variant='ghost']) {
+        margin-inline-end: calc((1rem - var(--tg-height)) / 2);
+    }
+}
+</style>

@@ -1,0 +1,78 @@
+---
+/** What there is each day, and how full the benches are. */
+import Calendar, { type CalendarEvent } from 'tategu/Calendar.astro';
+import Heatmap from 'tategu/Heatmap.astro';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Section from 'tategu/Section.astro';
+import { beLate } from '@/lib/late';
+import { address } from '@/lib/screens';
+import { repairs } from './repairs';
+
+interface Props {
+    month: string;
+    seconds?: number;
+    failsUntil?: number;
+    /** Only its shape, while it arrives. */
+    loading?: boolean;
+}
+
+const { month, seconds = 0, failsUntil = 0, loading } = Astro.props;
+await beLate({ seconds, failsUntil });
+
+const to = address('repair', Astro.url);
+const events: CalendarEvent[] = [
+    ...repairs.map(({ due, piece, late }): CalendarEvent => ({ date: due, label: piece, href: to, tone: late ? 'danger' : undefined, toneLabel: 'Late' })),
+    { date: '2026-12-01', to: '2026-12-04', label: 'Shelves for the library' },
+    { date: '2026-12-02', time: '9:00', label: 'Oak arrives from Borås' },
+    { date: '2026-12-07', label: 'Sewing box', href: to },
+    { date: '2026-12-08', to: '2026-12-10', label: 'Staircase, on site' },
+    { date: '2026-12-09', time: '16:00', label: 'Eva brings a table' },
+    { date: '2026-12-10', time: '13:00', label: 'The saw is sharpened' },
+    { date: '2026-12-11', label: 'Drawer that did not run', href: to },
+    { date: '2026-12-14', to: '2026-12-18', label: 'Kitchen in old oak' },
+    { date: '2026-12-15', time: '9:00', label: 'Second coat, extending table' },
+    { date: '2026-12-16', time: '10:30', label: 'Tomas collects the bench', href: to },
+    { date: '2026-12-17', time: '15:00', label: 'Photographs for the site' },
+    { date: '2026-12-21', time: '8:30', label: 'Dust filters' },
+    { date: '2026-12-21', time: '11:00', label: 'Iris collects the drawer', href: to },
+    { date: '2026-12-22', time: '9:00', label: 'First coat, pine chest', href: to },
+    { date: '2026-12-22', time: '14:00', label: 'Visit in Haga' },
+    { date: '2026-12-22', time: '17:00', label: 'Glögg with the neighbours' },
+    { date: '2026-12-23', label: 'Beech stool', href: to },
+    { date: '2026-12-24', to: '2027-01-03', label: 'Closed for the holidays' },
+    { date: '2027-01-11', to: '2027-01-15', label: 'Chairs for the school' },
+    { date: '2027-01-14', time: '9:00', label: 'Wood arrives from Uddevalla' },
+    { date: '2027-01-14', time: '15:00', label: 'Helen collects the frame', href: to },
+    { date: '2027-01-14', time: '16:30', label: 'The glazier comes' },
+];
+const waiting = [
+    { wood: 'Oak, 27 mm', piece: 'Twelve chairs for the school', when: '14 Jan' },
+    { wood: 'Walnut veneer', piece: 'Walnut dining chair', when: '23 Dec' },
+    { wood: 'Paper cord, 3 mm', piece: 'Rope seat, and two stools', when: 'No date yet' },
+    { wood: 'Brass hinges', piece: 'Sewing box', when: '4 Jan' },
+];
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const benches = [
+    { label: 'Bench 1', values: [7, 8, 8, 6, 4] },
+    { label: 'Bench 2', values: [5, 6, 8, 8, 5] },
+    { label: 'Bench 3', values: [2, 3, 0, 4, 1] },
+    { label: 'Oil room', values: [0, 2, 6, 7, 8] },
+];
+---
+
+<div class="grid gap-10">
+    <Calendar id="plan" label="What there is each day" {month} today="2026-12-22" locale="en-GB" events={events.filter(({ date, to: end }) => date.startsWith(month) || end?.startsWith(month))} moreText="{n} more" emptyText="Nothing is planned this month" earlierText="Earlier days" loading={loading} />
+    <div class="@container">
+        <div class="grid gap-10 @3xl:grid-cols-2">
+            <Section title="How full the benches are">
+                <Heatmap label="Hours of work by bench and day" columns={days} rows={benches} max={8} format={(value) => `${value} h`} lessLabel="Free" moreLabel="Full" loading={loading} />
+            </Section>
+            <Section title="Waiting for wood">
+                <List label="Waiting for wood">
+                    {waiting.map(({ wood, piece, when }) => <Row title={wood} detail={piece} loading={loading}><span slot="end">{when}</span></Row>)}
+                </List>
+            </Section>
+        </div>
+    </div>
+</div>

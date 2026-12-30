@@ -1,0 +1,23 @@
+---
+/**
+ * One fact of a Facts: its name, and what is inside.
+ *
+ * @part Facts
+ * @use Inside Facts, with a text, a Link, a Badge or a CopyButton.
+ * @use A telephone or a code in a page from right to left: `<bdi dir="ltr">+46 31 555 01 20</bdi>`.
+ * @avoid Outside Facts. For something that is not known, say it in words, such as "Not yet", and not with a dash.
+ * @example
+ * <Fact label="Paid"><Badge tone="ok">On 22 December</Badge></Fact>
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+    label: string;
+    /** What the ones before add up to, in a Facts with `variant="sum"`. */
+    total?: boolean;
+}
+
+const { label, total, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-fact', className]} data-total={total || undefined} {...rest}><dt>{label}</dt><dd><slot /></dd></div>

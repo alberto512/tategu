@@ -1,0 +1,178 @@
+---
+/**
+ * One filter of a list, or its order: a button that opens its options. It says how many are chosen.
+ *
+ * @use Over a List or a Table, one for each thing to filter by: state, person, kind. Several of them and a search go in one row. With `single` it has one answer, which its button says: the order of the list. It works inside a `<form method="get">`, or with a script.
+ * @avoid For actions use Menu. For two to five that are always in sight use SegmentedControl. In a form that saves something use CheckboxGroup.
+ * @example
+ * <FilterMenu id="state" name="state" label="State" values={['late']} options={[{ value: 'late', label: 'Late' }, { value: 'ready', label: 'Ready', count: 4 }]} clearLabel="Show all" />
+ * @example
+ * <FilterMenu single id="order" name="order" label="Order by" value="due" options={[{ value: 'due', label: 'Due date' }, { value: 'price', label: 'Price' }]} />
+ * @script Each option is a native checkbox: listen to `change` and read `new FormData(form).getAll('state')`, or the ticked boxes of `event.target.name`. "Show all" sends one `change` too, with none ticked.
+ */
+import '../styles/parts/choice.css';
+import '../styles/parts/fade.css';
+import '../styles/parts/float.css';
+import '../styles/parts/list.css';
+import '../styles/parts/menu.css';
+import Check from '@lucide/astro/icons/check';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+import Tick from './parts/Tick.astro';
+
+export interface FilterOption {
+    value: string;
+    label: string;
+    /** How many there are. */
+    count?: number;
+    disabled?: boolean;
+}
+
+interface Props extends Pick<ComponentProps<typeof Button>, 'size' | 'class' | 'disabled'> {
+    /** Of what it opens, and not of its button. */
+    id: string;
+    /** The name with which each one is sent. */
+    name: string;
+    /** What it filters by, such as "State". */
+    label: string;
+    options: FilterOption[];
+    /** The ones that are chosen. */
+    values?: string[];
+    /** Only one, and always one: the first, when `value` is none of them. */
+    single?: boolean;
+    /** With `single`: the one that is chosen, instead of `values`. */
+    value?: string;
+    /** The button that takes them all out, such as "Show all". Needed without `single`, and not used with it. */
+    clearLabel?: string;
+    /** The id of the form that it goes with, when it is outside. */
+    form?: string;
+}
+
+const { id, name, label, options, values: given, value, single = false, clearLabel, form, class: className, ...rest } = Astro.props;
+if (!single && !clearLabel) throw new Error(`FilterMenu "${id}": it needs clearLabel, the button that takes them all out.`);
+if (single ? given : value !== undefined) throw new Error(`FilterMenu "${id}": what is chosen goes in \`value\` with \`single\`, and in \`values\` without it.`);
+// What comes from an address may be anything: with one answer, there is always one.
+const one = options.find((option) => option.value === value) ?? options[0];
+const values = single ? [one?.value ?? ''] : (given ?? []);
+const now = one?.label ?? '';
+const chosen = options.filter((option) => values.includes(option.value)).length;
+---
+
+<div class:list={['tg-menu-place', 'tg-filter', className]} data-tg-filter={single ? label : ''}>
+    <Button variant="secondary" aria-label={single ? `${label}: ${now}` : undefined} {...rest} popovertarget={id} aria-haspopup="dialog">
+        {single ? (
+            <span class="tg-menu-labels">
+                <span class="tg-menu-label" data-tg-filter-now>{now}</span>
+                {options.map((option) => <span class="tg-menu-label" aria-hidden="true">{option.label}</span>)}
+            </span>
+        ) : label}
+        <span slot="end" class="tg-filter-end">
+            <ChevronDown class="tg-menu-arrow" aria-hidden="true" />
+            {!single && <span class="tg-filter-count" data-tg-filter-count>{chosen || ''}</span>}
+        </span>
+    </Button>
+    <div class="tg-menu tg-float" id={id} popover role="dialog" aria-label={label} tabindex="-1" data-align="start" data-place="start" data-tg-filter-list>
+        <div class="tg-menu-list tg-fade" role={single ? 'radiogroup' : 'group'} aria-label={label}>
+            {/* It is over its button, that said it. */}
+            <p class="tg-menu-title" aria-hidden="true">{label}</p>
+            {options.map((option) => (
+                <label class="tg-item tg-filter-option" aria-disabled={option.disabled ? 'true' : undefined}>
+                    <span class={single ? 'tg-filter-one' : 'tg-mark'}>
+                        <input type={single ? 'radio' : 'checkbox'} name={name} value={option.value} form={form} checked={values.includes(option.value)} disabled={option.disabled} />
+                        {!single && <Tick />}
+                    </span>
+                    <span class="tg-item-label">{option.label}</span>
+                    {option.count !== undefined && <span class="tg-filter-many">{option.count}</span>}
+                    {single && <Check class="tg-item-check" aria-hidden="true" />}
+                </label>
+            ))}
+            {!single && (
+                <div class="tg-filter-foot" data-tg-filter-foot hidden={chosen === 0}>
+                    <button type="button" class="tg-item" data-tg-filter-clear>{clearLabel}</button>
+                </div>
+            )}
+        </div>
+    </div>
+</div>
+
+<script>
+    import '../scripts/filter';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* The figure takes the place of the arrow: the button never changes its width. */
+    .tg-filter-end {
+        display: grid;
+        place-items: center;
+        margin-inline-end: -0.125rem;
+    }
+    .tg-filter-end > * {
+        grid-area: 1 / 1;
+    }
+    .tg-filter-end > .tg-menu-arrow {
+        margin: 0;
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-filter-count {
+        min-width: 1rem;
+        color: color-mix(in oklab, var(--tg-accent-ink), var(--tg-ink) 10%);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1rem;
+        text-align: center;
+        transition: scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-filter-count:empty {
+        scale: 0.5;
+    }
+    .tg-filter-end:has(.tg-filter-count:not(:empty)) > .tg-menu-arrow {
+        opacity: 0;
+    }
+    .tg-filter-option {
+        gap: 0.625rem;
+    }
+    .tg-filter-option > .tg-mark {
+        margin-top: 0;
+    }
+    .tg-filter-option .tg-mark > input {
+        outline: 0;
+    }
+    .tg-filter-option > .tg-mark > svg {
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 2.75;
+    }
+    /* The tick of its row says it. */
+    .tg-filter-one {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        opacity: 0;
+    }
+    .tg-filter-option:has(> .tg-filter-one > :checked) {
+        font-weight: 500;
+    }
+    .tg-filter-option:has(> .tg-filter-one > :not(:checked)) > .tg-item-check {
+        visibility: hidden;
+    }
+    .tg-filter-many {
+        color: color-mix(in oklab, var(--tg-ink) 76%, transparent);
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-filter-foot {
+        margin-top: 0.3125rem;
+        padding-top: 0.3125rem;
+        border-top: 1px solid var(--tg-edge);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-filter-count {
+            scale: none !important;
+        }
+    }
+}
+</style>

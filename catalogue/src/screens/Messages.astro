@@ -1,0 +1,100 @@
+---
+/** A page as high as the window: only the messages move, and the box stays at the foot. */
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import EmptyState from 'tategu/EmptyState.astro';
+import Field from 'tategu/Field.astro';
+import IconButton from 'tategu/IconButton.astro';
+import List from 'tategu/List.astro';
+import Message from 'tategu/Message.astro';
+import Messages from 'tategu/Messages.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Row from 'tategu/Row.astro';
+import SplitView from 'tategu/SplitView.astro';
+import Workshop from './Workshop.astro';
+
+const people = [
+    {
+        id: 'nora',
+        name: 'Nora Lindqvist',
+        about: 'A chair of the oak table',
+        when: '10:42',
+        messages: [
+            { when: '9:15', text: 'Hello! Now it is one of the chairs of that table. It moves when somebody leans back.' },
+            { when: '9:16', text: 'It is oak, and I think that it is from 1920.' },
+            { own: true, when: '9:40', text: 'Good morning, Nora. It is the joint, and not the wood: it can be glued again. Bring it any morning, and we say the price before we start.' },
+            { when: '10:05', text: 'How much could it be?' },
+            { own: true, when: '10:20', text: 'About 140 €, if the wood inside is not broken. The varnish can stay as it is, with its marks, or we sand it and oil it for 180 € more. Most people keep it: the marks are what makes it theirs, and it can always be done later.' },
+            { when: '10:42', text: 'Then keep the old varnish. I bring it on Monday.' },
+        ],
+    },
+    {
+        id: 'tomas',
+        name: 'Tomas Reuter',
+        about: 'Walnut dining chair',
+        when: 'Mon',
+        messages: [
+            { own: true, when: '16:10', text: 'Tomas, your chair has its new leg. You can come for it this week.' },
+            { when: '17:32', text: 'I come on Wednesday, before lunch.' },
+        ],
+    },
+    {
+        id: 'helen',
+        name: 'Helen Brandt',
+        about: 'A stool to paint',
+        when: '18 Dec',
+        messages: [{ when: '12:04', text: 'You painted a stool for my sister. Is it possible in blue?' }],
+    },
+];
+const isList = Astro.url.searchParams.has('list');
+const who = people.find(({ id }) => id === Astro.url.searchParams.get('with')) ?? people[0];
+const to = (name: string, value: string) => {
+    const url = new URL(Astro.url);
+    url.searchParams.delete('list');
+    url.searchParams.set(name, value);
+    return url.pathname + url.search;
+};
+---
+
+<Workshop at="messages">
+    <div class="tg-fill">
+        <SplitView label="Conversations" open={!isList} back={{ href: to('list', ''), label: 'Messages' }}>
+            <Fragment slot="list">
+                <h2 class="mb-3 font-title text-[length:var(--tg-text-title)] leading-8 font-semibold">Messages</h2>
+                <List label="Conversations">
+                    {people.map(({ id, name, messages, when }) => <Row class="[&_.tg-row-end]:self-start" title={name} detail={messages.at(-1)?.text} href={to('with', id)} current={id === who?.id && !isList}><span slot="end" class="text-[0.8125rem] leading-5 text-muted">{when}</span></Row>)}
+                </List>
+            </Fragment>
+            {isList || !who ? <EmptyState class="m-auto" title="Choose a conversation" centered>Its messages appear here.</EmptyState> : (
+                <Fragment>
+                <PageHeader title={who.name} detail={who.about} />
+                <Messages label={`Conversation with ${who.name}`} endLabel="Go to the last one" data-messages>
+                    {who.messages.map(({ own, when, text }, index) => <Message name={own ? 'You' : who.name} time={when} own={own} nameHidden continued={index > 0 && who.messages[index - 1]?.own === own}>{text}</Message>)}
+                </Messages>
+                <form class="pt-3" data-tg-write>
+                    <Field label={`Message to ${who.name}`} labelHidden name="message" multiline rows={1} placeholder={`Write to ${who.name.split(' ')[0]}`} autocomplete="off">
+                        <IconButton slot="end" type="submit" variant="primary" label="Send"><ArrowUp aria-hidden="true" /></IconButton>
+                    </Field>
+                </form>
+                </Fragment>
+            )}
+        </SplitView>
+    </div>
+    <template data-one><Message name="You" time="now" own><p class="whitespace-pre-line" data-text></p></Message></template>
+</Workshop>
+
+<script>
+    const list = document.querySelector('[data-messages] ol');
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches('[data-tg-write]')) return;
+        event.preventDefault();
+        const box = form.querySelector('textarea');
+        const one = document.querySelector<HTMLTemplateElement>('template[data-one]')?.content.cloneNode(true);
+        const text = one instanceof DocumentFragment && one.querySelector('[data-text]');
+        if (!box?.value.trim() || !text) return;
+        text.textContent = box.value.trim();
+        list?.append(one);
+        form.reset();
+        box.focus();
+    });
+</script>

@@ -1,0 +1,41 @@
+---
+import EmptyState from 'tategu/EmptyState.astro';
+import List from 'tategu/List.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Row from 'tategu/Row.astro';
+import SplitView from 'tategu/SplitView.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Structure';
+
+const asks = [
+    { id: 'chair', title: 'A chair without a seat', who: 'Tomas Reuter', text: 'It was of my father. The seat was of rope, and only the frame is left. Can it have a new one of the same kind?' },
+    { id: 'door', title: 'A door that does not close', who: 'Iris Okafor', text: 'Since the autumn it touches the floor. It is of pine, and from 1910.' },
+    { id: 'box', title: 'A lock for a small box', who: 'Amina Diallo', text: 'The key was lost. I would like to keep the old lock, if somebody can open it.' },
+];
+const chosen = asks.find(({ id }) => id === Astro.url.searchParams.get('ask'));
+const other = placeIn(Astro.url, 'other', 'door');
+const read = asks.find(({ id }) => id === other.at);
+const to = (ask?: string) => {
+    const url = new URL(Astro.url);
+    if (ask) url.searchParams.set('ask', ask);
+    else url.searchParams.delete('ask');
+    return url.pathname + url.search;
+};
+---
+
+<Example name="basic" note="Choose one. On a phone it takes the place of the list, with a way back.">
+    <SplitView label="Requests" open={Boolean(chosen)} back={{ href: to(), label: 'Requests' }}>
+        <List slot="list" label="Requests">{asks.map(({ id, title, who }) => <Row title={title} detail={who} href={to(id)} current={id === chosen?.id} />)}</List>
+        {chosen ? <Fragment><PageHeader title={chosen.title} detail={chosen.who} /><p class="max-w-prose text-pretty">{chosen.text}</p></Fragment> : <EmptyState title="Choose a request">What it says appears here.</EmptyState>}
+    </SplitView>
+</Example>
+<Example name="chosen">
+    <SplitView label="Requests" open back={{ href: '#requests', label: 'Requests' }}>
+        <List slot="list" label="Requests">{asks.map(({ id, title, who }) => <Row title={title} detail={who} href={other.to(id)} current={id === read?.id} />)}</List>
+        <PageHeader title={read?.title ?? ''} detail={read?.who} />
+        <p class="max-w-prose text-pretty">{read?.text}</p>
+    </SplitView>
+</Example>

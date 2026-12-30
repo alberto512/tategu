@@ -1,0 +1,23 @@
+---
+import SegmentedControl from 'tategu/SegmentedControl.astro';
+import Code from '@/components/Code.astro';
+import Frame from '@/components/Frame.astro';
+import Shell from '@/layouts/Shell.astro';
+import { filesOf } from '@/lib/screen-files';
+import { screens } from '@/lib/screens';
+
+const screen = screens.find(({ slug }) => slug === Astro.params.screen);
+if (!screen) return new Response('Not found', { status: 404 });
+---
+
+<Shell title={screen.title}>
+    <SegmentedControl slot="bar" name="load" label="Loading" labelHidden size="small" options={[{ value: '', label: 'Loaded' }, { value: 'slow', label: 'Slow' }, { value: 'fails', label: 'Fails' }]} />
+    <div class="mb-4 flex flex-wrap items-baseline gap-x-4">
+        <h1 class="text-2xl font-semibold tracking-tight">{screen.title}</h1>
+        <code class="text-xs text-muted">screens/{screen.slug}</code>
+        <a class="ml-auto text-muted hover:text-ink hover:underline" href={`/preview/screens/${screen.slug}`} target="_blank">Open alone</a>
+        <p class="basis-full text-muted">{screen.text}</p>
+    </div>
+    <Frame src={`/preview/screens/${screen.slug}`} title={screen.title} fixed />
+    <Code files={filesOf(screen.slug)} />
+</Shell>

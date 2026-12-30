@@ -1,0 +1,128 @@
+---
+/** A list that the server filters and orders, with several things to do with several rows. */
+import Plus from '@lucide/astro/icons/plus';
+import Badge from 'tategu/Badge.astro';
+import Button from 'tategu/Button.astro';
+import ConfirmDialog from 'tategu/ConfirmDialog.astro';
+import EmptyState from 'tategu/EmptyState.astro';
+import Field from 'tategu/Field.astro';
+import FilterMenu from 'tategu/FilterMenu.astro';
+import Filters from 'tategu/Filters.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Pick from 'tategu/Pick.astro';
+import SelectionBar from 'tategu/SelectionBar.astro';
+import Table from 'tategu/Table.astro';
+import Toast from 'tategu/Toast.astro';
+import type { Load } from '@/lib/late';
+import { address } from '@/lib/screens';
+import { invoices, states } from './invoices';
+import { showDate } from './repairs';
+import Workshop from './Workshop.astro';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+const asked = Astro.url.searchParams;
+const q = asked.get('q') ?? '';
+const chosen = asked.getAll('state');
+const [column = 'date', direction = 'down'] = (asked.get('order') ?? '').split('-').filter(Boolean);
+// What Filters asks for arrives late, or not at all, when the bar of the catalogue says so.
+const isAsked = Astro.request.headers.get('accept') === 'text/html';
+if (load && isAsked) await new Promise((done) => setTimeout(done, 1500));
+if (load === 'fails' && isAsked && q.length % 2) throw new Error('It fails on purpose, to show what happens then');
+
+const turn = direction === 'up' ? 1 : -1;
+const found = invoices
+    .filter(({ customer, piece, id }) => `${customer} ${piece} ${id}`.toLowerCase().includes(q.trim().toLowerCase()))
+    .filter(({ state }) => chosen.length === 0 || chosen.includes(state))
+    .sort((a, b) => turn * (column === 'total' ? a.total - b.total : column === 'customer' ? a.customer.localeCompare(b.customer) : a.date.localeCompare(b.date)));
+/** The same address, in another order. */
+const orderBy = (name: string, first: 'up' | 'down') => {
+    const url = new URL(Astro.url);
+    const isSame = name === column;
+    url.searchParams.set('order', `${name}-${isSame ? (direction === 'up' ? 'down' : 'up') : first}`);
+    return { href: url.pathname + url.search, sort: name === 'customer' ? ('text' as const) : ('number' as const), ...(isSame ? { sorted: direction as 'up' | 'down' } : {}) };
+};
+const kept = ['theme', 'mode', 'load', 'order'].flatMap((name) => (asked.get(name) ? [{ name, value: asked.get(name) ?? '' }] : []));
+const sumOf = (state: string) => invoices.filter((one) => one.state === state).reduce((sum, { total }) => sum + total, 0);
+---
+
+<Workshop at="invoices">
+    <PageHeader title="Invoices" detail={`${sumOf('waiting')} € waiting, and ${sumOf('late')} € late`}>
+        <Button slot="actions" variant="primary" href={address('estimate', Astro.url)}><Plus slot="icon" aria-hidden="true" />New invoice</Button>
+    </PageHeader>
+    <Filters results="invoices" summary={found.length === 1 ? '1 invoice' : `${found.length} invoices`} submitLabel="Search" failText="The invoices did not arrive." retryLabel="Try again">
+        <Field name="q" type="search" label="Search invoices" labelHidden placeholder="Search" clearLabel="Clear the search" value={q} />
+        <FilterMenu id="state-menu" name="state" label="State" values={chosen} options={states.map((state) => ({ ...state, count: invoices.filter((one) => one.state === state.value).length }))} clearLabel="Show all" />
+        {kept.map((one) => <input type="hidden" {...one} />)}
+    </Filters>
+    <div class="invoices mt-4" id="invoices">
+        {
+            found.length > 0 ? (
+                <Table label="Invoices" columns={[{ label: 'Choose', labelHidden: true }, { label: 'Customer', ...orderBy('customer', 'up') }, { label: 'Date', secondary: true, ...orderBy('date', 'down') }, { label: 'State' }, { label: 'Total', align: 'end', ...orderBy('total', 'down') }]}>
+                    {found.map((one) => (
+                        <tr>
+                            <td><Pick name="invoices" value={one.id} label={`Choose: ${one.id}, ${one.customer}`} /></td>
+                            <td><a class="tg-press font-medium" href={address('estimate', Astro.url)}>{one.customer}</a><span class="block text-[0.8125rem] text-muted">{one.piece}<span class="block @xl:hidden">{showDate(one.date)}</span></span></td>
+                            <td>{showDate(one.date)}</td>
+                            <td>{one.state === 'late' ? <Badge tone="danger">Late</Badge> : one.state === 'paid' ? <span class="text-muted">Paid</span> : 'Waiting'}</td>
+                            <td>{one.total.toLocaleString('en')} <span class="text-muted">€</span></td>
+                        </tr>
+                    ))}
+                </Table>
+            ) : (
+                <EmptyState title="No invoice matches">Try another word, or another state.</EmptyState>
+            )
+        }
+    </div>
+    <SelectionBar for="invoices" label="Chosen invoices" countText="{n} chosen" awayText="{n} not shown" allLabel="Choose all" clearLabel="Choose none">
+        <Button variant="ghost" commandfor="remind" command="show-modal" data-remind>Send a reminder</Button>
+    </SelectionBar>
+    <ConfirmDialog id="remind" title="Send a reminder?" confirmLabel="Send" cancelLabel="Not now"><p data-who /></ConfirmDialog>
+</Workshop>
+<Toast label="Messages" closeLabel="Close" />
+
+<style is:global>
+    /* Each column has its place, whatever the filter leaves in it. */
+    @container (width >= 36rem) {
+        /* tategu-allow: own-class a Table has no widths for its columns, and one use is not enough */
+        .invoices .tg-table {
+            table-layout: fixed;
+            & th:nth-child(1) { width: 2.625rem; }
+            & th:nth-child(3), & th:nth-child(4) { width: 19%; }
+            & th:nth-child(5) { width: 18%; }
+        }
+    }
+</style>
+
+<script>
+    import { chosenOf, clearSelection } from 'tategu/scripts/selection.ts';
+    import { toast } from 'tategu/scripts/toast.ts';
+    import { invoices } from './invoices';
+
+    const barOf = () => document.querySelector<HTMLElement>('[data-tg-selection="invoices"]');
+    const chosen = () => invoices.filter(({ id }) => chosenOf(barOf() as HTMLElement).includes(id));
+    const unpaid = () => chosen().filter(({ state }) => state !== 'paid');
+
+    // Who has paid is not asked again, and what is sent cannot be brought back: it asks first.
+    document.addEventListener('change', () =>
+        requestAnimationFrame(() => {
+            const button = document.querySelector<HTMLButtonElement>('[data-remind]');
+            if (button) button.disabled = unpaid().length === 0;
+        }),
+    );
+    document.addEventListener('click', ({ target }) => {
+        if (!(target instanceof Element) || !target.closest('[data-remind]')) return;
+        const names = new Intl.ListFormat('en').format(new Set(unpaid().map(({ customer }) => customer)));
+        const paid = chosen().length - unpaid().length;
+        const text = document.querySelector('[data-who]');
+        if (text) text.textContent = `It goes to ${names}.${paid ? ` ${paid} of the chosen ${paid === 1 ? 'is' : 'are'} paid already.` : ''}`;
+    });
+    document.addEventListener('tg-confirm', () => {
+        const many = unpaid().length;
+        clearSelection(barOf() as HTMLElement);
+        toast({ text: many === 1 ? '1 reminder was sent' : `${many} reminders were sent` });
+    });
+</script>

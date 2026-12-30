@@ -1,0 +1,22 @@
+---
+import Breadcrumbs from 'tategu/Breadcrumbs.astro';
+import Link from 'tategu/Link.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const { at, to } = placeIn(Astro.url, 'page', 'Oak side table');
+const pages = ['Customers', 'Nora Lindqvist', 'Repairs', 'Oak side table'];
+const now = Math.max(0, pages.indexOf(at));
+const items = pages.slice(0, now).map((label) => ({ label, href: to(label) }));
+const under = pages[now + 1];
+---
+
+<Example name="basic" note="On a phone, only the page above.">
+    {items.length > 0 && <Breadcrumbs label="Where you are" items={items} />}
+    <PageHeader title={pages[now] ?? ''} />
+    {under && <Link href={to(under)}>{under}</Link>}
+</Example>

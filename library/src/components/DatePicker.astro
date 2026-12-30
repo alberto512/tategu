@@ -1,0 +1,359 @@
+---
+/**
+ * A day. With a mouse, it is written or chosen in a calendar. With a finger, it is the calendar of the phone.
+ *
+ * @use For any day. It accepts "8/1", "8 jan" or "2027-01-08", in the language of `locale`, and then writes the whole date with the month in letters, so a mistake is seen. Without a year, it is the nearest one that is allowed.
+ * @avoid For a day and an hour put a Field with `type="time"` beside it. For two days use DateRange. For a month alone use Select.
+ * @example
+ * <DatePicker label="Due" name="due" value="2027-01-08" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="Write a day, such as 8/1" />
+ * @script The form gets `2027-01-08`. It sends `input` and `change`, as a native date does, and the text that is written sends nothing. `form.elements.due` is the native input: to change it from a script, set its value and send `change` from it. `setFieldError(form.elements.due, message)` from `tategu/scripts/field.ts`, for an error found later.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/loading.css';
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import type { HTMLAttributes } from 'astro/types';
+import IconButton from './IconButton.astro';
+import FieldFrame, { type FieldFrameProps } from './parts/FieldFrame.astro';
+import { describe } from './parts/frame';
+
+interface Props
+    extends FieldFrameProps,
+        Omit<
+            HTMLAttributes<'input'>,
+            'class' | 'id' | 'name' | 'type' | 'value' | 'size' | 'min' | 'max'
+        > {
+    /** Always as `2027-01-08`. */
+    value?: string;
+    /** The first day that can be chosen, as `2027-01-08`. */
+    min?: string;
+    /** The last one. */
+    max?: string;
+    /** Days that cannot be chosen, such as the ones that are full, as `2027-01-08`. The calendar of a phone shows them, and then it is an error: look at it in the server too. */
+    unavailable?: string[];
+    /** The name of the button that opens the calendar. */
+    openLabel: string;
+    previousLabel: string;
+    nextLabel: string;
+    /** What it says when it is not a day, or not one that can be chosen. */
+    invalidMessage: string;
+    /** How days are read and written, such as `en-GB`. Without it, the `lang` of the page. In `en` alone, the month goes first. */
+    locale?: string;
+    /** Its value has not arrived. It keeps its size. Draw it again without this when it does. */
+    loading?: boolean;
+}
+
+const {
+    label,
+    name,
+    id = name,
+    labelHidden,
+    note,
+    hint,
+    error,
+    value,
+    openLabel,
+    previousLabel,
+    nextLabel,
+    invalidMessage,
+    locale,
+    unavailable = [],
+    loading = false,
+    disabled,
+    placeholder,
+    class: className,
+    ...rest
+} = Astro.props;
+
+for (const [prop, iso] of [...Object.entries({ value, min: rest.min, max: rest.max }), ...unavailable.map((day) => ['unavailable', day])])
+    if (iso && !/^\d{4}-\d\d-\d\d$/.test(iso)) throw new Error(`DatePicker "${name}": ${prop} is "${iso}", and has to be as 2027-01-08.`);
+
+const frame = { id, name, label, labelHidden, note, hint, error, class: className };
+---
+
+<FieldFrame {...frame}>
+    <div class="tg-date" data-tg-date data-locale={locale} data-off={unavailable.join(' ') || undefined}>
+        <div class="tg-box" data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined}>
+            {loading && <span class="tg-bone" />}
+            <input type="text" class="tg-control" autocomplete="off" spellcheck="false" placeholder={placeholder} data-tg-face hidden disabled />
+            <input
+                type="date"
+                {...rest}
+                {...describe(id, hint, error, rest['aria-describedby'])}
+                name={name}
+                class="tg-control"
+                value={loading ? undefined : value}
+                data-tg-invalid={invalidMessage}
+                disabled={disabled || loading}
+            />
+            <button type="button" class="tg-box-button" aria-label={`${openLabel}: ${label}`} popovertarget={`${id}-calendar`} data-tg-date-open hidden disabled={disabled || loading}>
+                <CalendarDays aria-hidden="true" />
+            </button>
+        </div>
+        <div class="tg-calendar tg-float" popover id={`${id}-calendar`} role="dialog" aria-label={`${openLabel}: ${label}`} data-tg-calendar>
+            <div class="tg-calendar-head">
+                <p id={`${id}-month`} aria-live="polite" data-tg-month />
+                <IconButton size="small" label={previousLabel} tooltip={false} data-tg-go="-1"><ChevronLeft aria-hidden="true" /></IconButton>
+                <IconButton size="small" label={nextLabel} tooltip={false} data-tg-go="1"><ChevronRight aria-hidden="true" /></IconButton>
+            </div>
+            <table role="grid" aria-labelledby={`${id}-month`}>
+                <thead><tr /></thead>
+                <tbody />
+            </table>
+        </div>
+    </div>
+</FieldFrame>
+
+<script>
+    import '../scripts/date';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-date {
+        anchor-scope: --tg-date;
+    }
+    .tg-date > .tg-box {
+        anchor-name: --tg-date;
+    }
+    .tg-date input[type='date']::-webkit-calendar-picker-indicator {
+        margin: 0;
+        opacity: 0.6;
+        cursor: pointer;
+    }
+    .tg-calendar {
+        --tg-day: max(2rem, min(var(--tg-height), 2.25rem));
+        position: fixed;
+        position-anchor: --tg-date;
+        position-try-fallbacks:
+            flip-block,
+            flip-inline,
+            flip-block flip-inline,
+            --tg-calendar-end,
+            --tg-calendar-start,
+            --tg-calendar-over;
+        inset: auto;
+        top: calc(anchor(bottom) + 0.3125rem);
+        inset-inline-start: anchor(start);
+        box-sizing: border-box;
+        width: max-content;
+        max-height: calc(100dvh - 1rem);
+        margin: 0;
+        padding: 0.625rem;
+        overflow: auto;
+        border-radius: var(--tg-radius-float);
+        /* Many figures: as solid as a Panel. */
+        background: color-mix(in oklab, var(--tg-float) var(--tg-glass-panel), transparent);
+        font-size: var(--tg-text-base);
+        opacity: 0;
+        filter: blur(4px);
+        transform: scale(0.9);
+        transform-origin: top left;
+        transition:
+            opacity 120ms var(--tg-ease-exit),
+            transform 120ms var(--tg-ease-exit),
+            filter 120ms var(--tg-ease-exit),
+            display 120ms allow-discrete,
+            overlay 120ms allow-discrete;
+    }
+    .tg-calendar[data-side='top'] {
+        transform-origin: bottom left;
+    }
+    .tg-calendar[data-turned] {
+        transform-origin: top right;
+    }
+    .tg-calendar[data-turned][data-side='top'] {
+        transform-origin: bottom right;
+    }
+    .tg-calendar:popover-open {
+        opacity: 1;
+        filter: none;
+        transform: none;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            transform var(--tg-motion-slow) var(--tg-ease-spring),
+            filter var(--tg-motion-fast) var(--tg-ease-out),
+            display var(--tg-motion-slow) allow-discrete,
+            overlay var(--tg-motion-slow) allow-discrete;
+    }
+    @starting-style {
+        .tg-calendar:popover-open {
+            opacity: 0;
+            filter: blur(8px);
+            transform: scale(0.7, 0.5);
+        }
+    }
+    .tg-calendar-head {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        margin-bottom: 0.375rem;
+    }
+    /* Over the last two columns. */
+    .tg-calendar-head > .tg-button[data-icon-only] {
+        width: var(--tg-day);
+    }
+    .tg-calendar-head svg:dir(rtl) {
+        rotate: 180deg;
+    }
+    .tg-calendar-head p {
+        flex: 1;
+        margin: 0;
+        /* In line with the figures of the first column. */
+        padding-inline-start: 0.5rem;
+        font-weight: 600;
+        line-height: 1.25rem;
+    }
+    .tg-calendar table {
+        /* The space around the days does not move them from the edge. */
+        margin: 0 -0.125rem -0.125rem;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    .tg-calendar :is(th, td) {
+        position: relative;
+        box-sizing: content-box;
+        width: var(--tg-day);
+        /* What lights up does not touch what is chosen, nor one week the next one. */
+        padding: 0.125rem;
+        text-align: center;
+    }
+    .tg-calendar th {
+        height: 1.75rem;
+        color: color-mix(in oklab, var(--tg-ink) 76%, transparent);
+        font-size: var(--tg-text-small);
+        font-weight: 400;
+    }
+    .tg-day {
+        position: relative;
+        display: block;
+        box-sizing: border-box;
+        width: var(--tg-day);
+        height: var(--tg-day);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: min(var(--tg-radius-control), var(--tg-day) / 2);
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-day:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    .tg-day[data-other] {
+        color: color-mix(in oklab, var(--tg-ink) 70%, transparent);
+    }
+    .tg-day[aria-current] {
+        color: color-mix(in oklab, var(--tg-accent-ink), var(--tg-ink) 35%);
+        font-weight: 700;
+    }
+    @media (hover: hover) {
+        .tg-day:hover:not([aria-disabled='true']) {
+            background: var(--tg-hover);
+        }
+    }
+    .tg-day:active:not([aria-disabled='true']) {
+        scale: 0.92;
+    }
+    td[aria-selected='true'] > .tg-day {
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+    }
+    td[aria-selected='true'] > .tg-day:focus-visible {
+        outline-offset: 1px;
+    }
+    /* From one day to another: DateRange. A band for each week, without cuts between its days. */
+    td[data-between]::before {
+        content: '';
+        position: absolute;
+        inset: 0.125rem 0;
+        background: color-mix(in oklab, var(--tg-accent) 13%, transparent);
+    }
+    td:is([data-between='from'], [data-between]:first-child)::before {
+        inset-inline-start: 0.125rem;
+        border-start-start-radius: min(var(--tg-radius-control), var(--tg-day) / 2);
+        border-end-start-radius: min(var(--tg-radius-control), var(--tg-day) / 2);
+    }
+    td:is([data-between='to'], [data-between]:last-child)::before {
+        inset-inline-end: 0.125rem;
+        border-start-end-radius: min(var(--tg-radius-control), var(--tg-day) / 2);
+        border-end-end-radius: min(var(--tg-radius-control), var(--tg-day) / 2);
+    }
+    td:is([data-between='from'], [data-between='to']) > .tg-day {
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+        font-weight: 700;
+    }
+    .tg-day[aria-disabled='true'] {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    /* Another month comes from the side where it is. */
+    .tg-calendar tbody[data-from] {
+        --tg-side: 0.75rem;
+        animation: tg-month var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-calendar tbody:is([data-from='-1']:dir(ltr), [data-from='1']:dir(rtl)) {
+        --tg-side: -0.75rem;
+    }
+    @keyframes tg-month {
+        from {
+            opacity: 0.35;
+            transform: translateX(var(--tg-side));
+        }
+    }
+    /* In a low window it fits neither under its field nor over it: then beside it, and if there is
+     * no room there either, over it. */
+    @position-try --tg-calendar-end {
+        inset-block: 0.5rem;
+        inset-inline: calc(anchor(end) + 0.3125rem) auto;
+        align-self: anchor-center;
+    }
+    @position-try --tg-calendar-start {
+        inset-block: 0.5rem;
+        inset-inline: auto calc(anchor(start) + 0.3125rem);
+        align-self: anchor-center;
+    }
+    @position-try --tg-calendar-over {
+        inset: 0.5rem;
+        place-self: anchor-center;
+    }
+    @supports not (anchor-name: --x) {
+        .tg-calendar {
+            inset: 0;
+            height: fit-content;
+            margin: auto;
+        }
+    }
+    @media (forced-colors: active) {
+        td[aria-selected='true'] > .tg-day {
+            color: HighlightText;
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+        td[data-between]::before {
+            border-block: 1px solid CanvasText;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-calendar {
+            filter: none !important;
+            transform: none !important;
+        }
+        .tg-calendar tbody {
+            animation: none !important;
+        }
+        .tg-day {
+            scale: none !important;
+        }
+    }
+}
+</style>

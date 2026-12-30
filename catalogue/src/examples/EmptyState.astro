@@ -1,0 +1,18 @@
+---
+import Button from 'tategu/Button.astro';
+import EmptyState from 'tategu/EmptyState.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Feedback';
+---
+
+<Example name="basic">
+    <EmptyState title="No repairs yet">The first one appears here when a customer brings it.<Button slot="actions" variant="primary">New repair</Button></EmptyState>
+</Example>
+<Example name="no-results">
+    <EmptyState title="Nothing matches “brass”">Look for the customer, the piece or the number.<Button slot="actions">Clear the search</Button></EmptyState>
+</Example>
+<Example name="whole-page" note="In the middle, when there is nothing else.">
+    <EmptyState centered level={1} title="This page does not exist">It was moved, or the address has a mistake.<Button slot="actions" href="#repairs">Go to the repairs</Button></EmptyState>
+</Example>

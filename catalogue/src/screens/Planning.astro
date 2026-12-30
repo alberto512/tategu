@@ -1,0 +1,76 @@
+---
+import Plus from '@lucide/astro/icons/plus';
+import Button from 'tategu/Button.astro';
+import Loading from 'tategu/Loading.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import PageNav from 'tategu/PageNav.astro';
+import PeriodNav from 'tategu/PeriodNav.astro';
+import Schedule from 'tategu/Schedule.astro';
+import { type Load, lateness } from '@/lib/late';
+import { address } from '@/lib/screens';
+import PlanningBoard from './PlanningBoard.astro';
+import Workshop from './Workshop.astro';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+const NOW = '2026-12';
+const asked = Astro.url.searchParams.get('month') ?? NOW;
+const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : NOW;
+const step = (by: number) => {
+    const date = new Date(`${month}-01T00:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() + by);
+    return date;
+};
+const isDay = Astro.url.searchParams.get('view') === 'day';
+const viewOf = (view?: string) => {
+    const url = new URL(Astro.url);
+    if (view) url.searchParams.set('view', view);
+    else url.searchParams.delete('view');
+    return url.pathname + url.search;
+};
+const views = [
+    { label: 'Month', href: viewOf(), current: !isDay },
+    { label: 'Day', href: viewOf('day'), current: isDay },
+];
+const benches = ['Bench 1', 'Bench 2', 'Bench 3', 'Oil room'].map((label, index) => ({ value: String(index), label }));
+const day = [
+    { column: '0', from: '08:30', to: '12:00', label: 'Extending table', detail: 'Ines Duarte', href: '#table' },
+    { column: '0', from: '13:00', to: '16:30', label: 'Kitchen in old oak', detail: 'Ines Duarte', href: '#kitchen' },
+    { column: '1', from: '09:00', to: '11:00', label: 'Oak side table', detail: 'Marta Vidal', href: '#oak' },
+    { column: '1', from: '11:15', to: '12:15', label: 'Walnut dining chair', detail: 'Four days late', href: '#walnut', tone: 'danger' as const, toneLabel: 'Late' },
+    { column: '3', from: '10:00', to: '11:00', label: 'First coat', detail: 'Pine chest', href: '#pine' },
+    { column: '3', from: '15:00', to: '16:00', label: 'Second coat', detail: 'Pine chest', href: '#pine' },
+];
+const write = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(date);
+const goTo = (value: string) => {
+    const url = new URL(Astro.url);
+    url.searchParams.set('month', value);
+    return url.pathname + url.search;
+};
+const place = (by: number) => ({ label: write(step(by), { month: 'long' }), href: goTo(step(by).toISOString().slice(0, 7)) });
+---
+
+<Workshop at="planning">
+    <PageHeader title="Planning"><Button slot="actions" variant="primary" href={address('booking', Astro.url)}><Plus slot="icon" aria-hidden="true" />New booking</Button></PageHeader>
+    {isDay && (
+        <Fragment>
+            <PeriodNav class="mb-4" label="Day" text="Tuesday, 22 December" previous={{ label: 'Monday', href: '#monday' }} next={{ label: 'Wednesday', href: '#wednesday' }}><PageNav label="Planning" items={views} /></PeriodNav>
+            <Schedule label="Tuesday, 22 December" locale="en-GB" from={8} to={17} now="10:40" columns={benches} events={day} emptyText="Free" />
+        </Fragment>
+    )}
+    {!isDay && <PeriodNav class="mb-4" label="Month" text={write(step(0), { month: 'long', year: 'numeric' })} previous={place(-1)} next={place(1)} now={month === NOW ? undefined : { label: 'This month', href: goTo(NOW) }}><PageNav label="Planning" items={views} /></PeriodNav>}
+    {
+        isDay ? null : load ? (
+            <PlanningBoard server:defer month={month} {...lateness(load)}>
+                <Loading slot="fallback" label="Loading the month" failText="The month did not arrive." retryLabel="Try again">
+                    <PlanningBoard loading month={month} />
+                </Loading>
+            </PlanningBoard>
+        ) : (
+            <PlanningBoard month={month} />
+        )
+    }
+</Workshop>

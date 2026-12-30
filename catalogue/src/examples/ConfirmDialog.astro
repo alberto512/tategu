@@ -1,0 +1,28 @@
+---
+import Button from 'tategu/Button.astro';
+import ConfirmDialog from 'tategu/ConfirmDialog.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Floating';
+---
+
+<Example name="open" note="Drawn in its place, only to look at it.">
+    <div class="pinned" inert>
+        <ConfirmDialog id="delete-seen" title="Delete the workshop?" confirmLabel="Delete the workshop" cancelLabel="Keep it" tone="danger">
+            Its 214 repairs and their photographs are deleted too. They cannot be brought back.
+        </ConfirmDialog>
+    </div>
+</Example>
+<Example name="danger" note="The focus starts on what is safe." tall>
+    <Button tone="danger" commandfor="delete" command="show-modal">Delete the workshop</Button>
+    <ConfirmDialog id="delete" title="Delete the workshop?" confirmLabel="Delete the workshop" cancelLabel="Keep it" tone="danger">
+        Its 214 repairs and their photographs are deleted too. They cannot be brought back.
+    </ConfirmDialog>
+</Example>
+<Example name="neutral" tall>
+    <Button commandfor="send" command="show-modal">Send the receipts</Button>
+    <ConfirmDialog id="send" title="Send 38 receipts now?" confirmLabel="Send receipts" cancelLabel="Not yet">
+        Each customer gets one email.
+    </ConfirmDialog>
+</Example>

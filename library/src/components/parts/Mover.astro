@@ -1,0 +1,39 @@
+---
+/** What the handle of a Repeater or of a List opens when it is only pressed. Only for the library's own components. */
+import '../../styles/parts/float.css';
+import '../../styles/parts/list.css';
+import '../../styles/parts/menu.css';
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+
+interface Props {
+    moveLabel: string;
+    upLabel?: string;
+    downLabel?: string;
+}
+
+const { moveLabel, upLabel, downLabel } = Astro.props;
+if (!upLabel || !downLabel) throw new Error(`With moveLabel="${moveLabel}" it needs upLabel and downLabel too: who cannot drag has to be able to move it.`);
+---
+
+<template data-tg-mover>
+    <div class="tg-menu tg-mover tg-float" popover role="menu" aria-label={moveLabel} tabindex="-1" data-tg-menu data-align="start" data-place="start">
+        <div class="tg-menu-list" role="presentation">
+            {[{ label: upLabel, value: 'tg-up', Icon: ArrowUp }, { label: downLabel, value: 'tg-down', Icon: ArrowDown }].map(({ label, value, Icon }) => (
+                <button type="button" class="tg-item" role="menuitem" tabindex="-1" data-value={value}><Icon class="tg-item-icon" aria-hidden="true" /><span class="tg-item-label">{label}</span></button>
+            ))}
+        </div>
+    </div>
+</template>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Two words, under the handle: the line that is moved is seen. */
+    .tg-menu.tg-mover {
+        top: calc(anchor(bottom) + 0.25rem);
+        min-width: 8rem;
+    }
+}
+</style>

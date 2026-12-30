@@ -1,0 +1,62 @@
+---
+/**
+ * A part of a Table, with its title: the rows of one month, or of one customer.
+ *
+ * @part Table
+ * @use Inside a Table, with `slot="groups"`, when the rows are read by parts and the columns are the same in all. To order by a column orders each part.
+ * @avoid For parts with other columns use several Tables, each one with its heading. For only one part.
+ * @example
+ * <Table label="Invoices" columns={[{ label: 'Number' }, { label: 'Total', align: 'end', sort: 'number' }]}>
+ *     <TableGroup slot="groups" title="December" note="235 €" columns={2}>
+ *         <tr><td>2026-118</td><td>140 €</td></tr>
+ *         <tr><td>2026-119</td><td>95 €</td></tr>
+ *     </TableGroup>
+ * </Table>
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'tbody'>, 'title'> {
+    title: string;
+    /** At the end and grey: how many there are, or what they add up to. */
+    note?: string;
+    /** How many the Table has: the title is over all of them. */
+    columns: number;
+}
+
+const { title, note, columns, class: className, ...rest } = Astro.props;
+---
+
+<tbody class:list={['tg-table-part', className]} {...rest}>
+    <tr><th scope="rowgroup" colspan={columns}><span class="tg-table-part-title"><span>{title}</span>{note && <span class="tg-table-part-note">{note}</span>}</span></th></tr>
+    <slot />
+</tbody>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-table > .tg-table-part > tr > th[scope='rowgroup'] {
+        /* Also when the first column is one that goes away. */
+        display: table-cell;
+        height: auto;
+        padding-block: 1.25rem 0.5rem;
+        font-weight: 600;
+    }
+    .tg-table > :nth-child(1 of .tg-table-part) > tr > th[scope='rowgroup'] {
+        padding-top: 0.5rem;
+    }
+    /* The space over it already tells it from the part before. */
+    .tg-table > .tg-table-part > tr > th[scope='rowgroup']::before {
+        display: none;
+    }
+    .tg-table-part-title {
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+    }
+    .tg-table-part-note {
+        color: var(--tg-muted);
+        font-weight: 400;
+    }
+}
+</style>

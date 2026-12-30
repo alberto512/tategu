@@ -1,0 +1,47 @@
+---
+import Button from 'tategu/Button.astro';
+import Dialog from 'tategu/Dialog.astro';
+import Toast from 'tategu/Toast.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Feedback';
+---
+
+<Example name="basic" note="Press several times: they pile up, and open with the pointer. They wait while it is on them." tall>
+    <div class="flex flex-wrap gap-2">
+        <Button data-demo-toast="saved">Save</Button>
+        <Button data-demo-toast="deleted">Delete</Button>
+        <Button data-demo-toast="failed">Print</Button>
+        <Button commandfor="over" command="show-modal">Inside a dialog</Button>
+    </div>
+    <Dialog id="over" title="Over everything" closeLabel="Close">
+        A message is seen, read and pressed over an open dialog too.
+        <Button slot="actions" data-demo-toast="deleted">Delete</Button>
+    </Dialog>
+    <Toast label="Messages" closeLabel="Close" />
+</Example>
+
+<script>
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    const show = {
+        saved: () => toast({ text: 'Repair saved', tone: 'ok' }),
+        deleted: () =>
+            toast({
+                text: 'Beech stool deleted',
+                action: { label: 'Undo', run: () => toast({ text: 'Beech stool is back' }) },
+            }),
+        failed: () =>
+            toast({
+                text: 'The label did not print',
+                detail: 'The printer has no paper.',
+                tone: 'danger',
+                action: { label: 'Try again', run: () => toast({ text: 'Label printed' }) },
+            }),
+    };
+    for (const button of document.querySelectorAll<HTMLElement>('[data-demo-toast]'))
+        button.addEventListener('click', () => {
+            show[button.dataset.demoToast as keyof typeof show]();
+        });
+</script>

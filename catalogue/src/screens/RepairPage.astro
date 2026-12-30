@@ -1,0 +1,71 @@
+---
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Badge from 'tategu/Badge.astro';
+import Button from 'tategu/Button.astro';
+import CopyButton from 'tategu/CopyButton.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Gallery from 'tategu/Gallery.astro';
+import Link from 'tategu/Link.astro';
+import Loading from 'tategu/Loading.astro';
+import Menu from 'tategu/Menu.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Section from 'tategu/Section.astro';
+import Skeleton from 'tategu/Skeleton.astro';
+import LateHistory from '@/components/LateHistory.astro';
+import { type Load, lateness } from '@/lib/late';
+import { address } from '@/lib/screens';
+import Workshop from './Workshop.astro';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+const size = { width: 1200, height: 900 };
+const pictures = [
+    { src: '/pictures/table.svg', alt: 'The table, with a green vase on it', caption: 'When it arrived, 14 December', ...size },
+    { src: '/pictures/table-leg.svg', alt: 'The left leg, where it meets the top', caption: 'The leg that moves', ...size },
+    { src: '/pictures/table-top.svg', alt: 'The end of the top, from near', ...size },
+];
+---
+
+<Workshop at="repairs">
+    <PageHeader title="Oak side table" back={{ href: address('repairs', Astro.url), label: 'Repairs' }}>
+        <Button slot="actions" variant="primary" href={address('messages', Astro.url)}>Tell the customer</Button>
+        <Menu slot="actions" id="more" label="More actions" icon={Ellipsis} align="end" groups={[{ items: [{ label: 'Print the label' }, { label: 'Duplicate' }] }, { items: [{ label: 'Delete', tone: 'danger' }] }]} />
+    </PageHeader>
+    <div class="@container">
+        <div class="grid gap-10 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
+            <Facts class="content-start @3xl:col-start-2 @3xl:row-start-1">
+                <Fact label="Number"><span class="inline-flex items-center gap-1">2041<CopyButton value="2041" label="Copy the number" iconOnly doneLabel="Copied" failText="It was not copied" /></span></Fact>
+                <Fact label="Customer"><Link href="#nora">Nora Lindqvist</Link></Fact>
+                <Fact label="Due">8 January 2027</Fact>
+                <Fact label="Price">140 €</Fact>
+                <Fact label="Deposit"><Badge tone="ok">Paid on 14 December</Badge></Fact>
+                <Fact label="Where it is">Bench 2</Fact>
+            </Facts>
+            <div class="min-w-0 space-y-9">
+                <Section title="What is wrong">
+                    <p class="max-w-prose text-pretty">The left leg is loose, and its joint is broken inside. The customer wants to keep the old varnish, with its marks.</p>
+                </Section>
+                <Section title="Photographs">
+                    <Gallery id="photos" label="Photographs of the table" pictures={pictures} openLabel="Open" closeLabel="Close" previousLabel="Previous picture" nextLabel="Next picture" />
+                </Section>
+                <Section class="max-w-160" title="History">
+                    {
+                        load ? (
+                            <LateHistory server:defer {...lateness(load)}>
+                                <Loading slot="fallback" label="Loading the history" failText="The history did not arrive." retryLabel="Try again" rows={3}>
+                                    <div class="flex gap-4 pb-5"><Skeleton class="w-48" /><Skeleton class="ml-auto w-24" /></div>
+                                </Loading>
+                            </LateHistory>
+                        ) : (
+                            <LateHistory />
+                        )
+                    }
+                </Section>
+            </div>
+        </div>
+    </div>
+</Workshop>

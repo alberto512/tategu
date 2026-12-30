@@ -1,0 +1,115 @@
+---
+/**
+ * The end of a long form that edits: it saves it, and is in sight while something is not saved.
+ *
+ * @use Last inside the form of a page: settings, an editor, a profile. While there are changes it floats at the bottom, says so, and offers to go back to what was saved. Leaving the page asks first.
+ * @avoid To create or to send something new: there a Button with `variant="primary"` ends the form, strong from the start. In a Dialog or a Panel: they have their own `actions`. For a setting that is saved alone use Switch.
+ * @example
+ * <form method="post"><Fields>…</Fields><SaveBar text="Not saved" saveLabel="Save changes" busyLabel="Saving" doneLabel="Saved" discardLabel="Discard" /></form>
+ * @script A form that is really sent needs nothing else. When a script sends it: `setButtonState(event.submitter, 'busy')`, and at the end `markSaved(form, sent)`, with the `FormData` that was sent, from `tategu/scripts/dialog.ts`, that puts the bar in its place.
+ */
+import '../styles/parts/float.css';
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What it says while there are changes, such as "Not saved". */
+    text: string;
+    saveLabel: string;
+    busyLabel?: string;
+    doneLabel?: string;
+    /** The button that goes back to what was saved, such as "Discard". */
+    discardLabel: string;
+    /** What is drawn was not saved, because the server refused it. Then there is nothing to go back to, and the button of `discardLabel` is not drawn. */
+    changed?: boolean;
+    /** It cannot be saved yet, such as while its values arrive. */
+    disabled?: boolean;
+}
+
+const { text, saveLabel, busyLabel, doneLabel, discardLabel, changed, disabled, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-save', className]} data-tg-save data-tg-changed={changed ? '' : undefined} {...rest}>
+    <p class="tg-save-text" role="status" data-text={text} data-tg-save-text />
+    {!changed && <Button type="reset" variant="ghost" hidden data-tg-save-discard>{discardLabel}</Button>}
+    <Button type="submit" variant={changed ? 'primary' : 'secondary'} busyLabel={busyLabel} doneLabel={doneLabel} disabled={disabled}>{saveLabel}</Button>
+</div>
+
+<script>
+    import '../scripts/save';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Its place is always the same: with changes it only gets a surface under it. */
+    .tg-save {
+        --tg-save-edge: 0.5rem;
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin: 1.5rem calc(var(--tg-save-edge) * -1) calc(var(--tg-save-edge) * -1);
+        padding: var(--tg-save-edge);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-save[data-changed] {
+        position: sticky;
+        bottom: calc(var(--tg-bottom, 0px) + max(0.75rem, env(safe-area-inset-bottom)));
+        z-index: 20;
+    }
+    /* A field that takes the focus is not left under it. */
+    :root:has(.tg-save[data-changed]) {
+        scroll-padding-bottom: calc(var(--tg-bottom, 0px) + var(--tg-height) + 3rem);
+    }
+    .tg-save::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: min(var(--tg-radius-control) + var(--tg-save-edge), var(--tg-radius-control) * 2);
+        opacity: 0;
+        background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-bar), transparent);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+        box-shadow:
+            inset 0 1px 0 var(--tg-glass-edge),
+            0 0 0 1px var(--tg-glass-line),
+            var(--tg-shadow-float);
+        transition: opacity 120ms var(--tg-ease-exit);
+    }
+    .tg-save[data-changed]::before {
+        opacity: 1;
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-save[data-going]::before {
+        opacity: 0;
+        transition: opacity 120ms var(--tg-ease-exit);
+    }
+    /* "Saved" is read before it goes. */
+    .tg-save[data-going='late']::before {
+        transition-delay: 900ms;
+    }
+    /* Its words would be white on white while its colour arrives. */
+    .tg-save > .tg-button[type='submit']:not(:active) {
+        transition: scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-save-text {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        padding-inline-start: 0.5rem;
+    }
+    .tg-save > [hidden] {
+        display: none;
+    }
+    @media (forced-colors: active) {
+        .tg-save[data-changed]::before {
+            border: 1px solid CanvasText;
+        }
+    }
+}
+</style>

@@ -1,0 +1,111 @@
+---
+/**
+ * The detail of something from the page, beside it. The page stays in use when there is room for both; on a phone it comes from below.
+ *
+ * @also drawer, sheet
+ * @use To see or edit one item of a list, or to create one, without leaving the list.
+ * @avoid For a short question use ConfirmDialog. For something that has to be finished before going on, use Dialog.
+ * @example
+ * <Button commandfor="repair" command="show-modal">Open</Button>
+ * <Panel id="repair" title="Oak side table" closeLabel="Close" unsaved={{ question: 'Leave without saving?', keep: 'Keep editing', discard: 'Discard' }}>
+ *     <form id="repair-form" method="post"><Fields>…</Fields></form>
+ *     <Button slot="actions" variant="primary" type="submit" form="repair-form">Save repair</Button>
+ * </Panel>
+ * @slot menu Beside the button that closes it: a Menu with an icon.
+ * @slot actions Its foot, always in sight.
+ * @script `openDialog(dialog, opener)` opens it, and is `false` when another panel has to be saved first. `requestClose(dialog)` closes it as its button does: it asks about what was not saved, and is `false` if it stays. `closeDialog(dialog)` closes it without asking. `isChanged(form)` and `markSaved(form)` are for what was not saved. All from `tategu/scripts/dialog.ts`. `tg-close` is sent before a person closes it, and can be prevented; `closeDialog` does not send it. For what has to be done always, listen to `close` of the `<dialog>`, with `true` as the third argument.
+ * @script One panel for all the rows of a list: when one is pressed, `requestClose(panel)` if it is open, and go on only if it is `true`; then `fillForm(form, { piece: 'Oak side table' })` from `tategu/scripts/form.ts`, change its title in `document.getElementById('repair-title')` (its id and `-title`), and `openDialog(panel, row)`.
+ * @script To leave room for it, give the class `tg-beside` to what is under it: it moves aside when the panel is open and there is room. AppShell does it already. What is beside it has less room and the window is the same: there use `@container` and `@lg:`, and not `lg:`. The width is `--tg-panel-width`. If you call `history.replaceState`, give it `history.state`, because the Back button uses it.
+ */
+import DialogFrame, { type DialogFrameProps } from './parts/DialogFrame.astro';
+
+interface Props extends DialogFrameProps {}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<DialogFrame kind="panel" class:list={['tg-panel', className]} {...rest}>
+    <slot />
+    <slot name="menu" slot="menu" />
+    {Astro.slots.has('actions') && <Fragment slot="actions"><slot name="actions" /></Fragment>}
+</DialogFrame>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-panel {
+        position: fixed;
+        inset: 0.75rem 0.75rem 0.75rem auto;
+        z-index: 40;
+        width: var(--tg-panel-width);
+        height: auto;
+        margin: 0;
+        background: color-mix(in oklab, var(--tg-surface) var(--tg-glass-panel), transparent);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+        /* It grows from the height of what was pressed. */
+        --tg-aside: 1rem;
+        --tg-away: translateX(calc(var(--tg-aside) * 3)) scale(0.97);
+        transform-origin: right calc(var(--tg-from-y, 50vh) - 0.75rem);
+    }
+    /* At the end of the lines: the page leaves its place there. */
+    .tg-panel:dir(rtl) {
+        inset: 0.75rem auto 0.75rem 0.75rem;
+        --tg-aside: -1rem;
+        transform-origin: left calc(var(--tg-from-y, 50vh) - 0.75rem);
+    }
+    @starting-style {
+        .tg-panel[open] {
+            transform: translateX(calc(var(--tg-aside) * 2)) scale(0.9);
+        }
+    }
+    /* Narrow: it comes from below. */
+    @media (width < 48rem) {
+        .tg-panel:is(*, :dir(rtl)) {
+            inset: auto 0.5rem 0.5rem;
+            width: auto;
+            height: fit-content;
+            max-height: calc(100dvh - 3.5rem);
+        }
+        /* All of it slides, as the sheets of a phone: half seen while it moves, what it says and
+         * the page would be read one over the other. */
+        @media (prefers-reduced-motion: no-preference) {
+            .tg-panel:is(*, :dir(rtl)) {
+                --tg-away: translateY(calc(100% + 1rem));
+                opacity: 1;
+                transition:
+                    transform 220ms var(--tg-ease-exit),
+                    display 220ms allow-discrete,
+                    overlay 220ms allow-discrete;
+            }
+            .tg-panel[open] {
+                transition:
+                    transform var(--tg-motion-slow) var(--tg-ease-out),
+                    display var(--tg-motion-slow) allow-discrete,
+                    overlay var(--tg-motion-slow) allow-discrete;
+            }
+            @starting-style {
+                .tg-panel[open] {
+                    opacity: 1;
+                    transform: translateY(calc(100% + 1rem));
+                }
+            }
+        }
+    }
+    /* The page moves aside, and nothing of it is under the panel. */
+    @media (width >= 64rem) {
+        :root:has(.tg-panel) .tg-beside {
+            transition: padding var(--tg-motion-base) var(--tg-ease-out);
+        }
+        :root:has(.tg-panel[open]) .tg-beside:not(.tg-beside *) {
+            padding-inline-end: calc(var(--tg-panel-width) + 2.25rem);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        :root:has(.tg-panel) .tg-beside {
+            transition: none;
+        }
+    }
+}
+</style>

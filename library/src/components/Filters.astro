@@ -1,0 +1,108 @@
+---
+/**
+ * The bar over a list: its search, its filters and its order. The server draws the list, and it changes while the person writes, without loading the page again.
+ *
+ * @use Over a List, a Table or Tiles with an `id`, once for each. Inside go Field with `type="search"`, FilterMenu, that with `single` is the order, FilterDates or SegmentedControl, each one with its `name`. The page reads them from its address, so it can be shared, and coming back from another page finds it as it was. Also over a chart, with a SegmentedControl for its period.
+ * @avoid Without a server that reads the address. With a `server:defer` part inside the results: a strict CSP blocks what it brings. For a list that is whole in the page and short: it does not need it. For a form that saves something use Fields.
+ * @example
+ * <Filters results="repairs" summary="12 repairs" submitLabel="Search" failText="The repairs did not arrive." retryLabel="Try again">
+ *     <Field name="q" type="search" label="Search repairs" labelHidden placeholder="Search" value={Astro.url.searchParams.get('q') ?? ''} />
+ *     <FilterMenu id="state" name="state" label="State" values={Astro.url.searchParams.getAll('state')} options={states} clearLabel="Show all" />
+ * </Filters>
+ * <div id="repairs">
+ *     {found.length > 0 ? <List label="Repairs">…</List> : <EmptyState title="No repair matches" />}
+ * </div>
+ * @script With two in one page, give each one its `aria-label`. Each keeps in the address what the other one has.
+ * @script It asks for this same page with what was chosen, and takes from it what has the `id` of `results`: what depends on what was chosen goes inside, or its `id` too, with a space between them. The page number is not kept: a new search starts at the first one. To keep something else, such as the order, put an `<input type="hidden">` inside. `tg-refresh` is sent from the list when it has changed, and `refreshResults(form)` from `tategu/scripts/filters.ts` asks again: with `{ keepPage: true }` after something was done with a row.
+ */
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+import Notice from './Notice.astro';
+
+interface Props extends Omit<HTMLAttributes<'form'>, 'method'> {
+    /** The id of what changes. Several, with a space between them. */
+    results: string;
+    /** How many there are, such as "12 repairs", written by the page. It is read aloud when it changes. */
+    summary: string;
+    /** The button of whoever has no scripts. */
+    submitLabel: string;
+    /** What it says when they do not arrive. */
+    failText: string;
+    retryLabel: string;
+}
+
+const { results, summary, submitLabel, failText, retryLabel, class: className, ...rest } = Astro.props;
+---
+
+<form class:list={['tg-filters', className]} method="get" role="search" data-astro-reload {...rest} data-tg-filters={results}>
+    <slot />
+    <noscript><Button type="submit">{submitLabel}</Button></noscript>
+    <p class="tg-filters-summary" role="status" data-tg-filters-summary>{summary}</p>
+    <div class="tg-filters-fail" role="alert" hidden data-tg-filters-fail>
+        <Notice tone="danger">{failText}<Button slot="actions" size="small" data-tg-filters-retry>{retryLabel}</Button></Notice>
+    </div>
+</form>
+
+<script>
+    import '../scripts/filters';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    /* The search has the room that there is, up to where it looks right. */
+    .tg-filters > .tg-field {
+        flex: 0 1 auto;
+        width: auto;
+    }
+    .tg-filters > .tg-field:has(> .tg-segments[data-wide]) {
+        flex: 1 1 100%;
+    }
+    .tg-filters > .tg-field:has([type='search']) {
+        flex: 1 1 12rem;
+        max-width: 18rem;
+    }
+    .tg-filters-summary {
+        margin: 0;
+        margin-inline-start: auto;
+        padding-inline-start: 0.5rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        font-variant-numeric: tabular-nums;
+    }
+    /* With nothing to say it takes no room, and it is still heard when it says something. */
+    .tg-filters-summary:empty {
+        position: absolute;
+    }
+    .tg-filters-fail {
+        flex: 1 0 100%;
+        margin-top: 0.25rem;
+    }
+    .tg-filters-fail[hidden] {
+        display: none;
+    }
+    @media (width < 40rem) {
+        .tg-filters > .tg-field:has([type='search']) {
+            flex: 1 0 100%;
+            max-width: none;
+        }
+    }
+    /* The old ones stay until the new ones arrive. If they are late, they step back. */
+    [data-tg-results] {
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    [data-tg-results][data-tg-asking='filter'] {
+        opacity: 0.5;
+        transition-delay: 250ms;
+    }
+}
+</style>

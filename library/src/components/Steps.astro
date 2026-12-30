@@ -1,0 +1,174 @@
+---
+/**
+ * How far a task of several pages has gone, and what is left.
+ *
+ * @also stepper
+ * @use Over a form of three to five pages, each one with its address. The ones that are done can be links.
+ * @avoid For less than three. For what is done away from the page use Instructions. For something that is done in any order use Tabs, or a List with what is missing.
+ * @example
+ * <Steps label="Your request" current={2} items={[{ label: 'The piece', href: '/request/piece' }, { label: 'Photographs' }, { label: 'Your details' }]} doneLabel="Done" />
+ */
+import '../styles/parts/said.css';
+import Check from '@lucide/astro/icons/check';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'nav'> {
+    /** What it is about, for screen readers. */
+    label: string;
+    items: { label: string; href?: string }[];
+    /** The one that is being done, from 1. With one more than there are, all of them are done. */
+    current: number;
+    /** What is read on the ones that are done. */
+    doneLabel: string;
+}
+
+const { label, items, current, doneLabel, class: className, ...rest } = Astro.props;
+---
+
+<nav class:list={['tg-steps', className]} aria-label={label} {...rest}>
+    <ol role="list">
+        {items.map((item, index) => {
+            const isDone = index + 1 < current;
+            const isCurrent = index + 1 === current;
+            const Tag = isDone && item.href ? 'a' : 'span';
+            return (
+                <li data-state={isDone ? 'done' : isCurrent ? 'current' : undefined} aria-current={isCurrent ? 'step' : undefined}>
+                    <Tag class="tg-step" href={Tag === 'a' ? item.href : undefined}>
+                        <span class="tg-step-mark" aria-hidden="true">{isDone ? <Check /> : index + 1}</span>
+                        <span class="tg-step-label">{item.label}{isDone && <span class="tg-said">{`, ${doneLabel}`}</span>}</span>
+                    </Tag>
+                </li>
+            );
+        })}
+    </ol>
+</nav>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-steps {
+        margin-bottom: 1.5rem;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-steps > ol {
+        display: flex;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-steps li {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        color: var(--tg-muted);
+    }
+    /* The line between two. It takes what is left. */
+    .tg-steps li:not(:first-child) {
+        flex: 1;
+    }
+    .tg-steps li:not(:first-child)::before {
+        content: '';
+        flex: 1;
+        min-width: 0.75rem;
+        height: 1px;
+        margin-inline: 0.75rem;
+        background: var(--tg-edge);
+    }
+    .tg-steps li:is([data-state='done'], [data-state='current'])::before {
+        background: var(--tg-accent);
+    }
+    .tg-step {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        min-width: 0;
+        border-radius: var(--tg-radius-box);
+        color: inherit;
+        text-decoration: none;
+    }
+    .tg-step-mark {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        background: var(--tg-groove);
+        font-size: var(--tg-text-small);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-step-mark > svg {
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 2.5;
+    }
+    .tg-steps [data-state='done'] {
+        color: var(--tg-ink);
+    }
+    .tg-steps [data-state='done'] .tg-step-mark {
+        color: var(--tg-accent-ink);
+        background: color-mix(in oklab, var(--tg-accent) 14%, transparent);
+    }
+    .tg-steps [data-state='current'] {
+        color: var(--tg-ink);
+        font-weight: 500;
+    }
+    .tg-steps [data-state='current'] .tg-step-mark {
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+    }
+    .tg-steps a.tg-step {
+        color: var(--tg-ink);
+    }
+    .tg-steps a.tg-step:hover .tg-step-label {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.1875em;
+    }
+    /* Only the present one says its name: the others are their numbers. */
+    @media (width < 40rem) {
+        .tg-steps li:not([data-state='current']) .tg-step-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        /* Each one takes what it needs, and the lines the rest, all the same. */
+        .tg-steps li:not(:first-child) {
+            flex: 1 0 auto;
+        }
+        .tg-steps > ol {
+            flex-wrap: wrap;
+            row-gap: 0.5rem;
+        }
+        .tg-steps li:first-child {
+            flex: none;
+        }
+        .tg-steps li:not(:first-child)::before {
+            margin-inline: 0.5rem;
+        }
+    }
+    @media (pointer: coarse) {
+        .tg-steps a.tg-step {
+            position: relative;
+        }
+        .tg-steps a.tg-step::after {
+            content: '';
+            position: absolute;
+            inset: -0.625rem;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-step-mark {
+            border: 1px solid CanvasText;
+        }
+        .tg-steps [data-state='current'] .tg-step-mark {
+            border: 3px solid Highlight;
+        }
+    }
+}
+</style>

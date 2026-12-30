@@ -1,0 +1,92 @@
+---
+/**
+ * Several answers to one question, all of them in sight.
+ *
+ * @use For two to about ten options that go together: what somebody wants, which days, which rooms. With `required`, at least one.
+ * @avoid For only one answer use RadioGroup. For one thing to accept use Checkbox. For settings that change at once use Switch.
+ * @example
+ * <CheckboxGroup label="Days" name="days" values={['mon']} options={[{ value: 'mon', label: 'Monday' }, { value: 'thu', label: 'Thursday', hint: 'Until noon' }]} />
+ * @script The form sends the name once for each one that is ticked: read it with `data.getAll('days')`.
+ */
+import '../styles/parts/busy.css';
+import '../styles/parts/choice.css';
+import '../styles/parts/loading.css';
+import type { HTMLAttributes } from 'astro/types';
+import type { FieldFrameProps } from './parts/FieldFrame.astro';
+import GroupFrame from './parts/GroupFrame.astro';
+import Tick from './parts/Tick.astro';
+
+export interface CheckboxOption {
+    value: string;
+    label: string;
+    hint?: string;
+    disabled?: boolean;
+}
+
+interface Props extends FieldFrameProps, Omit<HTMLAttributes<'div'>, 'class' | 'id'> {
+    options: CheckboxOption[];
+    /** `boxes` for short words in a line, or for options that have to stand out. */
+    variant?: 'plain' | 'boxes';
+    /** The ones that are ticked. */
+    values?: string[];
+    /** At least one. */
+    required?: boolean;
+    /** What it says when it is required and nothing is ticked. */
+    invalidMessage?: string;
+    /** Two only when there is room, for short options. */
+    columns?: 1 | 2;
+    disabled?: boolean;
+    /** The id of the form that it goes with, when it is outside. */
+    form?: string;
+    /** Its value has not arrived. Draw it again without this when it does. */
+    loading?: boolean;
+}
+
+const { options, variant, values = [], required, invalidMessage, columns = 1, disabled, form, loading, ...frame } = Astro.props;
+const id = frame.id ?? frame.name;
+if (required && !invalidMessage) throw new Error(`CheckboxGroup "${id}": required needs invalidMessage.`);
+---
+
+<GroupFrame {...frame} id={id} isMultiple required={required} aria-disabled={disabled ? 'true' : undefined} aria-busy={loading ? 'true' : undefined}>
+    <div class="tg-choices" data-variant={variant} data-hints={options.some(({ hint }) => hint) || undefined} data-columns={columns}>
+        {
+            options.map((option, index) => (
+                <label class="tg-choice" data-tg-target data-loading={loading || undefined}>
+                    <span class="tg-mark">
+                        <input
+                            type="checkbox"
+                            id={`${id}-${index + 1}`}
+                            name={frame.name}
+                            form={form}
+                            value={option.value}
+                            checked={values.includes(option.value) && !loading}
+                            disabled={disabled || option.disabled || loading}
+                            aria-labelledby={`${id}-${index + 1}-label`}
+                            aria-describedby={option.hint ? `${id}-${index + 1}-hint` : undefined}
+                            data-tg-control={id}
+                            data-tg-invalid={invalidMessage}
+                        />
+                        <Tick />
+                        {loading && <span class="tg-bone" />}
+                    </span>
+                    <span class="tg-choice-text">
+                        <span id={`${id}-${index + 1}-label`}>{option.label}</span>
+                        {option.hint && <span class="tg-choice-hint" id={`${id}-${index + 1}-hint`}>{option.hint}</span>}
+                    </span>
+                </label>
+            ))
+        }
+    </div>
+</GroupFrame>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-choices[data-columns='2'] {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(max(11rem, (100% - 1rem) / 2), 1fr));
+        column-gap: 1rem;
+    }
+}
+</style>

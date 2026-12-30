@@ -1,0 +1,36 @@
+---
+/** The tick of what is chosen, which is drawn. Only for the library's own components. */
+import Check from '@lucide/astro/icons/check';
+---
+
+<Check class="tg-check" aria-hidden="true" />
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-check {
+        position: relative;
+        width: 0.875rem;
+        height: 0.875rem;
+        pointer-events: none;
+        stroke-width: 3;
+    }
+    /* The tick is drawn. */
+    .tg-check path {
+        stroke-dasharray: 24;
+        stroke-dashoffset: 24;
+        transition: stroke-dashoffset var(--tg-motion-fast) var(--tg-ease-exit);
+    }
+    .tg-mark > input:checked + .tg-check path {
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset var(--tg-motion-base) var(--tg-ease-out) 60ms;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-check path,
+        .tg-mark > input:checked + .tg-check path {
+            transition: none;
+        }
+    }
+}
+</style>

@@ -1,0 +1,79 @@
+---
+/**
+ * A button that stays pressed: a favourite, a pin, bold text.
+ *
+ * @use For one thing that is on or off and that is said with an icon, beside what it is about. Its label never changes: that it is pressed is said alone.
+ * @avoid For a setting with its explanation use Switch. In a form use Checkbox. To choose between several use SegmentedControl.
+ * @example
+ * <ToggleButton label="Favourite" icon={Star} pressed={recipe.favourite} data-id={recipe.id} />
+ * @example
+ * <ToggleButton label="Follow this repair" icon={Bell} iconOnly={false} />
+ * @script It changes at once and sends `tg-toggle`, with `event.detail.pressed`. If the server refuses it: `event.target.ariaPressed = 'false'`, and a toast that says why.
+ */
+import type Check from '@lucide/astro/icons/check';
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+
+interface Props extends Omit<ComponentProps<typeof Button>, 'variant' | 'tone' | 'busyLabel' | 'doneLabel' | 'state' | 'href' | 'download' | 'hreflang' | 'target' | 'rel' | 'aria-label'> {
+    /** What it is when it is pressed: "Favourite", and not "Add to favourites". */
+    label: string;
+    icon: typeof Check;
+    pressed?: boolean;
+    /** `false` writes the label beside the icon. */
+    iconOnly?: boolean;
+}
+
+const { label, icon: Icon, pressed = false, iconOnly = true, ...rest } = Astro.props;
+const own = { 'aria-pressed': pressed ? ('true' as const) : ('false' as const), 'data-tg-toggle': '' };
+---
+
+{
+    iconOnly ? (
+        <IconButton label={label} {...rest} {...own}><Icon aria-hidden="true" /></IconButton>
+    ) : (
+        <Button {...rest} {...own}><Icon slot="icon" aria-hidden="true" />{label}</Button>
+    )
+}
+
+<script>
+    import '../scripts/toggle';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-button[data-tg-toggle] svg {
+        fill: transparent;
+        transition:
+            fill var(--tg-motion-fast) var(--tg-ease-out),
+            color var(--tg-motion-fast) var(--tg-ease-out),
+            scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-button[data-tg-toggle][aria-pressed='true'] svg {
+        color: var(--tg-accent-ink);
+        fill: currentcolor;
+    }
+    /* With words, the icon alone says little: it stays down, in a groove. */
+    .tg-button[data-variant='secondary'][data-tg-toggle][aria-pressed='true'] {
+        background: var(--tg-groove);
+        box-shadow: inset 0 0 0 1px var(--tg-line);
+    }
+    /* It gives way under the finger, and comes back a little beyond. */
+    .tg-button[data-tg-toggle]:active svg {
+        scale: 0.75;
+        transition-duration: 60ms;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-button[data-tg-toggle] svg {
+            scale: none !important;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-button[data-tg-toggle][aria-pressed='true'] {
+            border: 2px solid Highlight;
+        }
+    }
+}
+</style>

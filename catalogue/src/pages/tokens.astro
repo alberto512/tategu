@@ -1,0 +1,61 @@
+---
+import Shell from '@/layouts/Shell.astro';
+import tokens from '../../../library/src/styles/tokens.css?raw';
+
+const colours = ['page', 'surface', 'raised', 'ink', 'muted', 'line', 'field-line', 'accent', 'on-accent', 'focus', 'danger', 'ok', 'warning', 'hover', 'press', 'groove'];
+// The first comment of the file is the list that `tategu check` reads too.
+const required = tokens.slice(0, tokens.indexOf('*/'));
+const kindOf = (name: string) => (new RegExp(`${name}\\s`).test(required) ? 'Required' : 'Derived');
+const values = [
+    '--tg-font-body',
+    '--tg-font-title',
+    '--tg-radius-control',
+    '--tg-radius-surface',
+    '--tg-control-height',
+    '--tg-radius-float',
+    '--tg-motion-fast',
+    '--tg-motion-base',
+    '--tg-motion-slow',
+];
+---
+
+<Shell title="Tokens" themed>
+    <h1 class="text-2xl font-semibold tracking-tight">Tokens</h1>
+    <p class="mt-1 max-w-prose text-muted">
+        A project gives the required ones in its theme. The rest comes from them.
+    </p>
+    <h2 class="mt-8 mb-3 text-base font-semibold">Colours</h2>
+    <ul class="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+        {
+            colours.map((name) => (
+                <li class="flex items-center gap-3">
+                    <span class="swatch size-10 shrink-0 rounded-control border border-line" data-colour={name} />
+                    <span>
+                        <code class="block text-xs">--tg-{name}</code>
+                        <span class="text-xs text-muted">{kindOf(`--tg-${name}`)}</span>
+                    </span>
+                </li>
+            ))
+        }
+    </ul>
+    <h2 class="mt-10 mb-3 text-base font-semibold">Fonts, shape and motion</h2>
+    <ul class="max-w-xl">
+        {
+            values.map((name) => (
+                <li class="flex gap-6 border-t border-line py-2 first:border-t-0">
+                    <code class="w-44 text-xs leading-5">{name}</code>
+                    <span class="flex-1" data-value={name} />
+                    <span class="text-muted">{kindOf(name)}</span>
+                </li>
+            ))
+        }
+    </ul>
+</Shell>
+
+<script>
+    const root = document.documentElement;
+    for (const swatch of document.querySelectorAll<HTMLElement>('[data-colour]'))
+        swatch.style.backgroundColor = `var(--tg-${swatch.dataset.colour})`;
+    for (const cell of document.querySelectorAll<HTMLElement>('[data-value]'))
+        cell.textContent = getComputedStyle(root).getPropertyValue(cell.dataset.value ?? '');
+</script>

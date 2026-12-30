@@ -1,0 +1,124 @@
+---
+/**
+ * One thing of a List to tick off: something to do, to buy or to pack.
+ *
+ * @part List
+ * @use Inside List, when each one is saved as soon as it is ticked. It stays in its place, quieter: what was done is seen, and it can be undone.
+ * @avoid For the answers of a form use Checkbox or CheckboxGroup. To choose several and do something with them use Pick. For a setting use Switch.
+ * @example
+ * <List label="To buy">
+ *     <Task title="Oat milk" detail="Two" name="milk" checked />
+ *     <Task title="Lentils" name="lentils"><span slot="end">1.90 €</span></Task>
+ * </List>
+ * @slot default - A text that is read whole, such as what a cook must not put in it.
+ * @slot end - After the words: a figure or a date.
+ * @slot actions - What can be pressed apart from it: a Menu, or an IconButton that goes to its page.
+ * @script It is a native checkbox: listen to `change` on the document, with `event.target.name` and `event.target.checked`. If it could not be saved, put `event.target.checked` back and say it with a toast. `data-*` are of the checkbox.
+ */
+import '../styles/parts/choice.css';
+import type { HTMLAttributes } from 'astro/types';
+import Tick from './parts/Tick.astro';
+import Row from './Row.astro';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'type' | 'class' | 'title'> {
+    title: string;
+    /** A second line, quieter. It is cut in one line: what has to be read whole goes inside. */
+    detail?: string;
+    name: string;
+    class?: string;
+}
+
+const { title, detail, class: className, ...rest } = Astro.props;
+---
+
+<Row class={className ? `tg-task ${className}` : 'tg-task'} title={title} detail={detail} data-tg-target>
+    <label slot="start" class="tg-task-mark"><span class="tg-mark"><input type="checkbox" aria-label={detail ? `${title}, ${detail}` : title} {...rest} /><Tick /></span></label>
+    {Astro.slots.has('default') && <slot />}
+    {Astro.slots.has('end') && <slot name="end" slot="end" />}
+    {Astro.slots.has('actions') && <slot name="actions" slot="actions" />}
+</Row>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* All of the row ticks it. */
+    .tg-task-mark {
+        display: grid;
+        height: 1.25rem;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-task-mark::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+    .tg-task:has(:disabled) .tg-task-mark {
+        cursor: not-allowed;
+    }
+    @media (hover: hover) {
+        .tg-row.tg-task:not(:has(.tg-task-mark :disabled)):hover {
+            background: var(--tg-hover);
+        }
+        .tg-task:hover .tg-mark > input:not(:checked, :disabled) {
+            box-shadow:
+                inset 0 1px 0 transparent,
+                inset 0 0 0 1px var(--tg-ink);
+        }
+    }
+    .tg-row.tg-task:has(.tg-task-mark:active :enabled) {
+        background: var(--tg-press);
+    }
+    .tg-task-mark:active .tg-mark > input:not(:disabled) {
+        scale: 0.8;
+        transition-duration: 60ms, 60ms, 100ms;
+    }
+    .tg-task :is(.tg-row-title, .tg-row-end) {
+        transition: color var(--tg-motion-base) var(--tg-ease-out);
+    }
+    /* A hand draws it: a line through its words, from the first to the last one, and then to the next line. */
+    .tg-task .tg-row-title > span {
+        background: linear-gradient(currentcolor, currentcolor) 0 55% / 0 1px no-repeat;
+        transition: background-size var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-task .tg-row-title:dir(rtl) > span {
+        background-position-x: 100%;
+    }
+    .tg-task:has(.tg-task-mark :checked) :is(.tg-row-title, .tg-row-end) {
+        color: var(--tg-muted);
+    }
+    /* After the tick. */
+    .tg-task:has(.tg-task-mark :checked) .tg-row-title > span {
+        background-size: 100% 1px;
+        transition: background-size var(--tg-motion-slow) var(--tg-ease-out) 100ms;
+    }
+    /* Words that a script wrote there. */
+    .tg-task:has(.tg-task-mark :checked) .tg-row-title:not(:has(> span)) {
+        text-decoration-line: line-through;
+    }
+    /* The ring goes around all that is pressed. */
+    .tg-row.tg-task:has(.tg-task-mark :focus-visible) {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    .tg-task .tg-mark > input:focus-visible {
+        outline: 0;
+    }
+    /* Backgrounds are not printed. */
+    @media print, (forced-colors: active) {
+        .tg-task .tg-row-title > span {
+            background: none;
+        }
+        .tg-task:has(.tg-task-mark :checked) .tg-row-title > span {
+            text-decoration-line: line-through;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-task .tg-row-title > span,
+        .tg-task:has(.tg-task-mark :checked) .tg-row-title > span {
+            transition: none;
+        }
+    }
+}
+</style>

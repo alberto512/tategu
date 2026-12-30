@@ -1,0 +1,31 @@
+---
+import ActionBar from 'tategu/ActionBar.astro';
+import Button from 'tategu/Button.astro';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import SaveState from 'tategu/SaveState.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Actions';
+
+const work = ['Take the table apart', 'Clean the four joints', 'Glue them and clamp them for two days', 'Sand the top', 'Oil it twice', 'New felt under the legs', 'Collect it and bring it back', 'Repair the drawer', 'Two new handles', 'Wax for the drawer', 'A photograph for the workshop', 'The papers of the guarantee'];
+const saving = { savingText: 'Saving', savedText: 'Saved', waitingText: 'Saved in this phone', failedText: 'It was not saved', retryLabel: 'Try again' };
+---
+
+<Example name="basic" note="It is at the foot of the window until the page ends.">
+    <div class="mx-auto max-w-2xl">
+        <List label="Work">{work.map((one, index) => <Row title={one}><span slot="end">{(index * 7 + 12).toFixed(2)} €</span></Row>)}</List>
+        <ActionBar value="606.00 €" label="Total, with taxes"><Button>Reject</Button><Button variant="primary">Accept</Button></ActionBar>
+    </div>
+</Example>
+<Example name="saves-itself">
+    <div class="mx-auto max-w-2xl">
+        <ActionBar value="606.00 €"><SaveState slot="label" {...saving} /><Button variant="primary">Review</Button></ActionBar>
+        <ActionBar value="606.00 €"><SaveState slot="label" {...saving} state="waiting" /><Button variant="primary">Review</Button></ActionBar>
+        <ActionBar label="Three estimates are ready to be sent"><Button variant="primary">Send them</Button></ActionBar>
+    </div>
+</Example>
+<Example name="long-words">
+    <ActionBar value="1,284,606.00 €" label="Total, with taxes and with the way to Santa Cruz de Tenerife and back"><Button variant="primary">Accept the estimate</Button></ActionBar>
+</Example>

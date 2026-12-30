@@ -1,0 +1,28 @@
+---
+import Loading from 'tategu/Loading.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import { type Load, lateness } from '@/lib/late';
+import OverviewBoard from './OverviewBoard.astro';
+import Workshop from './Workshop.astro';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+---
+
+<Workshop at="overview">
+    <PageHeader title="A good December, with one repair late" />
+    {
+        load ? (
+            <OverviewBoard server:defer {...lateness(load)}>
+                <Loading slot="fallback" label="Loading the figures of December" failText="The figures did not arrive." retryLabel="Try again">
+                    <OverviewBoard loading />
+                </Loading>
+            </OverviewBoard>
+        ) : (
+            <OverviewBoard />
+        )
+    }
+</Workshop>

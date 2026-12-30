@@ -1,0 +1,190 @@
+---
+/**
+ * One thing of a Tiles: its picture, its name, and little more.
+ *
+ * @part Tiles
+ * @use Inside Tiles. With `href` it goes to a page; with `commandfor` or `pressable` it is a button. All of it can be pressed. To change one from a script, ask the server for the Tiles again with `refreshResults` or `refreshParts`.
+ * @avoid Outside Tiles, or with several figures: use Row or Table. For a part of the page use Card.
+ * @example
+ * <Tile title="Walnut dining chair" detail="Tomas Reuter" href="/pieces/2038" src="/chair.jpg" alt="">
+ *     <span slot="end">95 €</span>
+ *     <ToggleButton slot="actions" label="Favourite" icon={Star} size="small" />
+ * </Tile>
+ * @slot picture - Another picture instead of `src`: the `<Image />` of Astro, or a drawing.
+ * @slot end - After the name: a price, a Badge.
+ * @slot actions - What can be pressed apart from it: a ToggleButton or a Menu.
+ */
+import '../styles/parts/loading.css';
+import '../styles/parts/press.css';
+import ImageIcon from '@lucide/astro/icons/image';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'li'>, 'title'> {
+    title: string;
+    detail?: string;
+    /** The picture. Without it, a quiet place in its shape. */
+    src?: string;
+    /** What the picture says that the title does not. Often nothing: `alt=""`. */
+    alt?: string;
+    /** For the first ones, that are seen at once: it is asked for before the rest. */
+    priority?: boolean;
+    href?: string;
+    /** It is a button, and your script says what it does. */
+    pressable?: boolean;
+    /** The id of the Panel or Dialog that it opens. */
+    commandfor?: string;
+    /** What it does with it, when it is not to open it. */
+    command?: string;
+    /** It is the one that is open, or the one that was chosen. */
+    current?: boolean;
+    /** It has not arrived. It has the same size. Use it inside Loading. */
+    loading?: boolean;
+}
+
+const { title, detail, src, alt = '', priority = false, href, pressable, commandfor, command = 'show-modal', current, loading, class: className, ...rest } = Astro.props;
+const Tag = loading ? 'span' : href ? 'a' : pressable || commandfor ? 'button' : 'span';
+const own = Tag === 'a' ? { href } : Tag === 'button' ? { type: 'button' as const, commandfor, command: commandfor && command } : {};
+---
+
+<li class:list={['tg-tile', className]} {...rest}>
+    <div class="tg-tile-words">
+        <Tag class:list={['tg-tile-title', Tag !== 'span' && 'tg-press']} aria-current={current ? 'true' : undefined} {...own}>{loading ? <span class="tg-bone" /> : title}</Tag>
+        {detail && <span class="tg-tile-detail">{loading ? <span class="tg-bone" /> : detail}</span>}
+        {Astro.slots.has('end') && <span class="tg-tile-end"><slot name="end" /></span>}
+    </div>
+    {Astro.slots.has('actions') && <span class="tg-tile-actions"><slot name="actions" /></span>}
+    <div class:list={['tg-tile-picture', loading && 'tg-bone']}>
+        {!loading && (
+            <slot name="picture">
+                {src ? <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" /> : <ImageIcon class="tg-tile-none" aria-hidden="true" />}
+            </slot>
+        )}
+    </div>
+</li>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* The name goes first in the page, for who hears it, and under its picture for the rest. */
+    .tg-tile {
+        position: relative;
+        display: grid;
+        grid-template: auto 1fr / minmax(0, 1fr) auto;
+        gap: 0.5rem 0.25rem;
+        align-content: start;
+        min-width: 0;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-tile-picture {
+        position: relative;
+        display: grid;
+        grid-area: 1 / 1 / 2 / 3;
+        place-items: center;
+        aspect-ratio: var(--tg-tile-shape, 1);
+        overflow: hidden;
+        border-radius: min(var(--tg-radius-surface), 1rem);
+        outline: var(--tg-tile-ring, none);
+        outline-offset: 2px;
+        background: var(--tg-groove);
+    }
+    .tg-tile-picture > :is(img, picture > img) {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        object-fit: cover;
+    }
+    .tg-tiles[data-fit='contain'] .tg-tile-picture > img {
+        padding: 8%;
+        box-sizing: border-box;
+        object-fit: contain;
+    }
+    /* A thin edge, for a picture that is as light as the page. */
+    .tg-tile-picture::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tg-ink) 8%, transparent);
+        transition: background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* The one that is open: a ring with its own space, or it would be lost in a picture. */
+    .tg-tile:has(> .tg-tile-words > [aria-current='true']) {
+        --tg-tile-ring: 2px solid var(--tg-accent-ink);
+    }
+    .tg-tile-none {
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--tg-muted);
+        stroke-width: 1.25;
+    }
+    .tg-tile-words {
+        display: grid;
+        grid-area: 2 / 1;
+        align-content: start;
+        min-width: 0;
+    }
+    .tg-tile-title {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: none;
+        font: inherit;
+        font-weight: 500;
+        text-align: start;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+    .tg-tile > .tg-tile-words > .tg-press::after {
+        z-index: 1;
+        border-radius: min(var(--tg-radius-surface), 1rem);
+    }
+    .tg-tile-title:focus-visible::after {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: 3px;
+    }
+    .tg-tile-detail {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        overflow-wrap: anywhere;
+    }
+    .tg-tile-end {
+        margin-top: 0.125rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-tile-actions {
+        z-index: 2;
+        grid-area: 2 / 2;
+        align-self: start;
+        margin-block-start: calc((var(--tg-leading) - var(--tg-height-small)) / 2);
+        margin-inline-end: calc((1rem - var(--tg-height-small)) / 2);
+    }
+    .tg-tile .tg-bone {
+        display: block;
+    }
+    .tg-tile-title > .tg-bone {
+        width: 70%;
+        height: 0.625rem;
+        margin-block: 0.3125rem;
+    }
+    .tg-tile-detail > .tg-bone {
+        width: 45%;
+        height: 0.625rem;
+        margin-block: 0.3125rem;
+    }
+    .tg-tile-picture.tg-bone {
+        border-radius: min(var(--tg-radius-surface), 1rem);
+    }
+    @media (hover: hover) {
+        .tg-tile:hover:has(.tg-press) .tg-tile-picture::after {
+            background: var(--tg-hover);
+        }
+    }
+    .tg-tile:has(.tg-press:active) .tg-tile-picture::after {
+        background: var(--tg-press);
+    }
+}
+</style>

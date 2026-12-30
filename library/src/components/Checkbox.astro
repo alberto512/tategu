@@ -1,0 +1,80 @@
+---
+/**
+ * Something to accept or to say yes to. It counts when the form is sent.
+ *
+ * @use To accept terms, or for one thing that is true or not.
+ * @avoid For a setting that changes at once use Switch. For several answers to one question use CheckboxGroup. For only one of several use RadioGroup.
+ * @example
+ * <Checkbox label="Send a message when it is ready" name="notify" checked />
+ */
+import '../styles/parts/busy.css';
+import '../styles/parts/choice.css';
+import '../styles/parts/field.css';
+import '../styles/parts/loading.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+import { describe } from './parts/frame';
+import Tick from './parts/Tick.astro';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'type' | 'size' | 'id' | 'class'> {
+    label: string;
+    /** Only the box is seen: in a table of permissions, where its row and its column say what it is. */
+    labelHidden?: boolean;
+    name: string;
+    /** Only when the page has two controls with the same name. */
+    id?: string;
+    /** What helps to decide. */
+    hint?: string;
+    /** An error found by the server. */
+    error?: string;
+    /** What it says when it is required and not ticked. */
+    invalidMessage?: string;
+    /** Its value has not arrived. Draw it again without this when it does. */
+    loading?: boolean;
+    class?: string;
+}
+
+const {
+    label,
+    labelHidden,
+    name,
+    id = name,
+    hint,
+    error,
+    invalidMessage,
+    loading,
+    disabled,
+    class: className,
+    ...rest
+} = Astro.props;
+---
+
+<div class:list={['tg-field', className]}>
+    <label class="tg-choice" data-bare={labelHidden || undefined} data-tg-target data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined}>
+        <span class="tg-mark">
+            <input
+                type="checkbox"
+                {...describe(id, hint, error)}
+                name={name}
+                aria-labelledby={`${id}-label`}
+                data-tg-invalid={invalidMessage}
+                disabled={disabled || loading}
+                {...rest}
+            />
+            <Tick />
+            {loading && <span class="tg-bone" />}
+        </span>
+        <span class="tg-choice-text">
+            <span id={`${id}-label`}>{label}</span>
+            {hint && <span class="tg-choice-hint" id={`${id}-hint`}>{hint}</span>}
+        </span>
+    </label>
+    <p class="tg-field-error" id={`${id}-error`} hidden={!error}>
+        <CircleAlert aria-hidden="true" />
+        <span data-tg-error-text>{error}</span>
+    </p>
+</div>
+
+<script>
+    import '../scripts/field';
+</script>

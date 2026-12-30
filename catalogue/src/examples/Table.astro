@@ -1,0 +1,106 @@
+---
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Badge from 'tategu/Badge.astro';
+import Card from 'tategu/Card.astro';
+import EmptyState from 'tategu/EmptyState.astro';
+import Field from 'tategu/Field.astro';
+import Menu from 'tategu/Menu.astro';
+import Table from 'tategu/Table.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const rows = [
+    { piece: 'Oak side table', customer: 'Nora Lindqvist', due: '8 Jan', at: 20270108, hours: 3, price: 140 },
+    { piece: 'Walnut dining chair', customer: 'Tomas Reuter', due: '22 Dec', at: 20261222, hours: 2.5, price: 95 },
+    { piece: 'Extending table', customer: 'Amara Okafor', due: '30 Jan', at: 20270130, hours: 26, price: 1210 },
+    { piece: 'Beech stool', customer: 'Ines Duarte', due: '12 Jan', at: 20270112, hours: 1, price: 60 },
+];
+const piece = placeIn(Astro.url, 'piece', '0');
+const money = (value: number) => `${value.toLocaleString('en')} €`;
+---
+
+<Example name="basic" note="Press a column to order by it, and a row to open it.">
+    <Table
+        label="Repairs"
+        columns={[
+            { label: 'Piece', sort: 'text' },
+            { label: 'Customer', sort: 'text', secondary: true },
+            { label: 'Due', sort: 'number', sorted: 'up' },
+            { label: 'Hours', align: 'end', sort: 'number', secondary: true },
+            { label: 'Price', align: 'end', sort: 'number' },
+        ]}
+    >
+        {rows.toSorted((a, b) => a.at - b.at).map((row) => (
+            <tr>
+                <td><button type="button" class="tg-press">{row.piece}</button></td>
+                <td>{row.customer}</td>
+                <td data-value={row.at}>{row.due}</td>
+                <td data-value={row.hours}>{row.hours}</td>
+                <td data-value={row.price}>{money(row.price)}</td>
+            </tr>
+        ))}
+    </Table>
+</Example>
+<Example name="in-a-card" note="With its totals and a menu in each row.">
+    <Card title="Invoices" flush>
+        <Table label="Invoices" columns={[{ label: 'Number' }, { label: 'State' }, { label: 'Total', align: 'end' }, { label: 'Actions', labelHidden: true, align: 'end' }]}>
+            {rows.slice(0, 3).map((row, index) => (
+                <tr>
+                    <td>{`2026-${118 + index}`}</td>
+                    <td>{index === 1 ? <Badge tone="danger">Late</Badge> : 'Paid'}</td>
+                    <td>{money(row.price)}</td>
+                    <td><Menu id={`invoice-${index}`} label={`Actions of invoice ${118 + index}`} icon={Ellipsis} align="end" groups={[{ items: [{ label: 'Download' }, { label: 'Send again' }] }]} /></td>
+                </tr>
+            ))}
+            <tr slot="foot"><td>Total</td><td /><td>1,445 €</td><td /></tr>
+        </Table>
+    </Card>
+</Example>
+<Example name="last-goes-away" note="With little room, what the last column said goes under the name.">
+    <Table label="Repairs" columns={[{ label: 'Piece' }, { label: 'Price', align: 'end' }, { label: 'Customer', secondary: true }]}>
+        {rows.slice(0, 3).map((row, index) => <tr><td><a class="tg-press" href={piece.to(String(index))} aria-current={String(index) === piece.at ? 'true' : undefined}>{row.piece}</a><span class="block text-label text-muted @xl:hidden">{row.customer}</span></td><td>{money(row.price)}</td><td>{row.customer}</td></tr>)}
+    </Table>
+</Example>
+<Example name="to-write-in" note="What is written ends where what is read does. The total follows it.">
+    <form data-counted>
+        <Table label="Boards that are left" columns={[{ label: 'Wood' }, { label: 'It should be', align: 'end' }, { label: 'Counted', align: 'end' }]}>
+            {([['Oak', 82], ['Walnut', 14], ['Beech', 31]] as const).map(([wood, many]) => (
+                <tr>
+                    <th scope="row">{wood}</th>
+                    <td>{many}</td>
+                    <td><Field class="ms-auto w-24" label={`${wood}, counted`} labelHidden name={`counted.${wood.toLowerCase()}`} type="number" min={0} value={many} invalidMessage="Write a number" /></td>
+                </tr>
+            ))}
+            <tr slot="foot"><td>Total</td><td>127</td><td><output data-sum>127</output></td></tr>
+        </Table>
+    </form>
+</Example>
+<Example name="dense-and-wide" note="Wider than its place: it moves with a finger, the wheel or the arrows, and fades where it goes on.">
+    <Table dense label="Hours" columns={['Piece', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Total'].map((label, index) => ({ label, align: index > 0 ? 'end' as const : undefined }))}>
+        {rows.map((row, at) => {
+            const hours = [1, 0, 2, 1.5, 3, 0].map((many, day) => (many + at * day) % 4);
+            return <tr><th scope="row" class="whitespace-nowrap">{row.piece}</th>{hours.map((many) => <td>{many || ''}</td>)}<td>{hours.reduce((sum, many) => sum + many, 0)}</td></tr>;
+        })}
+    </Table>
+</Example>
+<Example name="nothing">
+    <Card title="Invoices" flush>
+        <EmptyState title="No invoices in December">They appear here when a repair is given back.</EmptyState>
+    </Card>
+</Example>
+
+<script>
+    import { readNumber } from 'tategu/scripts/number.ts';
+
+    document.addEventListener('input', ({ target }) => {
+        const form = target instanceof Element ? target.closest<HTMLFormElement>('[data-counted]') : null;
+        const sum = form?.querySelector('[data-sum]');
+        if (!form || !sum) return;
+        const words = String([...new FormData(form).values()].reduce((all, one) => all + (readNumber(String(one)) ?? 0), 0));
+        // Only when it is another one: it is read aloud.
+        if (sum.textContent !== words) sum.textContent = words;
+    });
+</script>

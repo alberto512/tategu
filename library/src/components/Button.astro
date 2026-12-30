@@ -1,0 +1,304 @@
+---
+/**
+ * Does something: saves, sends, opens. Also a link that has to look like a button.
+ *
+ * @use One `primary` in each view, for what the person came to do. The rest are `secondary`, and `ghost` for what is seldom used.
+ * @avoid For only an icon, use IconButton. For a link inside a text, use Link. To choose between options, use SegmentedControl.
+ * @example
+ * <Button variant="primary" type="submit" busyLabel="Saving" doneLabel="Saved">Save repair</Button>
+ * @slot icon - What goes before the words: `<Button><Plus slot="icon" />New plot</Button>`.
+ * @slot end - What goes after them, such as a Kbd.
+ * @script `setButtonState(button, 'busy' | 'done' | 'idle')` from `tategu/scripts/button.ts`. A form that is sent does it alone. When what comes back is a file, the page stays: give no `busyLabel`, or call `setButtonState(button, 'idle')`. To change its words: `button.querySelector('.tg-button-text').textContent`, also in the button of a Popover. A `ghost` one alone under a text has its words further in: `class="-ms-(--tg-inset)"` puts them on the edge.
+ */
+import '../styles/parts/busy.css';
+import Check from '@lucide/astro/icons/check';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'button'> {
+    /** How much it stands out. */
+    variant?: 'primary' | 'secondary' | 'ghost';
+    /** `danger` for what destroys something. */
+    tone?: 'neutral' | 'danger';
+    size?: 'small' | 'medium' | 'large';
+    /** Goes to a page: it is drawn as a link. */
+    href?: string;
+    /** With `href`: it is downloaded, with this name if there is one. */
+    download?: string | boolean;
+    /** With `href`: where it opens, such as `_blank`. */
+    target?: string;
+    /** With `href`, such as `nofollow`. */
+    rel?: string;
+    /** With `href`: the language of that page. */
+    hreflang?: string;
+    /** What it says while it works, such as "Saving". It keeps its width. */
+    busyLabel?: string;
+    /** What it says when it is done, such as "Saved". */
+    doneLabel?: string;
+    /** The state it starts with. */
+    state?: 'busy' | 'done';
+}
+
+const {
+    variant = 'secondary',
+    tone = 'neutral',
+    size = 'medium',
+    type = 'button',
+    href,
+    busyLabel,
+    doneLabel,
+    state,
+    disabled,
+    class: className,
+    ...rest
+} = Astro.props;
+
+// An icon is as wide as any other: its states are always ready.
+const isIcon = 'data-icon-only' in rest;
+const hasBusy = Boolean(busyLabel) || state === 'busy' || isIcon;
+const hasDone = Boolean(doneLabel) || state === 'done' || isIcon;
+/** The states for which there is something else to see. */
+const others = [hasBusy && 'busy', hasDone && 'done'].filter(Boolean).join(' ');
+const Tag = href === undefined ? 'button' : 'a';
+// A link has no disabled state of its own: without its address it goes nowhere.
+const target = disabled ? { role: 'link' as const, 'aria-disabled': 'true' as const } : { href };
+const own = {
+    ...(href === undefined ? { type, disabled } : target),
+    'data-variant': variant,
+    'data-tone': tone,
+    'data-size': size,
+    'data-state': state,
+    'aria-busy': state === 'busy' ? ('true' as const) : undefined,
+};
+---
+
+<Tag class:list={['tg-button', className]} {...own} {...rest}>
+    <span class="tg-button-face" data-face="idle" data-others={others || undefined}><slot name="icon" /><span class="tg-button-text"><slot /></span><slot name="end" /></span>
+    {
+        hasBusy && (
+            <span class="tg-button-face" data-face="busy">
+                <span class="tg-spinner" aria-hidden="true" />
+                {busyLabel}
+            </span>
+        )
+    }
+    {
+        hasDone && (
+            <span class="tg-button-face" data-face="done">
+                <Check class="tg-button-tick" aria-hidden="true" />
+                {doneLabel}
+            </span>
+        )
+    }
+</Tag>
+
+<script>
+    import '../scripts/button';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-button {
+        --tg-button-inset: max(0.625rem, min(var(--tg-radius-button), var(--tg-height) / 2) * 0.8);
+        display: inline-grid;
+        grid-template-columns: minmax(0, auto);
+        flex: none;
+        place-items: center;
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+        height: var(--tg-height);
+        margin: 0;
+        padding-inline: calc(var(--tg-button-inset) + 0.125rem);
+        border: 0;
+        border-radius: var(--tg-radius-button);
+        color: var(--tg-ink);
+        background: transparent;
+        font-family: inherit;
+        font-size: var(--tg-text-base);
+        font-weight: 500;
+        line-height: 1.25;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-fast) var(--tg-ease-out),
+            scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-button[data-size='small'] {
+        height: var(--tg-height-small);
+        padding-inline: var(--tg-button-inset);
+        font-size: var(--tg-text-label);
+    }
+    .tg-button[data-size='large'] {
+        height: var(--tg-height-large);
+        padding-inline: calc(var(--tg-button-inset) + 0.375rem);
+    }
+    .tg-button[data-icon-only] {
+        aspect-ratio: 1;
+        padding: 0;
+    }
+    .tg-button:disabled,
+    .tg-button[aria-disabled='true'] {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .tg-button[aria-disabled='true'] {
+        pointer-events: none;
+    }
+    .tg-button[aria-busy='true'] {
+        cursor: progress;
+    }
+    /* Firefox moves also what is not seen. */
+    .tg-button:not([aria-busy='true']) .tg-spinner {
+        animation: none;
+    }
+    /* A piece that stands out of the page: pressing makes it give way and sinks it. */
+    .tg-button:active:not(:disabled, [aria-busy='true']) {
+        scale: 0.95;
+        transition-duration: 60ms, 60ms, 100ms;
+    }
+
+    /* Every state is there, one over the other: the widest one gives the width. */
+    .tg-button-face {
+        display: inline-flex;
+        grid-area: 1 / 1;
+        gap: 0.4375rem;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        max-width: 100%;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            filter var(--tg-motion-fast) var(--tg-ease-out),
+            visibility var(--tg-motion-fast);
+    }
+    .tg-button-text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* An icon given without its slot. */
+    .tg-button-text:has(> svg) {
+        display: inline-flex;
+        gap: 0.375rem;
+        align-items: center;
+    }
+    .tg-button[data-icon-only] .tg-button-text {
+        display: contents;
+    }
+    .tg-button-face svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-button-face:not([data-face='idle']),
+    /* Not with `:has()`: each change of the page would look again at every button of a long table. */
+    .tg-button[data-state='busy'] .tg-button-face[data-others~='busy'],
+    .tg-button[data-state='done'] .tg-button-face[data-others~='done'] {
+        visibility: hidden;
+        opacity: 0;
+        filter: blur(3px);
+    }
+    .tg-button[data-state='busy'] .tg-button-face[data-face='busy'],
+    .tg-button[data-state='done'] .tg-button-face[data-face='done'] {
+        visibility: visible;
+        opacity: 1;
+        filter: none;
+    }
+    .tg-button[data-state='done'] .tg-button-tick path {
+        stroke-dasharray: 24;
+        animation: tg-draw var(--tg-motion-base) var(--tg-ease-out) backwards;
+    }
+
+    .tg-button[data-variant='secondary'] {
+        background: var(--tg-raised);
+        box-shadow:
+            var(--tg-shadow-raised),
+            inset 0 1px 0 var(--tg-glass-edge);
+    }
+    .tg-button[data-variant='ghost']:active:not(:disabled) {
+        background: var(--tg-press);
+    }
+    .tg-button[data-tone='danger'] {
+        color: var(--tg-danger);
+    }
+    .tg-button[data-variant='primary'] {
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+        box-shadow: 0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 30%, transparent);
+    }
+    .tg-button[data-variant='primary'][data-tone='danger'] {
+        color: var(--tg-on-danger);
+        background: var(--tg-danger);
+    }
+    @media (pointer: coarse) {
+        .tg-button[data-size='small'] {
+            position: relative;
+        }
+        .tg-button[data-size='small']::after {
+            content: '';
+            position: absolute;
+            inset: calc((var(--tg-height-small) - 2.75rem) / 2) min(0px, (100% - 2.75rem) / 2);
+        }
+    }
+    /* A finger leaves the hover behind it, so it is only for a pointer that hovers. */
+    @media (hover: hover) {
+        .tg-button[data-variant='secondary']:hover:not(:disabled) {
+            background: light-dark(
+                color-mix(in oklab, var(--tg-raised), var(--tg-ink) 3%),
+                color-mix(in oklab, var(--tg-raised), white 6%)
+            );
+            box-shadow:
+                inset 0 0 0 1px color-mix(in oklab, var(--tg-shadow-color) 18%, transparent),
+                0 2px 5px -1px color-mix(in oklab, var(--tg-shadow-color) 20%, transparent),
+                inset 0 1px 0 var(--tg-glass-edge);
+        }
+        .tg-button[data-variant='ghost']:hover:not(:disabled, :active) {
+            background: var(--tg-hover);
+        }
+        .tg-button[data-variant='ghost'][data-tone='danger']:hover:not(:disabled) {
+            background: var(--tg-danger-soft);
+        }
+        .tg-button[data-variant='primary']:hover:not(:disabled) {
+            background: var(--tg-accent-hover);
+            box-shadow: 0 2px 6px -1px color-mix(in oklab, var(--tg-shadow-color) 36%, transparent);
+        }
+        .tg-button[data-variant='primary'][data-tone='danger']:hover:not(:disabled) {
+            background: var(--tg-danger-hover);
+        }
+    }
+    .tg-button[data-variant='secondary']:active:not(:disabled, [aria-busy='true']) {
+        background: color-mix(in oklab, var(--tg-raised), var(--tg-ink) 6%);
+        box-shadow:
+            inset 0 0 0 1px color-mix(in oklab, var(--tg-shadow-color) 18%, transparent),
+            inset 0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 16%, transparent);
+    }
+    .tg-button[data-variant='primary']:active:not(:disabled, [aria-busy='true']) {
+        box-shadow: inset 0 1px 3px color-mix(in oklab, var(--tg-shadow-color) 40%, transparent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tg-button,
+        .tg-button-face {
+            scale: none !important;
+            filter: none !important;
+            transition-property: background-color, box-shadow, opacity, visibility;
+        }
+        .tg-button[data-state='done'] .tg-button-tick path {
+            animation: none;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-button {
+            border: 1px solid ButtonBorder;
+        }
+    }
+}
+</style>

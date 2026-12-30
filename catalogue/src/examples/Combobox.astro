@@ -1,0 +1,54 @@
+---
+import Combobox from 'tategu/Combobox.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const customers = [
+    ['Aiko Tanaka', 'aiko@example.com'],
+    ['Álvaro Núñez', 'alvaro@example.com'],
+    ['Beatriz Sanz', 'beatriz@example.com'],
+    ['Clara Weiss', 'clara@example.com'],
+    ['Daniel Okafor', 'daniel@example.com'],
+    ['Elena Petrova', 'elena@example.com'],
+    ['Finn O’Connor', 'finn@example.com'],
+    ['Greta Holm', 'greta@example.com'],
+    ['Hugo Laurent', 'hugo@example.com'],
+    ['Inés Prado', 'ines@example.com'],
+    ['Jonas Berg', 'jonas@example.com'],
+    ['Nora Lindqvist', 'nora@example.com'],
+    ['Nora Lindqvist', 'nora.l@example.com'],
+    ['Tomas Reuter', 'tomas@example.com'],
+].map(([label = '', hint]) => ({ value: hint ?? '', label, hint }));
+const woods = ['Alder', 'Ash', 'Beech', 'Birch', 'Cedar', 'Cherry', 'Chestnut', 'Elm', 'Fir', 'Larch', 'Lime', 'Maple', 'Oak', 'Olive', 'Pear', 'Pine', 'Plane', 'Poplar', 'Walnut', 'Yew'].map((label) => ({ value: label.toLowerCase(), label }));
+---
+
+<Example name="basic" note="Write a part of it. Tab or Enter takes the first one, and leaving it half written brings back what was chosen." tall>
+    <div class="grid max-w-sm gap-4">
+        <Combobox label="Wood" name="wood" value="oak" options={woods} emptyText="No wood has that name" />
+        <Combobox label="Customer" name="customer" placeholder="Name or email" options={customers} emptyText="Nobody has that name" />
+    </div>
+</Example>
+<Example name="several" note="Choose some. Backspace goes to the last one, and again takes it out. In the second one, write a word that is not there." tall>
+    <div class="grid max-w-sm gap-4">
+        <Combobox label="Woods" name="woods" multiple values={['oak', 'walnut']} options={woods} removeLabel="Take out" emptyText="No wood has that name" />
+        <Combobox label="Words" name="words" hint="To find it later" multiple placeholder="Such as urgent" options={['Urgent', 'Gift', 'Old customer'].map((label) => ({ value: label, label }))} removeLabel="Take out" addLabel="Add" emptyText="No word like that" />
+    </div>
+</Example>
+<Example name="from-the-server" note="Each search asks the server. Write 'fail' to see what happens when it does not answer." tall>
+    <div class="max-w-sm">
+        <Combobox label="Customer" name="remote" placeholder="Name or email" src="/api/customers" options={[]} emptyText="Nobody has that name" failText="The customers did not arrive. Write again to try." />
+    </div>
+</Example>
+<Example name="error" tall="menu">
+    <form class="max-w-sm">
+        <Combobox label="Wood" name="wrong" options={woods} required emptyText="No wood has that name" error="Choose the wood of the piece" invalidMessage="Choose the wood of the piece" />
+    </form>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="grid max-w-sm gap-4">
+        <Combobox label="Wood" name="fixed" value="elm" options={woods} disabled emptyText="No wood has that name" />
+        <Combobox label="Wood" name="late" options={woods} loading emptyText="No wood has that name" />
+    </div>
+</Example>

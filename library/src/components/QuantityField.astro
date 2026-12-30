@@ -1,0 +1,225 @@
+---
+/**
+ * A small number that is changed step by step: people, days, kilos.
+ *
+ * @also number stepper
+ * @use When most answers are near the first one. It can also be written, and the arrows of the keyboard work. Holding a button goes on.
+ * @avoid For a price, a weight or any number that is far from the first one, use Field with `type="number"`. For a value that is chosen by eye use Slider.
+ * @example
+ * <QuantityField label="Chairs" name="chairs" value={4} min={1} max={12} lessLabel="One less" moreLabel="One more" invalidMessage="From 1 to 12 chairs" />
+ * @example
+ * <div class="flex flex-wrap items-end gap-2">
+ *     <QuantityField class="flex-[0_1_9rem]" size="large" label="How many" name="quantity" value={1} min={1} lessLabel="One less" moreLabel="One more" invalidMessage="From 1" />
+ *     <Button class="flex-auto" type="submit" variant="primary" size="large">Add to basket</Button>
+ * </div>
+ * @script It sends `input` and `change`, as any field. `readNumber(text, lang)` from `tategu/scripts/number.ts` reads it, also in the server: `null` when it is not a number.
+ */
+import '../styles/parts/loading.css';
+import Minus from '@lucide/astro/icons/minus';
+import Plus from '@lucide/astro/icons/plus';
+import type { HTMLAttributes } from 'astro/types';
+import FieldFrame, { type FieldFrameProps } from './parts/FieldFrame.astro';
+import { describe, NUMBER } from './parts/frame';
+
+interface Props
+    extends FieldFrameProps,
+        Omit<HTMLAttributes<'input'>, 'class' | 'id' | 'name' | 'type' | 'value' | 'size' | 'min' | 'max' | 'step'> {
+    value?: number;
+    min?: number;
+    max?: number;
+    /** How much each press changes it, from `min`. What is written has to be one of them too, and so does `value`. */
+    step?: number;
+    /** What is counted, after the number: "days", "kg". */
+    suffix?: string;
+    /** The name of the button that takes one away. */
+    lessLabel: string;
+    /** The name of the button that adds one. */
+    moreLabel: string;
+    /** What it says when it is not one of its numbers. */
+    invalidMessage: string;
+    /** `large` beside a large Button, or for a thumb in a kitchen or a gym. It fills its place. */
+    size?: 'medium' | 'large';
+    /** Its value has not arrived. It keeps its size. */
+    loading?: boolean;
+}
+
+const {
+    label,
+    name,
+    id = name,
+    labelHidden,
+    note,
+    hint,
+    error,
+    value,
+    min = 0,
+    max,
+    step = 1,
+    suffix,
+    lessLabel,
+    moreLabel,
+    invalidMessage,
+    size = 'medium',
+    loading = false,
+    disabled,
+    class: className,
+    ...rest
+} = Astro.props;
+
+const frame = { id, name, label, labelHidden, note, hint, error, class: className };
+const off = disabled || loading;
+const isFixed = off || rest.readonly;
+const button = { type: 'button' as const, class: 'tg-quantity-button', tabindex: -1, 'aria-controls': id, disabled: isFixed };
+---
+
+<FieldFrame {...frame}>
+    <div class="tg-box tg-quantity" data-tg-quantity data-size={size} data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined}>
+        {loading && <span class="tg-bone" />}
+        <button {...button} aria-label={`${lessLabel}: ${label}`} data-tg-by={-step} aria-disabled={value !== undefined && value <= min ? 'true' : undefined}>
+            <Minus aria-hidden="true" />
+        </button>
+        <span class="tg-quantity-value">
+            <input
+                {...rest}
+                {...describe(id, hint, error, rest['aria-describedby'], suffix)}
+                name={name}
+                class="tg-control"
+                type="text"
+                inputmode={step % 1 === 0 && min >= 0 ? 'numeric' : 'decimal'}
+                pattern={NUMBER}
+                autocomplete="off"
+                role="spinbutton"
+                value={value}
+                disabled={off}
+                aria-valuemin={min}
+                aria-valuemax={max}
+                aria-valuenow={value}
+                data-tg-invalid={invalidMessage}
+                data-tg-min={min}
+                data-tg-max={max}
+                data-tg-step={step}
+            />
+            {suffix && <span class="tg-box-suffix" id={`${id}-unit`}>{suffix}</span>}
+        </span>
+        <button {...button} aria-label={`${moreLabel}: ${label}`} data-tg-by={step} aria-disabled={value !== undefined && max !== undefined && value >= max ? 'true' : undefined}>
+            <Plus aria-hidden="true" />
+        </button>
+    </div>
+</FieldFrame>
+
+<script>
+    import '../scripts/quantity';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-quantity {
+        gap: 0;
+        width: fit-content;
+        padding-inline: 0.1875rem;
+    }
+    .tg-quantity-value {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        justify-content: center;
+        min-width: 3.25rem;
+        height: 100%;
+    }
+    .tg-quantity[data-size='large'] {
+        --tg-height: var(--tg-height-large);
+        justify-content: space-between;
+        width: 100%;
+    }
+    .tg-quantity .tg-control {
+        flex: none;
+        width: 3.25rem;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+    .tg-quantity[data-size='large'] .tg-control {
+        font-size: max(1rem, var(--tg-text-title));
+        font-weight: 600;
+    }
+    /* The number and what is counted are in the middle together. */
+    .tg-quantity-value:has(.tg-box-suffix) {
+        min-width: 5.5rem;
+        padding-inline: 0.5rem;
+    }
+    .tg-quantity .tg-control:has(+ .tg-box-suffix) {
+        field-sizing: content;
+        width: auto;
+        min-width: 1ch;
+        text-align: end;
+    }
+    @supports not (field-sizing: content) {
+        .tg-quantity .tg-control:has(+ .tg-box-suffix) {
+            width: 2rem;
+        }
+    }
+    .tg-quantity-button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: calc(var(--tg-height) - 0.375rem);
+        height: calc(var(--tg-height) - 0.375rem);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: calc(var(--tg-radius-control) - 0.1875rem);
+        color: var(--tg-ink);
+        background: transparent;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            scale var(--tg-motion-slow) var(--tg-ease-spring),
+            color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* A finger has the edge of the box too. */
+    @media (pointer: coarse) {
+        .tg-quantity-button {
+            position: relative;
+        }
+        .tg-quantity-button::after {
+            content: '';
+            position: absolute;
+            inset: -0.1875rem;
+        }
+    }
+    .tg-quantity-button > svg {
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    @media (hover: hover) {
+        .tg-quantity-button:hover {
+            background: var(--tg-hover);
+        }
+    }
+    .tg-quantity-button:active:not(:disabled, [aria-disabled='true']) {
+        scale: 0.9;
+        background: var(--tg-press);
+        transition-duration: 60ms;
+    }
+    .tg-quantity-button:is(:disabled, [aria-disabled='true']) {
+        color: color-mix(in oklab, var(--tg-ink) 35%, transparent);
+        background: transparent;
+        cursor: not-allowed;
+    }
+    @media (forced-colors: active) {
+        .tg-quantity-button[aria-disabled='true'] {
+            color: GrayText;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-quantity-button {
+            scale: none !important;
+        }
+    }
+}
+</style>

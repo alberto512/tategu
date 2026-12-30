@@ -1,0 +1,38 @@
+---
+import Button from 'tategu/Button.astro';
+import CheckboxGroup from 'tategu/CheckboxGroup.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const finishes = [
+    { value: 'oil', label: 'Oil' },
+    { value: 'wax', label: 'Wax' },
+    { value: 'lacquer', label: 'Lacquer', hint: 'Two more days to dry.' },
+    { value: 'soap', label: 'Soap' },
+];
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((label) => ({ label, value: label.toLowerCase(), disabled: label === 'Wednesday' }));
+---
+
+<Example name="basic">
+    <CheckboxGroup label="Finishes" name="finishes" values={['oil', 'wax']} options={finishes} />
+</Example>
+<Example name="two-columns" note="Two when there is room. Wednesday cannot be chosen.">
+    <CheckboxGroup label="Days to collect" note="Optional" hint="In the mornings, until noon." name="days" values={['monday']} options={days} columns={2} />
+</Example>
+<Example name="boxes" note="Short ones go in a line.">
+    <CheckboxGroup variant="boxes" label="Days to collect" name="box-days" values={['monday', 'friday']} options={days} />
+</Example>
+<Example name="at-least-one" note="Press the button without choosing.">
+    <form class="grid justify-items-start gap-5">
+        <CheckboxGroup label="Finishes" name="least" options={finishes} required invalidMessage="Choose at least one" />
+        <Button variant="primary" type="submit">Ask for a price</Button>
+    </form>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="grid gap-6 sm:grid-cols-2">
+        <CheckboxGroup label="Finishes" name="fixed" values={['wax']} options={finishes} disabled />
+        <CheckboxGroup label="Finishes" name="late" options={finishes} loading />
+    </div>
+</Example>

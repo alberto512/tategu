@@ -1,0 +1,24 @@
+---
+import Card from 'tategu/Card.astro';
+import Stat from 'tategu/Stat.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="basic">
+    <Stat size="large" label="Waiting to be paid" value="1,378" suffix="€" change="320 € less than in November" trend="down" tone="ok" />
+</Example>
+<Example name="several" note="Read together, in one card and without a box for each one.">
+    <Card>
+        <div class="grid gap-6 sm:grid-cols-3">
+            <Stat label="Repairs in December" value={12} change="3 more than in November" />
+            <Stat label="Hours for each one" value="4.5" suffix="h" />
+            <Stat label="Given back late" value={2} change="Both wait for wood" tone="warning" />
+        </div>
+    </Card>
+</Example>
+<Example name="loading">
+    <Stat label="Waiting to be paid" value="" change="…" loading />
+</Example>

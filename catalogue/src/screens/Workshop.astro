@@ -1,0 +1,33 @@
+---
+/** The frame of the application, for the screens that have one. */
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import ChartNoAxesColumn from '@lucide/astro/icons/chart-no-axes-column';
+import Hammer from '@lucide/astro/icons/hammer';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import ReceiptText from '@lucide/astro/icons/receipt-text';
+import AppShell from 'tategu/AppShell.astro';
+import Avatar from 'tategu/Avatar.astro';
+import Menu from 'tategu/Menu.astro';
+import { address } from '@/lib/screens';
+import { repairs } from './repairs';
+
+interface Props {
+    at: 'overview' | 'repairs' | 'planning' | 'messages' | 'invoices' | 'settings';
+}
+
+const { at } = Astro.props;
+const to = (slug: string) => address(slug, Astro.url);
+const items = [
+    { label: 'Overview', href: to('overview'), icon: ChartNoAxesColumn, current: at === 'overview' },
+    { label: 'Repairs', href: to('repairs'), icon: Hammer, count: repairs.length, current: at === 'repairs' },
+    { label: 'Planning', href: to('planning'), icon: CalendarDays, current: at === 'planning' },
+    { label: 'Messages', href: to('messages'), icon: MessageCircle, current: at === 'messages' },
+    { label: 'Invoices', href: to('invoices'), icon: ReceiptText, count: 4, current: at === 'invoices' },
+];
+---
+
+<AppShell label="Main" skipLabel="Go to the content" menuLabel="Open the menu" closeLabel="Close" foldLabel="Make the menu narrow" unfoldLabel="Make the menu wide" groups={[{ items }]}>
+    <a slot="brand" href={to('overview')}>Lindqvist & Holm</a>
+    <Menu slot="foot" id="account" label="Ines Duarte" variant="ghost" groups={[{ items: [{ label: 'Settings', href: to('settings') }, { label: 'Leave', href: to('sign-in') }] }]}><Avatar slot="icon" size="small" name="Ines Duarte" /></Menu>
+    <slot />
+</AppShell>

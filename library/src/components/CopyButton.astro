@@ -1,0 +1,68 @@
+---
+/**
+ * Copies something, and says that it did.
+ *
+ * @use Beside a number, an address or a code that is used in another place.
+ * @avoid For a link to share on a phone. For a text that is easy to select.
+ * @example
+ * <CopyButton value="REP-2041" label="Copy the number" doneLabel="Copied" failText="It was not copied" />
+ * @script What it copies is `data-tg-copy`: `button.dataset.tgCopy = text` when it changes.
+ * @script To copy from somewhere else, such as a Menu: `await copyText(text)` from `tategu/scripts/copy.ts`. It is `false` when the browser did not let it.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/tooltip.css';
+import Copy from '@lucide/astro/icons/copy';
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+
+interface Props
+    extends Omit<
+        ComponentProps<typeof Button>,
+        'busyLabel' | 'hreflang' | 'doneLabel' | 'download' | 'href' | 'rel' | 'state' | 'target' | 'tone' | 'value'
+    > {
+    /** What is copied. */
+    value: string;
+    /** What the button says, such as "Copy the number". */
+    label: string;
+    /** What it says for a moment afterwards, such as "Copied". */
+    doneLabel: string;
+    /** What it says beside it when the browser does not let it, such as "It was not copied". */
+    failText: string;
+    /** Only the icon, with the label as its name. */
+    iconOnly?: boolean;
+}
+
+const { value, label, doneLabel, failText, iconOnly = false, class: className, ...rest } = Astro.props;
+const copy = { 'data-tg-copy': value, 'data-tg-copied': doneLabel, 'data-tg-copy-failed': failText };
+---
+
+{
+    iconOnly ? (
+        <IconButton label={label} {...copy} {...rest} class:list={['tg-copy-icon', className]}>
+            <Copy aria-hidden="true" />
+        </IconButton>
+    ) : (
+        <Button doneLabel={doneLabel} {...copy} {...rest} class={className}>
+            <Copy slot="icon" aria-hidden="true" />
+            {label}
+        </Button>
+    )
+}
+
+<script>
+    import '../scripts/copy';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Beside words, their line is hardly higher. Beside another button it is one more. */
+    @media (pointer: fine) {
+        .tg-button.tg-copy-icon:not(.tg-button ~ *, :has(~ .tg-button)) {
+            margin-block: -0.25rem;
+        }
+    }
+}
+</style>

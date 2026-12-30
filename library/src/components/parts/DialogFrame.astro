@@ -1,0 +1,74 @@
+---
+/** What Panel, Dialog and ConfirmDialog have in common. Only for the library's own components. */
+import '../../styles/parts/dialog.css';
+import '../../styles/parts/fade.css';
+import X from '@lucide/astro/icons/x';
+import type { HTMLAttributes } from 'astro/types';
+import Button from '../Button.astro';
+import IconButton from '../IconButton.astro';
+
+export interface DialogFrameProps extends Omit<HTMLAttributes<'dialog'>, 'id' | 'title' | 'open'> {
+    id: string;
+    title: string;
+    /** One line under the title. */
+    detail?: string;
+    /** The name of the button that closes it, such as "Close". */
+    closeLabel: string;
+    /** What it asks, in its own foot, when it is closed with something typed and not saved. */
+    unsaved?: { question: string; keep: string; discard: string };
+    /** It starts open: when its address is the one of the page, or when the server refused what was sent and draws the page again. Then it goes to its first error. */
+    open?: boolean;
+}
+
+interface Props extends Omit<DialogFrameProps, 'closeLabel'> {
+    kind: 'panel' | 'dialog';
+    closeLabel?: string;
+}
+
+const { kind, id, title, detail, closeLabel, unsaved, open, class: className, ...rest } = Astro.props;
+const hasActions = Astro.slots.has('actions');
+---
+
+<dialog
+    class:list={['tg-dialog', className]}
+    id={id}
+    data-tg-dialog={kind}
+    open={open}
+    data-tg-open={open ? '' : undefined}
+    tabindex="-1"
+    aria-labelledby={`${id}-title`}
+    aria-describedby={detail ? `${id}-detail` : undefined}
+    {...rest}
+>
+    <header class="tg-dialog-head">
+        <div class="tg-dialog-names">
+            <h2 class="tg-dialog-title" id={`${id}-title`}>{title}</h2>
+            {detail && <p class="tg-dialog-detail" id={`${id}-detail`}>{detail}</p>}
+        </div>
+        <div class="tg-dialog-tools">
+            <slot name="menu" />
+            {closeLabel && <IconButton label={closeLabel} tooltip={false} commandfor={id} command="close"><X aria-hidden="true" /></IconButton>}
+        </div>
+    </header>
+    <div class="tg-dialog-body tg-fade"><slot /></div>
+    {
+        (hasActions || unsaved) && (
+            <footer class="tg-dialog-foot" data-empty={!hasActions || undefined}>
+                <div class="tg-dialog-actions"><slot name="actions" /></div>
+                {unsaved && (
+                    <div class="tg-dialog-unsaved" role="group" aria-labelledby={`${id}-unsaved`} data-tg-unsaved>
+                        <p id={`${id}-unsaved`}>{unsaved.question}</p>
+                        <div class="tg-dialog-answers">
+                            <Button tone="danger" variant="ghost" data-tg-discard>{unsaved.discard}</Button>
+                            <Button data-tg-keep>{unsaved.keep}</Button>
+                        </div>
+                    </div>
+                )}
+            </footer>
+        )
+    }
+</dialog>
+
+<script>
+    import '../../scripts/dialog';
+</script>

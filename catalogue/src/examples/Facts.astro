@@ -1,0 +1,37 @@
+---
+import Badge from 'tategu/Badge.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Link from 'tategu/Link.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="basic">
+    <Facts>
+        <Fact label="Customer"><Link href="#nora">Nora Lindqvist</Link></Fact>
+        <Fact label="Due">8 January 2027</Fact>
+        <Fact label="Price">140 €</Fact>
+        <Fact label="Wood">Oak, with a brass hinge that is not the original one and that the customer wants to keep</Fact>
+    </Facts>
+</Example>
+<Example name="two-columns" note="Two when there is room.">
+    <Facts columns={2}>
+        <Fact label="Number">REP-2041</Fact>
+        <Fact label="Arrived">2 December 2026</Fact>
+        <Fact label="Paid"><Badge tone="ok">On 22 December</Badge></Fact>
+        <Fact label="Hours">3</Fact>
+    </Facts>
+</Example>
+<Example name="sum" note="What is added ends in one line.">
+    <div class="max-w-xs">
+        <Facts variant="sum">
+            <Fact label="Oak, two boards">84 €</Fact>
+            <Fact label="Work, 3 h">105 €</Fact>
+            <Fact label="VAT, 21 %">39.69 €</Fact>
+            <Fact label="To pay" total>228.69 €</Fact>
+        </Facts>
+    </div>
+</Example>

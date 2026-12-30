@@ -1,0 +1,58 @@
+---
+import CircleQuestionMark from '@lucide/astro/icons/circle-question-mark';
+import Avatar from 'tategu/Avatar.astro';
+import Button from 'tategu/Button.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import Popover from 'tategu/Popover.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Floating';
+---
+
+<Example name="open" note="Drawn in its place, only to look at it.">
+    <div class="pinned max-w-72" inert>
+        <Popover id="price-seen" label="Why this price?">
+            <p>Six hours of work and the wood of one leg. The deposit is taken off at the end.</p>
+        </Popover>
+    </div>
+</Example>
+<Example name="basic" note="Press outside, or Escape, and it closes." tall="menu">
+    <div class="flex items-center gap-4">
+        <Popover id="why-price" label="Why this price?">
+            <p>Six hours of work and the wood of one leg. The deposit is taken off at the end.</p>
+        </Popover>
+        <p>Dry in two days <Popover id="why-dry" label="Why two days?" icon={CircleQuestionMark} size="small" class="align-middle"><p>The glue holds after an hour, but it is not hard until the second day.</p></Popover></p>
+    </div>
+</Example>
+<Example name="with-fields" note="The focus goes to the first field." tall>
+    <Popover id="budget" label="Change the budget">
+        <form method="dialog" class="grid w-60 gap-3" data-budget>
+            <Field label="Budget of December" name="budget-amount" type="number" value="1200" suffix="€" autofocus />
+            <div class="flex justify-end"><Button type="submit" variant="primary" popovertarget="budget" popovertargetaction="hide">Save</Button></div>
+        </form>
+    </Popover>
+</Example>
+<Example name="fields-side-by-side" tall>
+    <Popover id="van" label="Time and van">
+        <Fields>
+            <Field label="Hours" name="van-hours" type="number" value="2" />
+            <Field label="Price of the van" name="van-price" type="number" value="35" suffix="€" />
+        </Fields>
+    </Popover>
+</Example>
+<Example name="who-it-is" tall="menu">
+    <Popover id="nora" label="Nora Lindqvist" variant="ghost">
+        <div class="flex w-56 items-center gap-3">
+            <Avatar name="Nora Lindqvist" />
+            <div class="min-w-0"><p class="font-medium">Nora Lindqvist</p><p class="text-muted">Four repairs since 2024</p></div>
+        </div>
+    </Popover>
+</Example>
+
+<script>
+    document.addEventListener('submit', (event) => {
+        if ((event.target as Element).matches('[data-budget]')) event.preventDefault();
+    });
+</script>

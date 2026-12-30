@@ -1,0 +1,404 @@
+---
+/**
+ * Several things with the same facts, to compare them by columns.
+ *
+ * @use When columns are compared: prices, dates, quantities. Give the rows as `<tr>`, with a `<td>` for each column. What a `secondary` column says can go under the name while it is hidden, with the class `@xl:hidden`: the Table is a container. Figures go with `align: 'end'`, also when they are written: a Field with `labelHidden` in a cell, and the total with the script of the recipe "Figures that follow what is written". When all its columns fit, their names stay in sight while a long one is read.
+ * @avoid For things that are looked for by name use List, which reads better on a phone. For one thing use Facts. More than some 300 rows at once are slow to order on a phone: give them by pages, with Pagination.
+ * @example
+ * <Table label="Repairs" columns={[{ label: 'Piece', sort: 'text' }, { label: 'Due', sort: 'number' }, { label: 'Price', align: 'end', sort: 'number' }]}>
+ *     <tr><td><a class="tg-press" href="/repairs/2041">Oak side table</a></td><td data-value="20270108">8 Jan</td><td data-value="140">140 €</td></tr>
+ * </Table>
+ * @slot groups - Several TableGroup instead of the rows, when they go by parts.
+ * @slot foot - The totals, as `<tr>`.
+ * @script `sort` orders the rows in the page, by the `data-value` of each cell or by its text (`number` also reads "1.200,50 €", but a date needs its `data-value`), and sends `tg-sort` with `{ column, direction }`: `'up'` or `'down'`. To order in the server give each column its `href`, and say which one is `sorted`. A link or a button with the class `tg-press` makes all of its row pressable; while what it opens is seen, give it `aria-current="true"`, and its row stays marked. `removeRow(row)` from `tategu/scripts/list.ts` takes a `<tr>` out.
+ */
+import '../styles/parts/fade.css';
+import '../styles/parts/press.css';
+import '../styles/parts/said.css';
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import type { HTMLAttributes } from 'astro/types';
+
+export interface TableColumn {
+    label: string;
+    /** `end` for figures. */
+    align?: 'start' | 'end';
+    /** It can be ordered by it, as words or as figures. A date is a figure, as `20270108`. */
+    sort?: 'text' | 'number';
+    /** It is the one that orders the rows now. Say it also when they arrive in order: without it, the first press orders them the same way and nothing moves. */
+    sorted?: 'up' | 'down';
+    /** The address that orders by it, when the server does it. */
+    href?: string;
+    /** It goes away when the table has less than 36rem: say it then under the first column, or in its page. */
+    secondary?: boolean;
+    /** The label is only read aloud, as over a column of menus. */
+    labelHidden?: boolean;
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What it has, for screen readers. */
+    label: string;
+    /** Up to twelve. */
+    columns: TableColumn[];
+    /** The rows are lower, for a long table that is read with a mouse. */
+    dense?: boolean;
+}
+
+const { label, columns, dense, class: className, ...rest } = Astro.props;
+const at = (has: (column: TableColumn) => boolean | undefined) =>
+    columns.flatMap((column, index) => (has(column) ? [index + 1] : [])).join(' ') || undefined;
+const saidOf = { up: 'ascending', down: 'descending' } as const;
+---
+
+<div class:list={['tg-table-place', className]} data-tg-table {...rest}>
+    <div class="tg-table-scroll tg-fade" role="group" aria-label={label}>
+        <table class="tg-table" aria-label={label} data-end={at(({ align }) => align === 'end')} data-figures={at(({ align, sort }) => align === 'end' || sort === 'number')} data-secondary={at(({ secondary }) => secondary)} data-ends={columns.at(-1)?.secondary ? columns.findLastIndex(({ secondary }) => !secondary) + 1 : undefined} data-dense={dense || undefined}>
+            <thead>
+                <tr>
+                    {columns.map((column) => {
+                        const order = column.sorted && saidOf[column.sorted];
+                        const inside = (
+                            <Fragment>
+                                <span class:list={[column.labelHidden && 'tg-said']}>{column.label}</span>
+                                {(column.sort || column.href) && <ArrowDown aria-hidden="true" />}
+                            </Fragment>
+                        );
+                        return (
+                            <th scope="col" aria-sort={order} data-narrow={column.labelHidden || undefined}>
+                                {column.href ? (
+                                    <a class="tg-table-sort" href={column.href}>{inside}</a>
+                                ) : column.sort ? (
+                                    <button type="button" class="tg-table-sort" data-tg-sort={column.sort}>{inside}</button>
+                                ) : (
+                                    inside
+                                )}
+                            </th>
+                        );
+                    })}
+                </tr>
+            </thead>
+            {(Astro.slots.has('default') || !Astro.slots.has('groups')) && <tbody><slot /></tbody>}
+            <slot name="groups" />
+            {Astro.slots.has('foot') && <tfoot><slot name="foot" /></tfoot>}
+        </table>
+    </div>
+</div>
+
+<script>
+    import '../scripts/table';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-table-place {
+        --tg-cell-inset: 0.75rem;
+        container-type: inline-size;
+        min-width: 0;
+        /* As in a List: the words are on the edge of the page. */
+        margin-inline: calc(var(--tg-cell-inset) * -1);
+    }
+    .tg-card[data-flush] .tg-table-place {
+        margin-inline: calc(var(--tg-card-inset) - var(--tg-cell-inset));
+    }
+    .tg-table-scroll {
+        --tg-fade-to: to right;
+        --tg-fade-axis: inline;
+        /* As high when it moves as when all of it fits. */
+        display: flow-root;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+        border-radius: min(var(--tg-radius-control), 0.75rem);
+    }
+    .tg-table-scroll:dir(rtl) {
+        --tg-fade-to: to left;
+    }
+    /* When all of it fits it does not need its own way of moving, so its head can stay in sight. */
+    .tg-table-scroll[data-whole] {
+        overflow: visible;
+        animation: none;
+        mask-image: none;
+    }
+    .tg-table-scroll[data-whole] thead {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    :is(.tg-dialog, .tg-popover, :root:has(.tg-site[data-sticky])) .tg-table-scroll[data-whole] thead {
+        position: static;
+    }
+    .tg-table-scroll[data-stuck] thead th {
+        background: var(--tg-card-color, var(--tg-page));
+        box-shadow: 0 1px 0 var(--tg-edge);
+    }
+    /* What has the focus does not stay under it. */
+    .tg-table tbody :is(a, button, input) {
+        scroll-margin-block: calc(var(--tg-height) + 0.75rem);
+    }
+    .tg-table {
+        /* What lights up or is chosen touches neither another one nor the line between them. */
+        --tg-row-gap: 0.5rem;
+        width: 100%;
+        margin-block: calc(var(--tg-row-gap) * -1);
+        border-spacing: 0 var(--tg-row-gap);
+        border-collapse: separate;
+        font-size: var(--tg-text-base);
+        font-variant-numeric: tabular-nums;
+        line-height: var(--tg-leading);
+    }
+    .tg-table :is(th, td) {
+        box-sizing: border-box;
+        height: calc(var(--tg-height) + 0.25rem);
+        padding: 0.25rem var(--tg-cell-inset);
+        text-align: start;
+        vertical-align: middle;
+    }
+    .tg-table[data-dense] {
+        --tg-row-gap: 0.25rem;
+    }
+    .tg-table[data-dense] :is(th, td) {
+        height: calc(var(--tg-height) - 0.125rem);
+        padding-block: 0.1875rem;
+    }
+    .tg-table thead th {
+        height: var(--tg-height);
+        padding-block: 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    /* Of a box or a menu: as wide as it. */
+    .tg-table thead > tr > [data-narrow] {
+        width: 1px;
+    }
+    .tg-table tbody th {
+        font-weight: 500;
+    }
+    /* A line over each row, as wide as the words. It stays when one of them is chosen. */
+    .tg-table :is(tbody, tfoot) > tr {
+        position: relative;
+    }
+    .tg-table :is(tbody, tfoot) > tr > :first-child::before {
+        content: '';
+        position: absolute;
+        inset: calc((var(--tg-row-gap) + 1px) / -2) var(--tg-cell-inset) auto;
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-table tfoot :is(th, td) {
+        font-weight: 600;
+    }
+    .tg-table-sort {
+        position: relative;
+        display: inline-flex;
+        gap: 0.25rem;
+        align-items: center;
+        min-height: var(--tg-height);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0.25rem;
+        color: inherit;
+        background: none;
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    /* A short name can be less than a finger: what grows is only where it is pressed. */
+    @media (pointer: coarse) {
+        .tg-table-sort::after {
+            position: absolute;
+            inset: 0 min(0px, (100% - 2.75rem) / 2);
+            content: '';
+        }
+    }
+    .tg-table-sort > svg {
+        flex: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        opacity: 0;
+        stroke-width: 2;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            rotate var(--tg-motion-base) var(--tg-ease-spring);
+    }
+    .tg-table th[aria-sort] {
+        color: var(--tg-ink);
+    }
+    .tg-table th[aria-sort] .tg-table-sort > svg {
+        opacity: 1;
+    }
+    .tg-table th[aria-sort='ascending'] .tg-table-sort > svg {
+        rotate: 180deg;
+    }
+    /* The box and what it chooses are together, as in a List. */
+    .tg-table td:has(> .tg-pick) {
+        padding-inline-end: 0;
+    }
+    /* A row does not draw round corners: its cells do. */
+    .tg-table tbody > tr {
+        --tg-row-radius: min(var(--tg-radius-control), 0.75rem);
+        border-radius: var(--tg-row-radius);
+    }
+    .tg-table tbody > tr > * {
+        background: var(--tg-row-color, transparent);
+    }
+    /* Only the cells read it: what is in them would be looked at again in each row that is chosen. */
+    .tg-table tbody > tr > * > * {
+        --tg-row-color: initial;
+    }
+    .tg-table tbody > tr > :first-child {
+        border-start-start-radius: var(--tg-row-radius);
+        border-end-start-radius: var(--tg-row-radius);
+    }
+    .tg-table tbody > tr > :last-child {
+        border-start-end-radius: var(--tg-row-radius);
+        border-end-end-radius: var(--tg-row-radius);
+    }
+    .tg-table .tg-press {
+        color: inherit;
+        border: 0;
+        padding: 0;
+        background: none;
+        font: inherit;
+        font-weight: 500;
+        text-align: start;
+        text-decoration: none;
+    }
+    /* What is pressed apart from its row. In every row, with something to press or not: `tr:has()` here
+     * would make each change of the page look again at the buttons of all of them. */
+    .tg-table tbody :is(.tg-menu-place, .tg-button) {
+        position: relative;
+        z-index: 1;
+    }
+    /* The dots of a menu, and not their invisible box, end where the figures do. */
+    .tg-table td:last-child > .tg-menu-place:nth-last-child(1 of :not(script)):has([data-icon-only]) {
+        max-width: none;
+        margin-inline-end: max(calc((1rem - var(--tg-height)) / 2), var(--tg-cell-inset) * -1);
+    }
+    .tg-table [data-icon-only] {
+        min-width: var(--tg-height);
+    }
+    /* The one that is open is nearer. In a Card, that is as light, it is a groove. */
+    .tg-table tbody > tr:has([aria-current='true']) {
+        --tg-row-color: var(--tg-raised);
+        box-shadow: var(--tg-shadow-raised);
+    }
+    .tg-card .tg-table tbody > tr:has([aria-current='true']) {
+        --tg-row-color: var(--tg-groove);
+        box-shadow: none;
+    }
+    @media (hover: hover) {
+        .tg-table-sort:hover {
+            color: var(--tg-ink);
+        }
+        .tg-table-sort:hover > svg {
+            opacity: 0.6;
+        }
+        .tg-table tbody > tr:hover:has(.tg-press:not([aria-current='true'])) {
+            --tg-row-color: var(--tg-hover);
+        }
+    }
+    .tg-table tbody > tr:has(.tg-press:active:not([aria-current='true'])) {
+        --tg-row-color: var(--tg-press);
+    }
+    .tg-table tbody > tr:has(.tg-press:focus-visible) {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    /* The columns of figures, and the ones that go away. A class for each cell would be forgotten. First that it is a
+     * cell: with only its place, the browser counts the children of everything in the page. */
+    :is(.tg-table[data-end~='1'] tr > :where(td, th):nth-child(1),
+        .tg-table[data-end~='2'] tr > :where(td, th):nth-child(2),
+        .tg-table[data-end~='3'] tr > :where(td, th):nth-child(3),
+        .tg-table[data-end~='4'] tr > :where(td, th):nth-child(4),
+        .tg-table[data-end~='5'] tr > :where(td, th):nth-child(5),
+        .tg-table[data-end~='6'] tr > :where(td, th):nth-child(6),
+        .tg-table[data-end~='7'] tr > :where(td, th):nth-child(7),
+        .tg-table[data-end~='8'] tr > :where(td, th):nth-child(8),
+        .tg-table[data-end~='9'] tr > :where(td, th):nth-child(9),
+        .tg-table[data-end~='10'] tr > :where(td, th):nth-child(10),
+        .tg-table[data-end~='11'] tr > :where(td, th):nth-child(11),
+        .tg-table[data-end~='12'] tr > :where(td, th):nth-child(12)) {
+        text-align: end;
+    }
+    /* A unit goes with its figure, and a month with its day. */
+    :is(.tg-table[data-figures~='1'] tr > :where(td, th):nth-child(1),
+        .tg-table[data-figures~='2'] tr > :where(td, th):nth-child(2),
+        .tg-table[data-figures~='3'] tr > :where(td, th):nth-child(3),
+        .tg-table[data-figures~='4'] tr > :where(td, th):nth-child(4),
+        .tg-table[data-figures~='5'] tr > :where(td, th):nth-child(5),
+        .tg-table[data-figures~='6'] tr > :where(td, th):nth-child(6),
+        .tg-table[data-figures~='7'] tr > :where(td, th):nth-child(7),
+        .tg-table[data-figures~='8'] tr > :where(td, th):nth-child(8),
+        .tg-table[data-figures~='9'] tr > :where(td, th):nth-child(9),
+        .tg-table[data-figures~='10'] tr > :where(td, th):nth-child(10),
+        .tg-table[data-figures~='11'] tr > :where(td, th):nth-child(11),
+        .tg-table[data-figures~='12'] tr > :where(td, th):nth-child(12)) {
+        white-space: nowrap;
+    }
+    /* A figure that is written ends where the ones that are read do. */
+    .tg-table td .tg-field {
+        text-align: inherit;
+    }
+    :is(.tg-table[data-end~='1'] th:nth-child(1),
+        .tg-table[data-end~='2'] th:nth-child(2),
+        .tg-table[data-end~='3'] th:nth-child(3),
+        .tg-table[data-end~='4'] th:nth-child(4),
+        .tg-table[data-end~='5'] th:nth-child(5),
+        .tg-table[data-end~='6'] th:nth-child(6),
+        .tg-table[data-end~='7'] th:nth-child(7),
+        .tg-table[data-end~='8'] th:nth-child(8),
+        .tg-table[data-end~='9'] th:nth-child(9),
+        .tg-table[data-end~='10'] th:nth-child(10),
+        .tg-table[data-end~='11'] th:nth-child(11),
+        .tg-table[data-end~='12'] th:nth-child(12)) .tg-table-sort {
+        flex-direction: row-reverse;
+    }
+    @container (width < 36rem) {
+        /* The last one that is left has the corners of the row. */
+        :is(.tg-table[data-ends='1'] tbody > tr > :where(td, th):nth-child(1),
+            .tg-table[data-ends='2'] tbody > tr > :where(td, th):nth-child(2),
+            .tg-table[data-ends='3'] tbody > tr > :where(td, th):nth-child(3),
+            .tg-table[data-ends='4'] tbody > tr > :where(td, th):nth-child(4),
+            .tg-table[data-ends='5'] tbody > tr > :where(td, th):nth-child(5),
+            .tg-table[data-ends='6'] tbody > tr > :where(td, th):nth-child(6),
+            .tg-table[data-ends='7'] tbody > tr > :where(td, th):nth-child(7),
+            .tg-table[data-ends='8'] tbody > tr > :where(td, th):nth-child(8),
+            .tg-table[data-ends='9'] tbody > tr > :where(td, th):nth-child(9),
+            .tg-table[data-ends='10'] tbody > tr > :where(td, th):nth-child(10),
+            .tg-table[data-ends='11'] tbody > tr > :where(td, th):nth-child(11)) {
+            border-start-end-radius: var(--tg-row-radius);
+            border-end-end-radius: var(--tg-row-radius);
+        }
+        :is(.tg-table[data-secondary~='1'] tr > :where(td, th):nth-child(1),
+            .tg-table[data-secondary~='2'] tr > :where(td, th):nth-child(2),
+            .tg-table[data-secondary~='3'] tr > :where(td, th):nth-child(3),
+            .tg-table[data-secondary~='4'] tr > :where(td, th):nth-child(4),
+            .tg-table[data-secondary~='5'] tr > :where(td, th):nth-child(5),
+            .tg-table[data-secondary~='6'] tr > :where(td, th):nth-child(6),
+            .tg-table[data-secondary~='7'] tr > :where(td, th):nth-child(7),
+            .tg-table[data-secondary~='8'] tr > :where(td, th):nth-child(8),
+            .tg-table[data-secondary~='9'] tr > :where(td, th):nth-child(9),
+            .tg-table[data-secondary~='10'] tr > :where(td, th):nth-child(10),
+            .tg-table[data-secondary~='11'] tr > :where(td, th):nth-child(11),
+            .tg-table[data-secondary~='12'] tr > :where(td, th):nth-child(12)) {
+            display: none;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-table tbody > tr:has([aria-current='true']) {
+            outline: 1px solid Highlight;
+            outline-offset: -1px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-table-sort > svg {
+            transition: none;
+        }
+    }
+}
+</style>

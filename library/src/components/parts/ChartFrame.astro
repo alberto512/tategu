@@ -1,0 +1,98 @@
+---
+/** The name, the axis, the values under the pointer and the table of a chart. Only for the library's own components. */
+import '../../styles/parts/chart.css';
+import '../../styles/parts/float.css';
+import '../../styles/parts/loading.css';
+
+export interface ChartFrameProps {
+    /** What it shows, with its unit, such as "Repairs finished each month". Only read aloud: the title that is seen is the one of the Card, or a heading. */
+    label: string;
+    /** How a figure is written: `(value) => `${value} €``. Without it, in the language of `i18n` in the project's `astro.config`, or in English: `lang` is not read. */
+    format?: (value: number) => string;
+    size?: 'small' | 'medium';
+    /** What it says when there are no values. */
+    emptyText: string;
+    /** They have not arrived. It has the same size. */
+    loading?: boolean;
+    class?: string;
+}
+
+interface Props extends Omit<ChartFrameProps, 'emptyText' | 'format'> {
+    kind: 'line' | 'columns';
+    emptyText?: string;
+    /** What the axis says, from the top. */
+    ticks: string[];
+    /** Of each column of the table. */
+    names: string[];
+    /** Of each line, when there are several. */
+    keys?: string[];
+    goal?: string;
+    band?: string;
+    between?: string;
+    rows: { label: string; cells: { text: string; at?: number }[] }[];
+}
+
+const { kind, label, size = 'medium', emptyText, loading, ticks, names, keys = [], goal, band, between, rows, class: className, ...rest } = Astro.props;
+const isEmpty = rows.length === 0 || rows.every((row) => row.cells.every((cell) => cell.at === undefined));
+const isAlive = !loading && !isEmpty;
+/** The unit is said once, by the highest one: under it, it only keeps its place. */
+const unit = /[^\d]*$/.exec(ticks[0] ?? '')?.[0] ?? '';
+const isUnitOfAll = unit !== '' && ticks.every((tick) => tick.endsWith(unit));
+const said = goal ? `${label}. ${goal}` : label;
+---
+
+<div class:list={['tg-chart', className]} data-kind={kind} data-size={size} data-tg-chart={isAlive ? kind : undefined} aria-busy={loading ? 'true' : undefined} {...rest}>
+    {
+        (isAlive || loading) && (keys.length > 0 || goal) && (
+            <ul class="tg-chart-key" role="list" aria-hidden="true">
+                {keys.map((name, index) => <li><svg width="16" height="8"><line class="tg-chart-line" data-line={index + 1} x1="1" x2="15" y1="4" y2="4" /></svg>{name}</li>)}
+                {band && <li><svg width="16" height="12"><rect class="tg-chart-band" width="16" height="12" rx="3" /></svg>{band}</li>}
+                {between && <li><svg width="16" height="12"><rect class="tg-chart-between" width="16" height="12" rx="3" /></svg>{between}</li>}
+                {goal && <li><svg width="16" height="8"><line class="tg-chart-goal" x2="16" y1="4" y2="4" /></svg>{goal}</li>}
+            </ul>
+        )
+    }
+    <div class="tg-chart-body">
+        <div class="tg-chart-axis" aria-hidden="true">{ticks.map((tick, index) => <span>{isAlive ? (isUnitOfAll && index > 0 ? <>{tick.slice(0, -unit.length)}<span class="tg-chart-unit">{unit}</span></> : tick) : loading ? <span class="tg-bone" /> : '\u00a0'}</span>)}</div>
+        <div
+            class="tg-chart-plot"
+            data-tg-plot
+            {...(isAlive && {
+                tabindex: 0,
+                role: 'slider',
+                'aria-label': said,
+                'aria-valuemin': 1,
+                'aria-valuemax': rows.length,
+                'aria-valuenow': rows.length,
+                'aria-valuetext': `${rows.at(-1)?.label}: ${rows.at(-1)?.cells.map(({ text }, index) => (names.length > 1 ? `${names[index]} ${text}` : text)).join(', ')}`,
+                'aria-readonly': 'true',
+            })}
+        >
+            <svg class="tg-chart-lines" width="100%" height="100%" aria-hidden="true">
+                {(isEmpty && !loading ? ticks.slice(0, 1).map(() => 0) : ticks).map((_, index, all) => {
+                    const y = `${all.length > 1 ? (index / (all.length - 1)) * 100 : 100}%`;
+                    return <line x1="0" x2="100%" y1={y} y2={y} />;
+                })}
+            </svg>
+            {isAlive && <slot />}
+            {!loading && isEmpty && <p class="tg-chart-empty">{emptyText}</p>}
+            {isAlive && <div class="tg-chart-tip tg-float" aria-hidden="true" data-tg-tip hidden />}
+        </div>
+        <div class="tg-chart-names" aria-hidden="true"><slot name="names" /></div>
+    </div>
+    {
+        isAlive && (
+            <div class="tg-chart-table"><table>
+                <caption>{said}</caption>
+                <thead><tr><td />{names.map((name) => <th scope="col">{name}</th>)}</tr></thead>
+                <tbody>
+                    {rows.map((row) => <tr><th scope="row">{row.label}</th>{row.cells.map((cell) => <td data-at={cell.at}>{cell.text}</td>)}</tr>)}
+                </tbody>
+            </table></div>
+        )
+    }
+</div>
+
+<script>
+    import '../../scripts/chart';
+</script>

@@ -1,0 +1,43 @@
+---
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Plus from '@lucide/astro/icons/plus';
+import Button from 'tategu/Button.astro';
+import EditableText from 'tategu/EditableText.astro';
+import Field from 'tategu/Field.astro';
+import Menu from 'tategu/Menu.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Structure';
+---
+
+<Example name="basic" tall="menu">
+    <PageHeader title="Repairs" note={12}>
+        <Button slot="actions" variant="primary"><Plus slot="icon" />New repair</Button>
+        <Field class="w-64 max-w-full" name="q" type="search" label="Search repairs" labelHidden placeholder="Search" />
+        <Menu id="order" label="Due date" groups={[{ label: 'Order by', items: [{ label: 'Due date', checked: true }, { label: 'Price', checked: false }] }]} />
+    </PageHeader>
+</Example>
+<Example name="one-thing" note="The page of one thing, with the way back to the list.">
+    <PageHeader title="Oak side table" detail="Nora Lindqvist brought it on 2 December" back={{ href: '#repairs', label: 'Repairs' }}>
+        <Fragment slot="actions">
+            <Button>Send a message</Button>
+            <Menu id="more" label="More actions" icon={Ellipsis} align="end" groups={[{ items: [{ label: 'Duplicate' }, { label: 'Delete', tone: 'danger' }] }]} />
+        </Fragment>
+    </PageHeader>
+</Example>
+<Example name="large" note="For the pages of a public site.">
+    <PageHeader size="large" title="Repair of old furniture" detail="We look at it, tell you what it needs and what it costs, and begin when you say so." back={{ href: '#work', label: 'What we do' }} />
+</Example>
+<Example name="written" note="Its name can be changed here.">
+    <PageHeader title="Oak side table" back={{ href: '#repairs', label: 'Repairs' }}>
+        <EditableText slot="title" name="name" label="Name of the piece" value="Oak side table" size="large" required />
+        <Button slot="actions">Print</Button>
+    </PageHeader>
+</Example>
+<Example name="long-title">
+    <PageHeader title="Extending dining table of the nineteenth century with six leaves and its original brass fittings" back={{ href: '#repairs', label: 'Repairs' }}>
+        <Button slot="actions" variant="primary">Give it back</Button>
+    </PageHeader>
+</Example>

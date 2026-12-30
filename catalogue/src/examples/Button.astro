@@ -1,0 +1,76 @@
+---
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Download from '@lucide/astro/icons/download';
+import Plus from '@lucide/astro/icons/plus';
+import Button from 'tategu/Button.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Actions';
+---
+
+<Example name="variants" note="One primary in each view.">
+    <div class="flex flex-wrap items-center gap-2">
+        <Button variant="primary">Save changes</Button>
+        <Button>Download</Button>
+        <Button variant="ghost">Cancel</Button>
+    </div>
+</Example>
+<Example name="danger">
+    <div class="flex flex-wrap items-center gap-2">
+        <Button variant="primary" tone="danger">Delete repair</Button>
+        <Button tone="danger">Delete repair</Button>
+        <Button variant="ghost" tone="danger">Delete repair</Button>
+    </div>
+</Example>
+<Example name="sizes">
+    <div class="flex flex-wrap items-center gap-2">
+        <Button size="small">Small</Button>
+        <Button>Medium</Button>
+        <Button size="large">Large</Button>
+        <Button variant="primary" size="small">Small</Button>
+        <Button variant="primary">Medium</Button>
+        <Button variant="primary" size="large">Large</Button>
+    </div>
+</Example>
+<Example name="with-icon">
+    <div class="flex flex-wrap items-center gap-2">
+        <Button variant="primary"><Plus slot="icon" aria-hidden="true" />New repair</Button>
+        <Button><Download slot="icon" aria-hidden="true" />Download</Button>
+        <Button variant="ghost">Next<ArrowRight slot="end" aria-hidden="true" /></Button>
+    </div>
+</Example>
+<Example name="saving" note="Press the first one. The others are stopped in each state.">
+    <div class="flex flex-wrap items-center gap-2">
+        <Button variant="primary" busyLabel="Saving" doneLabel="Saved" data-demo-save>Save changes</Button>
+        <Button variant="primary" busyLabel="Saving" state="busy">Save changes</Button>
+        <Button variant="primary" doneLabel="Saved" state="done">Save changes</Button>
+        <Button busyLabel="Sending" state="busy">Send invite</Button>
+    </div>
+</Example>
+<Example name="disabled">
+    <div class="flex flex-wrap items-center gap-2">
+        <Button variant="primary" disabled>Save changes</Button>
+        <Button disabled>Download</Button>
+        <Button variant="ghost" disabled>Cancel</Button>
+    </div>
+</Example>
+<Example name="link" note="With `href` it is a link: it opens in another tab, and has its address.">
+    <Button href="/">See all the components</Button>
+</Example>
+<Example name="long-text" note="It is cut only when it does not fit in its place.">
+    <div class="w-56 max-w-full">
+        <Button>Download every repair of the last year</Button>
+    </div>
+</Example>
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+
+    for (const button of document.querySelectorAll<HTMLElement>('[data-demo-save]'))
+        button.addEventListener('click', () => {
+            setButtonState(button, 'busy');
+            setTimeout(() => setButtonState(button, 'done'), 1200);
+            setTimeout(() => setButtonState(button, 'idle'), 3000);
+        });
+</script>

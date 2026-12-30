@@ -1,0 +1,68 @@
+---
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import Copy from '@lucide/astro/icons/copy';
+import Trash from '@lucide/astro/icons/trash';
+import Avatar from 'tategu/Avatar.astro';
+import Badge from 'tategu/Badge.astro';
+import Board from 'tategu/Board.astro';
+import Toast from 'tategu/Toast.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const words = { menuLabel: 'More', moveLabel: 'Move to', emptyText: 'Nothing here' };
+const columns = [
+    { value: 'asked', label: 'Asked for', items: [
+        { value: '2047', title: 'Rocking chair', detail: 'Helen Marsh', href: '#2047' },
+        { value: '2046', title: 'Frame with a broken corner', detail: 'Pau Serra', href: '#2046' },
+    ] },
+    { value: 'bench', label: 'On the bench', items: [
+        { value: '2041', title: 'Oak side table', detail: 'Nora Lindqvist', href: '#2041' },
+        { value: '2038', title: 'Walnut chair with a rope seat', detail: 'Tomas Reuter', href: '#2038' },
+        { value: '2044', title: 'Pine door', detail: 'Iris Okafor', href: '#2044' },
+    ] },
+    { value: 'dry', label: 'Drying', items: [{ value: '2035', title: 'Extending table', detail: 'Jonas Beck', href: '#2035' }] },
+    { value: 'ready', label: 'Ready', items: [] },
+];
+const own = columns.map((column) => ({
+    ...column,
+    items: column.items.map((item) => ({ ...item, href: undefined, detail: undefined, groups: [{ items: [{ label: 'Duplicate', icon: Copy }, { label: 'Take out', icon: Trash, tone: 'danger' as const }] }] })),
+}));
+const people: Record<string, string> = { '2041': 'Amina Diallo', '2038': 'Lena Fischer', '2035': 'Amina Diallo' };
+---
+
+<Example name="basic" note="Take a card to another column, or use its menu. With a finger, hold it for a moment." tall="menu">
+    <Board id="repairs" label="Repairs" columns={columns} {...words} data-saves />
+</Example>
+<Example name="ordered" note="The cards of a column have an order too. “Ready” fails on purpose: the card goes back." tall>
+    <Board id="work" label="Work of the week" columns={columns} {...words} upLabel="Up" downLabel="Down" data-saves>
+        {(item: { value: string }) => (
+            <Fragment>
+                {item.value === '2038' ? <Badge tone="danger">Late</Badge> : <span class="inline-flex items-center gap-1.5"><CalendarDays class="size-3.5" aria-hidden="true" />18 Dec</span>}
+                {people[item.value] && <Avatar class="ms-auto" name={people[item.value] ?? ''} size="small" alone />}
+            </Fragment>
+        )}
+    </Board>
+</Example>
+<Example name="actions" note="With what else can be done with each one." tall="menu">
+    <Board id="ideas" label="Ideas" columns={own.slice(0, 2)} {...words} class="max-w-2xl" />
+</Example>
+<Example name="fixed" note="For who may only look at it.">
+    <Board id="looked" label="Repairs" columns={columns.slice(0, 2)} {...words} readOnly class="max-w-2xl" />
+</Example>
+<Toast label="Messages" closeLabel="Close" />
+
+<script>
+    import type { MoveDetail } from 'tategu/scripts/order.ts';
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    document.addEventListener('tg-move', (event) => {
+        const { to, restore } = (event as CustomEvent<MoveDetail>).detail;
+        if (!(event.target instanceof Element) || !event.target.closest('#work') || to !== 'ready') return;
+        setTimeout(() => {
+            restore();
+            toast({ text: 'It was not saved. Try again', tone: 'danger' });
+        }, 600);
+    });
+</script>

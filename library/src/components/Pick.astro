@@ -1,0 +1,67 @@
+---
+/**
+ * Chooses one thing of a List or a Table, to do something with several at once.
+ *
+ * @also row checkbox
+ * @use In the `start` of each Row, or in the first cell of each `<tr>`, always with a SelectionBar. Shift and a press choose all from the last one.
+ * @avoid For an answer in a form use Checkbox or CheckboxGroup.
+ * @example
+ * <Row title="Oak side table" pressable><Pick slot="start" name="repairs" value="2041" label="Choose: Oak side table" /></Row>
+ */
+import '../styles/parts/choice.css';
+import type { HTMLAttributes } from 'astro/types';
+import Tick from './parts/Tick.astro';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'type' | 'class'> {
+    /** What it chooses. Only read aloud. */
+    label: string;
+    name: string;
+    value: string;
+    class?: string;
+}
+
+const { label, class: className, ...rest } = Astro.props;
+---
+
+<label class:list={['tg-pick', className]} data-tg-target><span class="tg-mark"><input type="checkbox" aria-label={label} data-tg-pick {...rest} /><Tick /></span></label>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* It is small, and what can be pressed is as high as the row. */
+    .tg-pick {
+        position: relative;
+        z-index: 1;
+        display: inline-grid;
+        place-items: center;
+        width: 1.125rem;
+        height: 1.25rem;
+        cursor: pointer;
+        /* As high as a line of words. */
+        vertical-align: top;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-pick:has(:disabled) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .tg-pick::before {
+        content: '';
+        position: absolute;
+        inset: calc((1.25rem - max(var(--tg-height), 2.25rem)) / 2) calc((1.125rem - max(var(--tg-height), 2.25rem)) / 2);
+    }
+    .tg-pick:hover .tg-mark > input:not(:checked, :disabled) {
+        box-shadow:
+            inset 0 1px 0 transparent,
+            inset 0 0 0 1px var(--tg-ink);
+    }
+    /* What is chosen is seen in the whole row. */
+    .tg-row:has(.tg-pick :checked) {
+        background: color-mix(in oklab, var(--tg-accent) 9%, transparent);
+    }
+    .tg-table tbody > tr:has(.tg-pick :checked) {
+        --tg-row-color: color-mix(in oklab, var(--tg-accent) 9%, transparent);
+    }
+}
+</style>

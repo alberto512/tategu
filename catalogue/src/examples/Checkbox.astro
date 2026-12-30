@@ -1,0 +1,44 @@
+---
+import Checkbox from 'tategu/Checkbox.astro';
+import Fields from 'tategu/Fields.astro';
+import Table from 'tategu/Table.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic">
+    <Checkbox label="Send a message when it is ready" name="notify" checked />
+    <Checkbox label="It is a present" name="present" hint="The price is not written on the label." />
+</Example>
+<Example name="several" note="Fields gives them a name together, and the same distance as the options of a RadioGroup.">
+    <Fields legend="What the piece needs">
+        <Checkbox label="Glue" name="needs" id="needs-glue" value="glue" checked />
+        <Checkbox label="A new varnish" name="needs" id="needs-varnish" value="varnish" />
+        <Checkbox label="New hinges" name="needs" id="needs-hinges" value="hinges" />
+    </Fields>
+</Example>
+<Example name="error" note="Tick it and the error goes.">
+    <Checkbox label="The customer accepts the price" name="accept" required error="Without this the work cannot start" invalidMessage="Without this the work cannot start" />
+</Example>
+<Example name="disabled-and-loading">
+    <Checkbox label="Collected" name="collected" checked disabled />
+    <Checkbox label="Paid" name="paid" disabled />
+    <Checkbox label="Send a message when it is ready" name="late" loading />
+</Example>
+<Example name="only-the-box" note="In a table, where its row and its column say what it is.">
+    <Table label="What each one can do" columns={[{ label: 'Can' }, { label: 'Ines' }, { label: 'Leo' }]}>
+        {['See the prices', 'Change an estimate', 'Send it'].map((can, row) => (
+            <tr>
+                <th scope="row">{can}</th>
+                {['Ines', 'Leo'].map((who, column) => <td><Checkbox label={`${who}: ${can}`} labelHidden name="can" id={`can-${row}-${column}`} value={`${who}-${row}`} checked={column === 0 || row === 0} /></td>)}
+            </tr>
+        ))}
+    </Table>
+</Example>
+<Example name="long-text">
+    <div class="max-w-60">
+        <Checkbox label="I have read how the workshop keeps the pieces that nobody collects in six months" name="long" />
+    </div>
+</Example>

@@ -1,0 +1,73 @@
+---
+import Button from 'tategu/Button.astro';
+import Dialog from 'tategu/Dialog.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import RadioGroup from 'tategu/RadioGroup.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Floating';
+---
+
+<Example name="open" note="Drawn in its place, only to look at it.">
+    <div class="pinned" inert>
+        <Dialog id="invite-seen" title="Invite somebody" detail="They get an email with a link that works for a week." closeLabel="Close">
+            <Fields>
+                <Field label="Email" id="seen-email" name="email" type="email" value="ines@example.com" />
+                <RadioGroup label="What they can do" id="seen-role" name="seen-role" value="see" options={[{ value: 'see', label: 'See the repairs' }, { value: 'edit', label: 'Change them too' }]} />
+            </Fields>
+            <Button slot="actions" variant="primary">Send invite</Button>
+        </Dialog>
+    </div>
+</Example>
+<Example name="basic" tall>
+    <Button commandfor="invite" command="show-modal">Invite somebody</Button>
+    <Dialog id="invite" title="Invite somebody" detail="They get an email with a link that works for a week." closeLabel="Close" unsaved={{ question: 'Leave without sending it?', keep: 'Go on', discard: 'Leave' }}>
+        <form id="invite-form" data-demo-invite>
+            <Fields>
+                <Field label="Email" name="email" type="email" required autofocus autocomplete="off" invalidMessage="Write an email like name@example.com" />
+                <RadioGroup label="What they can do" name="role" value="see" options={[{ value: 'see', label: 'See the repairs' }, { value: 'edit', label: 'Change them too' }]} />
+            </Fields>
+        </form>
+        <Button slot="actions" variant="primary" type="submit" form="invite-form" busyLabel="Sending" doneLabel="Sent">Send invite</Button>
+    </Dialog>
+</Example>
+<Example name="large" note="The body moves, and the head and the foot stay." tall>
+    <Button commandfor="terms" command="show-modal">Read the terms</Button>
+    <Dialog id="terms" title="Terms of the repair" closeLabel="Close" size="large">
+        <div class="space-y-3 leading-6">
+            {['The workshop gives a price before it starts. If the work turns out to be more, it asks first.', 'The piece waits for six months after it is ready. The workshop writes twice before that ends.', 'The old varnish is kept unless the customer asks for a new one.', 'What was glued has a guarantee of two years.', 'What breaks for another reason is a new repair.', 'The workshop is insured for what is inside it, up to 3,000 € for each piece.', 'The customer collects the piece, or pays for the van.', 'Photographs of the work are only published with permission.'].map((text) => <p>{text}</p>)}
+        </div>
+        <Button slot="actions" commandfor="terms" command="close">Done</Button>
+    </Dialog>
+</Example>
+<Example name="refused" note="As the server draws it again when something was wrong: it starts open." tall>
+    <Button commandfor="again" command="show-modal">Invite</Button>
+    <Dialog id="again" title="Invite somebody" closeLabel="Close" open={Astro.url.pathname.endsWith('/refused')}>
+        <form id="again-form"><Field label="Email" id="again-email" name="email" type="email" value="ines@example.com" error="Ines is here already" /></form>
+        <Button slot="actions" variant="primary" type="submit" form="again-form">Send invite</Button>
+    </Dialog>
+</Example>
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+    import { closeDialog } from 'tategu/scripts/dialog.ts';
+
+    for (const form of document.querySelectorAll<HTMLFormElement>('[data-demo-invite]'))
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const button = event.submitter;
+            const dialog = form.closest('dialog');
+            if (!(button instanceof HTMLElement) || !dialog) return;
+            setButtonState(button, 'busy');
+            setTimeout(() => {
+                setButtonState(button, 'done');
+            }, 900);
+            setTimeout(() => {
+                closeDialog(dialog);
+                form.reset();
+                setButtonState(button, 'idle');
+            }, 1700);
+        });
+</script>

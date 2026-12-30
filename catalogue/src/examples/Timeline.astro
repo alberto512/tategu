@@ -1,0 +1,33 @@
+---
+import Timeline from 'tategu/Timeline.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="basic">
+    <div class="max-w-md">
+        <Timeline
+            label="History of the oak side table"
+            items={[
+                { title: 'Collected by the customer', time: '14 January', upcoming: true },
+                { title: 'Oiled', time: '9 January, 16:10', datetime: '2027-01-09T16:10', detail: 'Second coat. It dries until Monday.' },
+                { title: 'New leg glued', time: '8 January, 10:40', datetime: '2027-01-08T10:40' },
+                { title: 'Brought in', time: '4 January, 9:15', datetime: '2027-01-04T09:15', detail: 'One leg broken, with the piece' },
+            ]}
+        />
+    </div>
+</Example>
+<Example name="out-of-the-ordinary">
+    <div class="max-w-md">
+        <Timeline
+            label="Payments of Nora Lindqvist"
+            items={[
+                { title: 'Paid in full', time: '12 January', datetime: '2027-01-12', tone: 'ok' },
+                { title: 'The card was refused, and the bank gave no reason', time: '10 January', datetime: '2027-01-10', tone: 'danger', detail: 'We wrote to the customer the same day' },
+                { title: 'Invoice 2027-014', time: '8 January', datetime: '2027-01-08', href: '#invoice' },
+            ]}
+        />
+    </div>
+</Example>

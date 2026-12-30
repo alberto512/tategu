@@ -1,0 +1,34 @@
+---
+import Gallery from 'tategu/Gallery.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const words = {
+    openLabel: 'Open',
+    closeLabel: 'Close',
+    previousLabel: 'Previous picture',
+    nextLabel: 'Next picture',
+};
+const size = { width: 1200, height: 900 };
+const pictures = [
+    { src: '/pictures/chair.svg', alt: 'The chair from the front', caption: 'Before the repair, with the second bar loose', ...size },
+    { src: '/pictures/table.svg', alt: 'The table with a green vase', ...size },
+    { src: '/pictures/drawer.svg', alt: 'The three drawers, closed', caption: 'After sanding', ...size },
+    { src: '/pictures/stool.svg', alt: 'The stool from the side', ...size },
+];
+---
+
+<Example name="basic" note="Open one, and pass with the arrows or the finger." tall>
+    <div class="max-w-xl"><Gallery id="photos" label="Photographs of the repairs" pictures={pictures} {...words} /></div>
+</Example>
+<Example name="lead" note="A product or a place: the first one is what it is." tall>
+    <div class="max-w-md"><Gallery id="photos-lead" variant="lead" label="Pictures of the table" pictures={pictures} {...words} /></div>
+</Example>
+<Example name="small" tall="menu">
+    <Gallery id="photos-small" label="Photographs of the chair" size="small" pictures={pictures.slice(0, 3)} {...words} />
+</Example>
+<Example name="only-one" tall="menu">
+    <Gallery id="photo" label="Photograph" pictures={pictures.slice(0, 1)} {...words} />
+</Example>

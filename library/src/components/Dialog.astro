@@ -1,0 +1,32 @@
+---
+/**
+ * Something short that has to be finished, or left, before going on with the page.
+ *
+ * @also modal
+ * @use For a small task that needs all the attention: a payment, an invitation, a few fields.
+ * @avoid To see or edit one item of a list use Panel. For a yes or a no use ConfirmDialog. Never open one from another, nor from a Panel.
+ * @example
+ * <Button commandfor="invite" command="show-modal">Invite</Button>
+ * <Dialog id="invite" title="Invite somebody" closeLabel="Close">
+ *     <form id="invite-form" method="post"><Field label="Email" name="email" type="email" required autofocus /></form>
+ *     <Button slot="actions" variant="primary" type="submit" form="invite-form" busyLabel="Sending">Send invite</Button>
+ * </Dialog>
+ * @slot actions Its foot, always in sight.
+ * @script With something to fill in, give it `unsaved`: without it, Escape and the cross lose what was typed and do not ask.
+ * @script `openDialog(dialog, opener)`, `requestClose(dialog)`, which asks about what was not saved, and `closeDialog(dialog, returnTo)`, which does not, from `tategu/scripts/dialog.ts`. When your script has sent the form, close it and then call `form.reset()`, or it opens again with what was typed. `tg-close` is sent before a person closes it, and can be prevented; `closeDialog` does not send it. For what has to be done always, listen to `close` of the `<dialog>`, with `true` as the third argument.
+ */
+import '../styles/parts/dialog-middle.css';
+import DialogFrame, { type DialogFrameProps } from './parts/DialogFrame.astro';
+
+interface Props extends DialogFrameProps {
+    /** `large` for a table or two columns. */
+    size?: 'medium' | 'large';
+}
+
+const { size = 'medium', class: className, ...rest } = Astro.props;
+---
+
+<DialogFrame kind="dialog" class:list={['tg-dialog-middle', className]} data-size={size} {...rest}>
+    <slot />
+    {Astro.slots.has('actions') && <Fragment slot="actions"><slot name="actions" /></Fragment>}
+</DialogFrame>

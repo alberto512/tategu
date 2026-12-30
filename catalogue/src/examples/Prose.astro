@@ -1,0 +1,71 @@
+---
+import Gallery from 'tategu/Gallery.astro';
+import Notice from 'tategu/Notice.astro';
+import Prose from 'tategu/Prose.astro';
+import Table from 'tategu/Table.astro';
+import Tabs from 'tategu/Tabs.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="basic">
+    <Prose>
+        <h2>How to oil a table</h2>
+        <p>Oil goes into the wood and does not cover it, so it can be repaired in <strong>one small place</strong>. Do it twice a year, or when a drop of water <a href="#drop">leaves a mark</a>.</p>
+        <h3>What you need</h3>
+        <ul>
+            <li>Hard oil, about 50 ml for each square metre</li>
+            <li>Two cotton cloths
+                <ul><li>An old shirt is as good</li></ul>
+            </li>
+            <li>Paper of <code>240</code></li>
+        </ul>
+        <h3>How it is done</h3>
+        <ol>
+            <li>Sand along the grain, and take the dust away.</li>
+            <li>Give a thin coat, and wait a quarter of an hour.</li>
+            <li>Take away what the wood did not drink.</li>
+        </ol>
+        <blockquote><p>A cloth with oil can burn alone. Leave it open in water before you throw it away.</p></blockquote>
+        <figure>
+            <img src="/pictures/table.svg" alt="The table with a green vase" width="1200" height="900" />
+            <figcaption>After the second coat</figcaption>
+        </figure>
+        <table>
+            <thead><tr><th>Wood</th><th>Coats</th><th>Hours between them</th></tr></thead>
+            <tbody><tr><td>Oak</td><td>2</td><td>8</td></tr><tr><td>Walnut</td><td>3</td><td>12</td></tr></tbody>
+        </table>
+        <pre tabindex="0"><code>area = 1.8 * 0.9
+oil  = area * 50   # ml for each coat</code></pre>
+        <hr />
+        <p>If it does not go well, bring it: looking at it costs nothing.</p>
+    </Prose>
+</Example>
+<Example name="with-components" note="In MDX, a component goes among the words and stays as it is.">
+    <Prose>
+        <h2>Before you start</h2>
+        <Notice title="Not on wax">Oil does not go into waxed wood. Take the wax out before.</Notice>
+        <p>Choose how it was finished. Each one is <em>different</em>.</p>
+        <Tabs label="How it was finished" tabs={[{ id: 'oil', label: 'Oil' }, { id: 'varnish', label: 'Varnish' }]}>
+            <Fragment slot="oil"><p>Clean it with a dry cloth, and give one coat more.</p><ul><li>Not under the sun</li></ul></Fragment>
+            <p slot="varnish">It has to be sanded until the wood is seen.</p>
+        </Tabs>
+        <h3>How long it takes</h3>
+        <Table label="How long it takes" columns={[{ label: 'Wood' }, { label: 'Hours', align: 'end' }]}>
+            <tr><td>Oak</td><td>8</td></tr>
+            <tr><td>Walnut</td><td>12</td></tr>
+        </Table>
+        <p>Then it can be used.</p>
+        <Gallery id="oiled" label="Pieces with oil" pictures={['chair', 'table', 'stool'].map((name) => ({ src: `/pictures/${name}.svg`, alt: `The ${name}, with its oil`, width: 1200, height: 900 }))} openLabel="Open" closeLabel="Close" previousLabel="Previous picture" nextLabel="Next picture" />
+    </Prose>
+</Example>
+<Example name="small" note="Beside other things.">
+    <Prose size="small">
+        <p>The left leg is loose. The customer wants to keep:</p>
+        <ul><li>the old varnish</li><li>its marks</li></ul>
+        <h3>Next time</h3>
+        <p>Look at the drawer too.</p>
+    </Prose>
+</Example>

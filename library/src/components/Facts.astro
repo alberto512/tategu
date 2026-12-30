@@ -1,0 +1,102 @@
+---
+/**
+ * What is known about one thing: the name of each fact, and the fact. Each one is a Fact.
+ *
+ * @also description list
+ * @use In the page or the Panel of one thing that is read, not edited: its date, its price, who has it.
+ * @avoid For one figure that matters more than the rest use Stat. For several things of the same kind use List or Table.
+ * @example
+ * <Facts>
+ *     <Fact label="Due">8 January 2027</Fact>
+ *     <Fact label="Customer"><Link href="/customers/7">Nora Lindqvist</Link></Fact>
+ * </Facts>
+ * @example
+ * <Facts variant="sum">
+ *     <Fact label="Wood">84 €</Fact>
+ *     <Fact label="Work, 3 h">105 €</Fact>
+ *     <Fact label="To pay" total>189 €</Fact>
+ * </Facts>
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'dl'> {
+    /** `sum` for figures that are added: they end in one line, and the last Fact is their `total`. */
+    variant?: 'plain' | 'sum';
+    /** Two only when there is room. */
+    columns?: 1 | 2;
+}
+
+const { columns = 1, variant, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-facts', className]}><dl class="tg-facts-list" data-columns={columns} data-variant={variant} {...rest}><slot /></dl></div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-facts {
+        container-type: inline-size;
+        min-width: 0;
+    }
+    .tg-facts-list {
+        display: grid;
+        grid-template-columns: fit-content(40%) minmax(0, 1fr);
+        gap: 0.625rem 1.5rem;
+        margin: 0;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-fact {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: baseline;
+    }
+    .tg-fact > dt {
+        color: var(--tg-muted);
+        overflow-wrap: anywhere;
+        @supports (hyphenate-limit-chars: 12 5 5) {
+            hyphens: auto;
+            hyphenate-limit-chars: 12 5 5;
+        }
+    }
+    .tg-fact > dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    /* Its button does not make the line higher than the others. */
+    .tg-fact .tg-button.tg-copy-icon:not(.tg-button ~ *, :has(~ .tg-button)) {
+        margin-block: calc((var(--tg-leading) - var(--tg-height-small)) / 2);
+    }
+    /* Beside a long text, "Change" is not broken to make room for it. */
+    .tg-fact > dd :is(a, button) {
+        overflow-wrap: break-word;
+    }
+    .tg-facts-list[data-variant='sum'] {
+        grid-template-columns: minmax(0, 1fr) fit-content(60%);
+    }
+    .tg-facts-list[data-variant='sum'] > .tg-fact > dd {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+    .tg-fact[data-total] {
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--tg-edge);
+        font-weight: 600;
+    }
+    .tg-facts-list > .tg-fact[data-total] > dt {
+        color: inherit;
+    }
+    @container (width >= 34rem) {
+        .tg-facts-list[data-columns='2'] {
+            grid-template-columns: repeat(2, fit-content(18%) minmax(0, 1fr));
+            align-items: baseline;
+        }
+        .tg-facts-list[data-columns='2'] > .tg-fact {
+            grid-column: span 2;
+        }
+    }
+}
+</style>

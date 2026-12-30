@@ -1,0 +1,44 @@
+---
+import Loading from 'tategu/Loading.astro';
+import Skeleton from 'tategu/Skeleton.astro';
+import Example from '@/components/Example.astro';
+import LateList from '@/components/LateList.astro';
+
+export const status = 'approved';
+export const group = 'Feedback';
+
+const words = {
+    label: 'Loading the repairs',
+    failText: 'The repairs did not arrive.',
+    retryLabel: 'Try again',
+};
+---
+
+<Example name="list" note="Always loading, to look at it. It appears after 200 ms, and its space is there from the start.">
+    <Loading {...words} rows={4} timeout={86400} class="max-w-md">
+        <div class="flex justify-between gap-6 border-t border-line py-2.5">
+            <span><Skeleton class="w-36" /><Skeleton class="w-24" /></span>
+            <Skeleton class="w-12" />
+        </div>
+    </Loading>
+</Example>
+<Example name="server-island" note="A real server island that takes two seconds. Load it again to see the change: nothing moves.">
+    <LateList server:defer seconds={2}>
+        <Loading slot="fallback" {...words} rows={4} class="max-w-md">
+            <div class="flex justify-between gap-6 border-t border-line py-2.5">
+                <span><Skeleton class="w-36" /><Skeleton class="w-24" /></span>
+                <Skeleton class="w-12" />
+            </div>
+        </Loading>
+    </LateList>
+</Example>
+<Example name="failed" note="A server island that fails the first time. Press the button: only this part is asked for again.">
+    <LateList server:defer seconds={1} failsUntil={Date.now() + 4000}>
+        <Loading slot="fallback" {...words} rows={4} class="max-w-md">
+            <div class="flex justify-between gap-6 border-t border-line py-2.5">
+                <span><Skeleton class="w-36" /><Skeleton class="w-24" /></span>
+                <Skeleton class="w-12" />
+            </div>
+        </Loading>
+    </LateList>
+</Example>

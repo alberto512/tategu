@@ -1,0 +1,57 @@
+---
+import Hammer from '@lucide/astro/icons/hammer';
+import ReceiptText from '@lucide/astro/icons/receipt-text';
+import Search from '@lucide/astro/icons/search';
+import TreePine from '@lucide/astro/icons/tree-pine';
+import Users from '@lucide/astro/icons/users';
+import AppShell from 'tategu/AppShell.astro';
+import Avatar from 'tategu/Avatar.astro';
+import Button from 'tategu/Button.astro';
+import Kbd from 'tategu/Kbd.astro';
+import List from 'tategu/List.astro';
+import Menu from 'tategu/Menu.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Row from 'tategu/Row.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const { at, to } = placeIn(Astro.url, 'page', 'Repairs');
+const page = (label: string) => ({ label, href: to(label), current: label === at });
+const items = [
+    { ...page('Repairs'), icon: Hammer, count: 12 },
+    { ...page('Customers'), icon: Users },
+    { ...page('Wood'), icon: TreePine },
+    { ...page('Invoices'), icon: ReceiptText, count: 2 },
+];
+const isFirst = at === 'Repairs';
+const said = { label: 'Main', skipLabel: 'Go to the content', menuLabel: 'Open the menu', closeLabel: 'Close' };
+---
+
+<Example name="menu" note="At the side when there is room, and behind a button on a phone." tall full>
+    <AppShell {...said} groups={[{ items }, { label: 'Workshop', items: [page('Hours'), page('Settings')] }]}>
+        <a slot="brand" href={to('Repairs')}>Harbour workshop</a>
+        <Button slot="tools"><Search slot="icon" />Search<Kbd slot="end" keys={['mod', 'K']} /></Button>
+        <Menu slot="foot" id="account" label="Ines Duarte" variant="ghost" groups={[{ items: [{ label: 'Account' }, { label: 'Leave' }] }]}><Avatar slot="icon" size="small" name="Ines Duarte" /></Menu>
+        <PageHeader title={at} note={isFirst ? 12 : undefined}>{isFirst && <Button slot="actions" variant="primary">New repair</Button>}</PageHeader>
+        {isFirst ? <List label="Repairs"><Row title="Oak side table" detail="Nora Lindqvist" pressable /><Row title="Walnut dining chair" detail="Tomas Reuter" pressable /></List> : <p class="text-muted">What is in {at} goes here.</p>}
+    </AppShell>
+</Example>
+<Example name="narrow" note="With a wide window, the button leaves only the icons. It is remembered." tall full>
+    <AppShell {...said} foldLabel="Make the menu narrow" unfoldLabel="Make the menu wide" groups={[{ items }]}>
+        <a slot="brand" href={to('Repairs')}>Harbour workshop</a>
+        <Button slot="tools"><Search slot="icon" />Search<Kbd slot="end" keys={['mod', 'K']} /></Button>
+        <Menu slot="foot" id="account-narrow" label="Ines Duarte" variant="ghost" groups={[{ items: [{ label: 'Account' }, { label: 'Leave' }] }]}><Avatar slot="icon" size="small" name="Ines Duarte" /></Menu>
+        <PageHeader title={at} note={isFirst ? 12 : undefined} />
+        {isFirst ? <List label="Repairs"><Row title="Oak side table" detail="Nora Lindqvist" pressable /><Row title="Walnut dining chair" detail="Tomas Reuter" pressable /></List> : <p class="text-muted">What is in {at} goes here.</p>}
+    </AppShell>
+</Example>
+<Example name="bar" note="On a phone, a floating bar for two to five places." tall full>
+    <AppShell {...said} phone="bar" groups={[{ items }]}>
+        <a slot="brand" href={to('Repairs')}>Harbour workshop</a>
+        <PageHeader title={at} note={isFirst ? 12 : undefined} />
+        {isFirst ? <List label="Repairs">{Array.from({ length: 14 }, (_, index) => <Row title={`Repair ${2041 + index}`} detail="Nora Lindqvist" pressable />)}</List> : <p class="text-muted">What is in {at} goes here.</p>}
+    </AppShell>
+</Example>

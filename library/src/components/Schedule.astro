@@ -1,0 +1,606 @@
+---
+/**
+ * One day by its hours, or several side by side: bookings, classes.
+ *
+ * @also timetable
+ * @use When how long it lasts and what is free between two things matter. One column is a day; several are the days of a week, or the rooms or the people of a day, up to seven. Put a PeriodNav over it to change the day. On a phone, several columns are lists.
+ * @avoid For the days of a month use Calendar. To choose one of a few free hours use RadioGroup with `variant="boxes"`. For what one thing has gone through use Timeline.
+ * @example
+ * <Schedule label="Friday, 8 January" locale="en-GB" from={9} to={18} columns={[{ value: 'wheel', label: 'Wheel room' }, { value: 'glaze', label: 'Glazes' }]} events={[{ column: 'wheel', from: '10:00', to: '12:30', label: 'First pots', detail: '6 of 8', href: '/classes/3' }]} emptyText="Free" />
+ * @script An event without `href` and with `value` is a button: listen to `click`, and read `event.target.closest('[data-value]').dataset.value`.
+ */
+import '../styles/parts/loading.css';
+import '../styles/parts/said.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+
+export interface ScheduleColumn {
+    value: string;
+    /** As it is read: a room, a person, "Fri 8". */
+    label: string;
+    /** Today, or where one is. Without any, `now` is in all of them. */
+    current?: boolean;
+}
+
+export interface ScheduleEvent {
+    /** The `value` of its column. Not needed when there is only one. */
+    column?: string;
+    /** As `09:30`, always with 24 hours. It is read as in `locale`. */
+    from: string;
+    /** As `10:45`, and up to `24:00`. */
+    to: string;
+    label: string;
+    /** A few words more, seen when there is room. */
+    detail?: string;
+    href?: string;
+    /** It is a button, and this is what your script reads. */
+    value?: string;
+    /** Only for what is wrong, such as two things in the same place. */
+    tone?: 'danger';
+    /** Always with `tone`: what is wrong, for who does not see the colour. "Late". */
+    toneLabel?: string;
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What it has, for screen readers. */
+    label: string;
+    /** Without them, one day. */
+    columns?: ScheduleColumn[];
+    events: ScheduleEvent[];
+    /** How the hours are written, such as `en-GB`. */
+    locale: string;
+    /** The first hour that is seen, from 0. An event before it is seen too. */
+    from?: number;
+    /** The last one, up to 24. */
+    to?: number;
+    /** A line in this hour, as `11:20`. */
+    now?: string;
+    /** What is said of a column with nothing: "Free", "Closed". */
+    emptyText: string;
+    /** The events have not arrived. It has the same size. */
+    loading?: boolean;
+}
+
+const { label, columns = [], events, locale, from = 8, to = 19, now, emptyText, loading, class: className, ...rest } = Astro.props;
+
+function minutesOf(text: string, what: string): number {
+    const [, hour = '', minute = ''] = /^(\d\d):(\d\d)$/.exec(text) ?? [];
+    const all = Number(hour) * 60 + Number(minute);
+    if (!hour || Number(minute) > 59 || all > 1440) throw new Error(`Schedule "${label}": the hour of ${what} is "${text}", and has to be as 09:30.`);
+    return all;
+}
+const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+const at = (minutes: number) => new Date(minutes * 60_000);
+/** "9:30 – 10:45 AM": the half of the day is said once. */
+const lasts = (start: number, end: number) =>
+    clock.resolvedOptions().hour12 && end < 1440 ? clock.formatRange(at(start), at(end)) : `${clock.format(at(start))} – ${clock.format(at(end))}`;
+
+const known = loading
+    ? []
+    : events
+          .map((event) => ({ ...event, column: event.column ?? (columns.length === 1 ? columns[0]?.value : undefined) }))
+          .map((event) => ({ event, start: minutesOf(event.from, `"${event.label}"`), end: minutesOf(event.to, `"${event.label}"`) }))
+          .sort((a, b) => a.start - b.start || b.end - a.end);
+for (const { event, start, end } of known) {
+    if (end <= start) throw new Error(`Schedule "${label}": "${event.label}" ends before it starts.`);
+    if (columns.length && !columns.some(({ value }) => value === event.column)) throw new Error(`Schedule "${label}": "${event.label}" is in "${event.column}", that is not one of its columns.`);
+    if (event.tone && !event.toneLabel) throw new Error(`Schedule "${label}": "${event.label}" has a tone, and needs toneLabel, that says what is wrong.`);
+}
+
+// Nothing is left out: the day is as long as it has to be.
+const first = Math.min(from, ...known.map(({ start }) => Math.floor(start / 60)));
+const last = Math.max(to, first + 1, ...known.map(({ end }) => Math.ceil(end / 60)));
+const hours = Array.from({ length: last - first }, (_, index) => first + index);
+/** The least that is drawn, so that it can be read and pressed. With short ones, the day is taller. */
+const least = known.some(({ start, end }) => end - start < 30) ? 15 : 30;
+
+/** What is at the same time goes side by side. */
+function placed(all: typeof known) {
+    // The last one of the day goes up a little, or its end would be cut.
+    const own = all.map((one) => ({ ...one, top: Math.min(one.start, last * 60 - least) }));
+    const groups: { ends: number[]; until: number }[] = [];
+    const drawn = own.map((one) => {
+        const end = Math.max(one.end, one.top + least);
+        const open = groups.at(-1);
+        const group = open && one.top < open.until ? open : { ends: [], until: 0 };
+        if (group !== open) groups.push(group);
+        const free = group.ends.findIndex((other) => other <= one.top);
+        const lane = free < 0 ? group.ends.length : free;
+        group.ends[lane] = end;
+        group.until = Math.max(group.until, end);
+        return { ...one, long: end - one.top, lane, group };
+    });
+    return drawn.map(({ group, ...one }) => ({ ...one, lanes: group.ends.length }));
+}
+
+/** A number as the sum that the styles know: 10 is `8 2`. */
+const bits = (number: number) => [256, 128, 64, 32, 16, 8, 4, 2, 1].filter((bit) => number & bit).join(' ');
+/** A size in pieces of 5 minutes. */
+const sum = (minutes: number) => bits(Math.round(minutes / 5));
+
+const hasCurrent = columns.some(({ current }) => current);
+const days = (columns.length ? columns : [{ value: '', label: '', current: false }]).map((column) => ({
+    ...column,
+    hasNow: now !== undefined && !loading && (column.current || !hasCurrent),
+    events: placed(columns.length ? known.filter(({ event }) => event.column === column.value) : known),
+}));
+const line = now === undefined ? -1 : minutesOf(now, '`now`') - first * 60;
+---
+
+<div class:list={['tg-schedule', className]} data-several={days.length > 1 || undefined} data-week={days.length > 4 || undefined} data-tall={least < 30 || undefined} aria-busy={loading ? 'true' : undefined} {...rest}>
+    <div class="tg-schedule-table">
+        <div class="tg-schedule-hours" data-named={columns.length > 0 || undefined} aria-hidden="true">{hours.map((hour) => <span>{clock.format(at(hour * 60))}</span>)}</div>
+        <ol class="tg-schedule-days" role="list" aria-label={label}>
+            {days.map((column) => (
+                <li aria-current={column.current ? 'true' : undefined}>
+                    {column.label && <p class="tg-schedule-name">{column.label}</p>}
+                    {column.hasNow && line >= 0 && line <= hours.length * 60 && <span class="tg-schedule-now" data-at={sum(line)} />}
+                    <ul role="list">
+                        {column.events.map(({ event, start, end, top, long, lane, lanes }) => {
+                            const Tag = event.href ? 'a' : event.value ? 'button' : 'div';
+                            const own = event.href ? { href: event.href } : event.value ? { type: 'button' as const, 'data-value': event.value } : {};
+                            return (
+                                <li class="tg-schedule-place" data-at={sum(top - first * 60)} data-long={sum(long)} data-lane={lane ? bits(lane % 15) : undefined} data-lanes={lanes > 1 ? bits(Math.min(lanes, 15)) : undefined}>
+                                    <Tag class="tg-slot" data-tone={event.tone} data-short={long <= 30 || undefined} data-tg-tooltip={event.label} data-tg-tooltip-cut {...own}>
+                                        <span class="tg-slot-time">{lasts(start, end)}</span>
+                                        <span class="tg-slot-label">{event.tone && <CircleAlert aria-hidden="true" />}{event.tone && <span class="tg-said">{event.toneLabel}: </span>}{event.label}</span>
+                                        {event.detail && <span class="tg-slot-detail">{event.detail}</span>}
+                                    </Tag>
+                                </li>
+                            );
+                        })}
+                        {loading && [24, 60].map((start) => <li class="tg-schedule-place" data-at={sum(start * 5 - 60)} data-long={sum(90)} aria-hidden="true"><span class="tg-bone" /></li>)}
+                    </ul>
+                    {column.events.length === 0 && !loading && <p class="tg-schedule-empty tg-said">{emptyText}</p>}
+                </li>
+            ))}
+        </ol>
+    </div>
+</div>
+
+<script>
+    import '../scripts/tooltip';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-schedule {
+        --tg-hour: 3.5rem;
+        --tg-slot: light-dark(
+            color-mix(in oklab, var(--tg-ink) 7%, var(--tg-page)),
+            color-mix(in oklab, var(--tg-ink) 13%, var(--tg-page))
+        );
+        --tg-slot-hover: light-dark(
+            color-mix(in oklab, var(--tg-ink) 12%, var(--tg-page)),
+            color-mix(in oklab, var(--tg-ink) 18%, var(--tg-page))
+        );
+        container: tg-schedule / inline-size;
+        min-width: 0;
+        line-height: 1.0625rem;
+        /* Its `em` is what the rule for a narrow one measures with: a week needs more room. */
+        font-size: 1rem;
+    }
+    .tg-schedule[data-week] {
+        font-size: 1.2rem;
+    }
+    .tg-schedule-table {
+        font-size: var(--tg-text-label);
+    }
+    .tg-schedule[data-tall] {
+        --tg-hour: 7rem;
+    }
+    /* Half an hour is as high as a finger needs. */
+    @media (pointer: coarse) {
+        .tg-schedule {
+            --tg-hour: 6rem;
+        }
+        .tg-schedule[data-tall] {
+            --tg-hour: 12rem;
+        }
+    }
+    .tg-schedule-table {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        overflow: clip;
+    }
+    .tg-schedule-hours {
+        display: grid;
+        padding-inline-end: 0.75rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+        white-space: nowrap;
+    }
+    .tg-schedule-hours[data-named] {
+        margin-top: 2rem;
+    }
+    .tg-schedule-hours > span {
+        box-sizing: border-box;
+        height: var(--tg-hour);
+        padding-top: 0.1875rem;
+    }
+    /* The line of each hour goes through all the columns. */
+    .tg-schedule-hours > span::before {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        margin-top: -0.1875rem;
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-schedule-days,
+    .tg-schedule-days ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-schedule-days {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+    .tg-schedule-days > li {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        min-width: 0;
+        border-inline-start: 1px solid var(--tg-edge);
+    }
+    .tg-schedule-name {
+        box-sizing: border-box;
+        height: 2rem;
+        margin: 0;
+        padding: 0.25rem 0.625rem;
+        overflow: hidden;
+        color: var(--tg-muted);
+        font-weight: 500;
+        line-height: 1.25rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-schedule-days > [aria-current] > .tg-schedule-name {
+        color: color-mix(in oklab, var(--tg-accent-ink), var(--tg-ink) 20%);
+        font-weight: 600;
+    }
+    .tg-schedule-days ul {
+        position: relative;
+        grid-row: 2;
+    }
+
+    /* A place is a sum of pieces of 5 minutes, because nothing can be written in `style`. */
+    .tg-schedule [data-at] {
+        --tg-start: calc(
+            var(--tg-a1, 0) + var(--tg-a2, 0) + var(--tg-a4, 0) + var(--tg-a8, 0) + var(--tg-a16, 0) +
+                var(--tg-a32, 0) + var(--tg-a64, 0) + var(--tg-a128, 0) + var(--tg-a256, 0)
+        );
+        --tg-size: calc(
+            var(--tg-l1, 0) + var(--tg-l2, 0) + var(--tg-l4, 0) + var(--tg-l8, 0) + var(--tg-l16, 0) +
+                var(--tg-l32, 0) + var(--tg-l64, 0) + var(--tg-l128, 0) + var(--tg-l256, 0)
+        );
+    }
+    [data-at~='1'] {
+        --tg-a1: 1;
+    }
+    [data-at~='2'] {
+        --tg-a2: 2;
+    }
+    [data-at~='4'] {
+        --tg-a4: 4;
+    }
+    [data-at~='8'] {
+        --tg-a8: 8;
+    }
+    [data-at~='16'] {
+        --tg-a16: 16;
+    }
+    [data-at~='32'] {
+        --tg-a32: 32;
+    }
+    [data-at~='64'] {
+        --tg-a64: 64;
+    }
+    [data-at~='128'] {
+        --tg-a128: 128;
+    }
+    [data-at~='256'] {
+        --tg-a256: 256;
+    }
+    [data-long~='1'] {
+        --tg-l1: 1;
+    }
+    [data-long~='2'] {
+        --tg-l2: 2;
+    }
+    [data-long~='4'] {
+        --tg-l4: 4;
+    }
+    [data-long~='8'] {
+        --tg-l8: 8;
+    }
+    [data-long~='16'] {
+        --tg-l16: 16;
+    }
+    [data-long~='32'] {
+        --tg-l32: 32;
+    }
+    [data-long~='64'] {
+        --tg-l64: 64;
+    }
+    [data-long~='128'] {
+        --tg-l128: 128;
+    }
+    [data-long~='256'] {
+        --tg-l256: 256;
+    }
+    .tg-schedule-place {
+        /* Up to 15 at the same time. */
+        --tg-lane: calc(var(--tg-n1, 0) + var(--tg-n2, 0) + var(--tg-n4, 0) + var(--tg-n8, 0));
+        position: absolute;
+        top: calc(var(--tg-start) * var(--tg-hour) / 12 + 1px);
+        left: calc(100% * var(--tg-lane, 0) / var(--tg-lanes, 1));
+        box-sizing: border-box;
+        width: calc(100% / var(--tg-lanes, 1));
+        height: calc(var(--tg-size) * var(--tg-hour) / 12 - 1px);
+        padding-block: 1px 2px;
+        padding-inline: 2px 3px;
+        container: tg-slot / inline-size;
+    }
+    .tg-schedule-place:dir(rtl) {
+        right: calc(100% * var(--tg-lane, 0) / var(--tg-lanes, 1));
+        left: auto;
+    }
+    .tg-schedule-place[data-lanes] {
+        padding-inline: 2px;
+        --tg-lanes: calc(var(--tg-m1, 0) + var(--tg-m2, 0) + var(--tg-m4, 0) + var(--tg-m8, 0));
+    }
+    [data-lane~='1'] {
+        --tg-n1: 1;
+    }
+    [data-lanes~='1'] {
+        --tg-m1: 1;
+    }
+    [data-lane~='2'] {
+        --tg-n2: 2;
+    }
+    [data-lanes~='2'] {
+        --tg-m2: 2;
+    }
+    [data-lane~='4'] {
+        --tg-n4: 4;
+    }
+    [data-lanes~='4'] {
+        --tg-m4: 4;
+    }
+    [data-lane~='8'] {
+        --tg-n8: 8;
+    }
+    [data-lanes~='8'] {
+        --tg-m8: 8;
+    }
+    .tg-slot {
+        position: relative;
+        /* A line that does not fit whole goes to another column, out of sight. */
+        display: flex;
+        flex-flow: column wrap;
+        align-content: flex-start;
+        /* Further than the space at its edge, or its first letter would be seen. */
+        column-gap: 2rem;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0.1875rem 0.5rem 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: min(var(--tg-radius-box), 0.5rem);
+        color: var(--tg-ink);
+        /* Solid, or the lines of the hours would go through its words. */
+        background: var(--tg-slot);
+        font: inherit;
+        text-align: start;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-schedule-place[data-lanes] > .tg-slot {
+        padding-inline: 0.375rem;
+    }
+    button.tg-slot {
+        cursor: pointer;
+    }
+    .tg-slot:focus-visible {
+        outline-offset: -2px;
+    }
+    .tg-slot > * {
+        flex: none;
+        box-sizing: border-box;
+        width: 100%;
+    }
+    .tg-slot-label {
+        order: -1;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-weight: 500;
+        text-overflow: ellipsis;
+    }
+    .tg-slot-label > svg {
+        display: inline;
+        width: 0.8125rem;
+        height: 0.8125rem;
+        margin-inline-end: 0.25rem;
+        stroke-width: 2.25;
+        vertical-align: -0.125rem;
+    }
+    .tg-slot-time,
+    .tg-slot-detail {
+        overflow: hidden;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        font-variant-numeric: tabular-nums;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-slot[data-short] {
+        flex-flow: row wrap;
+        align-content: stretch;
+        column-gap: 0.375rem;
+        padding-block: 0;
+    }
+    /* Each one is as high as the piece: what does not fit beside the name goes under it, out of sight. */
+    .tg-slot[data-short] > * {
+        width: auto;
+        height: 100%;
+        max-height: none;
+        align-content: center;
+    }
+    .tg-slot[data-short] > .tg-slot-label {
+        display: block;
+        max-width: 100%;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    /* Narrow, its hour is where it is: half of it would say another one. */
+    @container tg-slot (width < 5.5rem) {
+        .tg-slot > .tg-slot-time {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            clip-path: inset(50%);
+        }
+    }
+    .tg-slot[data-tone='danger'] {
+        color: var(--tg-danger);
+        /* Opaque: the lines of the hours go under it. */
+        background: light-dark(
+            var(--tg-danger-soft),
+            color-mix(in oklab, var(--tg-danger) 10%, var(--tg-page))
+        );
+    }
+    .tg-slot[data-tone='danger'] > :is(.tg-slot-time, .tg-slot-detail) {
+        color: inherit;
+    }
+    @media (hover: hover) {
+        :is(a, button).tg-slot:hover {
+            background: var(--tg-slot-hover);
+        }
+    }
+    :is(a, button).tg-slot:active {
+        background: var(--tg-slot-hover);
+    }
+    .tg-schedule-place > .tg-bone {
+        display: block;
+        height: 100%;
+        background: color-mix(in oklab, var(--tg-ink) 4%, var(--tg-page));
+    }
+    .tg-schedule-now {
+        position: absolute;
+        inset-inline: 0;
+        top: calc(var(--tg-start) * var(--tg-hour) / 12);
+        border-top: 2px solid var(--tg-accent);
+        margin-top: -1px;
+        pointer-events: none;
+    }
+    /* It goes under what there is, so it does not strike out its words, and is always seen at the start. */
+    .tg-schedule-days > :first-child > .tg-schedule-now {
+        inset-inline-start: -0.5rem;
+    }
+    .tg-schedule-name ~ .tg-schedule-now {
+        margin-top: calc(2rem - 1px);
+    }
+
+    /* Several columns do not fit: each one is a list, with its name over it. */
+    @container tg-schedule (width < 40em) {
+        .tg-schedule[data-several] .tg-schedule-table {
+            display: block;
+        }
+        .tg-schedule[data-several] :is(.tg-schedule-hours, .tg-schedule-now) {
+            display: none;
+        }
+        .tg-schedule[data-several] .tg-schedule-days {
+            grid-auto-flow: row;
+            gap: 1.25rem;
+        }
+        .tg-schedule[data-several] .tg-schedule-days > li {
+            border: 0;
+        }
+        .tg-schedule[data-several] .tg-schedule-name {
+            height: auto;
+            padding: 0 0 0.375rem;
+            font-size: var(--tg-text-base);
+        }
+        .tg-schedule[data-several] .tg-schedule-days > li:not([aria-current]) > .tg-schedule-name {
+            color: var(--tg-ink);
+        }
+        .tg-schedule[data-several] .tg-schedule-days ul {
+            display: grid;
+            gap: 0.25rem;
+        }
+        .tg-schedule[data-several] .tg-schedule-place {
+            position: static;
+            width: auto;
+            height: auto;
+            padding: 0;
+        }
+        .tg-schedule[data-several] .tg-slot {
+            display: grid;
+            grid-template-columns: minmax(6.25rem, auto) minmax(0, 1fr);
+            column-gap: 0.75rem;
+            align-content: center;
+            align-items: baseline;
+            height: auto;
+            min-height: max(var(--tg-height), 2.5rem);
+            padding: 0.375rem 0.75rem;
+            font-size: var(--tg-text-base);
+            line-height: var(--tg-leading);
+        }
+        .tg-schedule[data-several] .tg-slot > * {
+            width: auto;
+            height: auto;
+        }
+        .tg-schedule[data-several] .tg-slot > .tg-slot-label {
+            order: 0;
+            display: block;
+            max-height: none;
+            white-space: normal;
+        }
+        .tg-schedule[data-several] .tg-slot > :is(.tg-slot-time, .tg-slot-detail) {
+            font-size: var(--tg-text-label);
+            white-space: normal;
+        }
+        .tg-schedule[data-several] .tg-slot > .tg-slot-detail {
+            grid-column: 2;
+        }
+        .tg-schedule[data-several] .tg-schedule-place > .tg-bone {
+            height: max(var(--tg-height), 2.5rem);
+        }
+        .tg-schedule[data-several] .tg-schedule-empty {
+            position: static;
+            width: auto;
+            height: auto;
+            color: var(--tg-muted);
+            font-size: var(--tg-text-base);
+            clip-path: none;
+            white-space: normal;
+        }
+    }
+    /* With very large letters, the hours go over what happens in them. */
+    @container tg-schedule (width < 16rem) {
+        .tg-schedule[data-several] .tg-slot {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .tg-schedule[data-several] .tg-slot > .tg-slot-detail {
+            grid-column: 1;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-slot {
+            border: 1px solid CanvasText;
+        }
+    }
+}
+</style>

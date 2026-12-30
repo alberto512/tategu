@@ -1,0 +1,20 @@
+---
+import CodeField from 'tategu/CodeField.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic" note="Write six figures, or paste '123 456'.">
+    <CodeField label="Code" name="code" hint="We sent it to nora@example.com" required invalidMessage="Write the six figures of the code" />
+</Example>
+<Example name="letters">
+    <CodeField label="Code of the workshop" name="workshop" length={5} letters invalidMessage="Write the five letters and figures" />
+</Example>
+<Example name="error">
+    <CodeField label="Code" name="wrong" value="482913" error="It is not the last code that we sent" invalidMessage="Write the six figures of the code" />
+</Example>
+<Example name="eight-and-disabled">
+    <CodeField label="Recovery code" name="recovery" length={8} value="20481093" disabled invalidMessage="Write the eight figures" />
+</Example>

@@ -1,0 +1,252 @@
+---
+/**
+ * Says what is not seen, or gives back what was deleted. It goes away alone.
+ *
+ * @also snackbar
+ * @use Put it once in the layout, at the end of the body. Then call `toast()` from a script, or give it `first` after a page that saved something: that one has no action.
+ * @avoid For what is already seen: a line of a form that goes away, a name that changes, a switch. For the error of a field use its `error`. For what has to stay in the page use Notice.
+ * @example
+ * <Toast label="Messages" closeLabel="Close" first={saved ? { text: 'Repair saved' } : undefined} />
+ * @script `toast({ text: 'Repair deleted', action: { label: 'Undo', run: () => restore() } })` from `tategu/scripts/toast.ts`. It also takes `detail`, a second line, and `returnTo`, what gets the focus afterwards when the button that was pressed is gone. It returns the function that closes it.
+ * @script It stays 5 seconds, 10 with an action, 30 for whoever uses the keyboard, and with `tone: 'danger'` until it is closed. It waits while it has the pointer or the focus, and with `<ClientRouter />` it goes on in the next page.
+ * @script Its words are twice in the page for a moment, once for screen readers: a test looks for them inside `.tg-toast`.
+ */
+import '../styles/parts/float.css';
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import X from '@lucide/astro/icons/x';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+
+interface Props {
+    /** The name of the place where they appear, for screen readers, such as "Messages". */
+    label: string;
+    closeLabel: string;
+    /** One that is there when the page arrives. */
+    first?: { text: string; detail?: string; tone?: 'neutral' | 'ok' | 'danger' };
+}
+
+const { label, closeLabel, first } = Astro.props;
+---
+
+<section class="tg-toasts" aria-label={label} popover="manual" data-tg-toasts data-first={first && JSON.stringify(first)}>
+    <template data-tg-toast>
+        <div class="tg-toast tg-float">
+            <CircleCheck class="tg-toast-icon" data-for="ok" aria-hidden="true" />
+            <CircleAlert class="tg-toast-icon" data-for="danger" aria-hidden="true" />
+            <div class="tg-toast-text">
+                <p data-text></p>
+                <p class="tg-toast-detail" data-detail></p>
+            </div>
+            <Button variant="ghost" size="small" class="tg-toast-action" data-action>-</Button>
+            <IconButton size="small" label={closeLabel} tooltip={false} data-close><X aria-hidden="true" /></IconButton>
+        </div>
+    </template>
+</section>
+
+<script>
+    import '../scripts/toast';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-toasts {
+        position: fixed;
+        /* Over what the project has at the foot. */
+        inset: auto 0 var(--tg-bottom, 0px);
+        display: none;
+        box-sizing: border-box;
+        width: fit-content;
+        max-width: min(27.5rem, 100vw);
+        min-width: min(var(--tg-widest, 0px), 100vw);
+        height: auto;
+        /* Over the foot of the dialog that it is in. */
+        margin: 0 auto var(--tg-lift, 0px);
+        padding: 0.75rem 0.75rem max(1rem, env(safe-area-inset-bottom));
+        overflow: visible;
+        border: 0;
+        color: inherit;
+        background: none;
+        pointer-events: none;
+    }
+    /* Nor over the bar that saves, the one of a total, the one of what is chosen, or where a message is written. */
+    :root:has(.tg-save[data-changed], .tg-action-bar, .tg-selection:not([hidden]), .tg-fill form[data-tg-write]) .tg-toasts {
+        margin-bottom: max(
+            var(--tg-lift, 0px),
+            calc(var(--tg-height) + 1.25rem)
+        );
+    }
+    @media (width < 30rem) {
+        :root:has(.tg-selection:not([hidden])) .tg-toasts {
+            margin-bottom: max(
+                var(--tg-lift, 0px),
+                calc(var(--tg-height) * 2 + 1.75rem)
+            );
+        }
+    }
+    .tg-dialog > .tg-toasts {
+        bottom: 0;
+    }
+    .tg-toasts:popover-open {
+        display: grid;
+        align-items: end;
+    }
+    .tg-toast {
+        --tg-behind: 0;
+        --tg-up: 0px;
+        display: flex;
+        grid-area: 1 / 1;
+        gap: 0.25rem 0.625rem;
+        align-items: center;
+        box-sizing: border-box;
+        /* All as wide as the widest, so that their edges are one line. */
+        justify-self: center;
+        width: 100%;
+        min-height: calc(var(--tg-height) + 0.75rem);
+        padding-block: 0.375rem;
+        padding-inline: 0.875rem 0.375rem;
+        border-radius: var(--tg-radius-float);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+        pointer-events: auto;
+        /* The older ones wait behind, and only their edge is seen. */
+        transform: translateY(calc(var(--tg-behind) * -0.5rem)) scale(calc(1 - var(--tg-behind) * 0.05));
+        transform-origin: top center;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            transform var(--tg-motion-slow) var(--tg-ease-spring),
+            filter var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* In the dark there may be a light page behind it: more solid, or it is not read. */
+    .tg-toast.tg-float {
+        background: light-dark(
+            color-mix(in oklab, var(--tg-raised) var(--tg-glass-menu), transparent),
+            color-mix(in oklab, var(--tg-raised) max(var(--tg-glass-menu), 92%), transparent)
+        );
+    }
+    .tg-toast:not(:has([data-action]:not([hidden]), [data-close]:not([hidden]))) {
+        padding-inline-end: 0.875rem;
+    }
+    @starting-style {
+        .tg-toast {
+            opacity: 0;
+            filter: blur(4px);
+            transform: translateY(calc(100% + 1rem)) scale(0.9);
+        }
+    }
+    /* Only as high as the first one, or its edge would be lost behind it. */
+    .tg-toasts:not([data-open]) .tg-toast[data-behind]:not([data-behind='0'], [data-covered]) {
+        height: var(--tg-front);
+        overflow: clip;
+    }
+    .tg-toast[data-behind='1'] {
+        --tg-behind: 1;
+    }
+    .tg-toast[data-behind='2'] {
+        --tg-behind: 2;
+    }
+    .tg-toast[data-behind='3'] {
+        --tg-behind: 3;
+        visibility: hidden;
+        opacity: 0;
+    }
+    .tg-toasts .tg-toast > * {
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-toasts:not([data-open]) .tg-toast[data-behind]:not([data-behind='0']) > * {
+        opacity: 0;
+    }
+    /* The words of the next one wait until the ones of the first have gone. */
+    .tg-toasts:not([data-open]) .tg-toast[data-behind='0']:not([data-leaving]) > * {
+        transition-delay: 80ms;
+    }
+    /* With the pointer or the focus on them, they open one over another. */
+    .tg-toasts[data-open] .tg-toast {
+        visibility: visible;
+        opacity: 1;
+        transform: translateY(calc(var(--tg-up) * -1));
+    }
+    /* The gaps between them are also part of them. */
+    .tg-toasts[data-open] .tg-toast::after {
+        content: '';
+        position: absolute;
+        inset: 100% 0 auto;
+        height: 0.5rem;
+    }
+    .tg-toasts[data-moving] .tg-toast {
+        transition: none;
+    }
+    .tg-toast[data-leaving],
+    .tg-toasts[data-open] .tg-toast[data-leaving] {
+        opacity: 0;
+        transform: translateY(calc(var(--tg-up) * -1 + 0.5rem)) scale(0.96);
+        transition:
+            opacity 120ms var(--tg-ease-exit),
+            transform 120ms var(--tg-ease-exit);
+        pointer-events: none;
+    }
+    /* One of the ones behind goes from where it is. */
+    .tg-toasts:not([data-open]) .tg-toast[data-leaving]:not([data-behind='0']) {
+        transform: translateY(calc(var(--tg-behind) * -0.5rem)) scale(calc(1 - var(--tg-behind) * 0.05));
+    }
+    .tg-toast-icon {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 2;
+        color: var(--tg-ok);
+    }
+    .tg-toast-icon[data-for='danger'] {
+        color: var(--tg-danger);
+    }
+    .tg-toast-text {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-toast[data-tall] {
+        flex-wrap: wrap;
+        padding-block: 0.625rem 0.375rem;
+    }
+    .tg-toast[data-tall] .tg-toast-text {
+        flex-basis: calc(100% - 3rem);
+        padding-inline-end: 0.5rem;
+    }
+    .tg-toast[data-tall] .tg-toast-action {
+        margin-inline-start: auto;
+    }
+    .tg-toast-text p {
+        margin: 0;
+    }
+    .tg-toast-text .tg-toast-detail {
+        color: color-mix(in oklab, var(--tg-ink) 82%, transparent);
+        font-size: var(--tg-text-label);
+    }
+    /* Words and not a piece: a box on this box would be one too many. */
+    .tg-toast .tg-toast-action {
+        color: color-mix(in oklab, var(--tg-accent-ink), var(--tg-ink) 20%);
+        font-weight: 600;
+    }
+    .tg-toast [hidden],
+    .tg-toast p:empty {
+        display: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-toast {
+            filter: none !important;
+            transition: opacity var(--tg-motion-fast) linear;
+        }
+        .tg-toasts .tg-toast[data-leaving] {
+            transform: none !important;
+            transition: opacity 120ms linear !important;
+        }
+        @starting-style {
+            .tg-toast {
+                transform: none;
+            }
+        }
+    }
+}
+</style>

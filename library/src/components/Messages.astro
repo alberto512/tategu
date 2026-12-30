@@ -1,0 +1,151 @@
+---
+/**
+ * What people write to each other, from the first to the last.
+ *
+ * @also chat, comments, thread
+ * @use Around several Message. As high as its place: in a page as high as the window (`tg-fill` of AppShell) or with a height of yours, only the messages move, it starts at the last one, and it stays there when another one arrives, unless the person went up to read. Without a height it is as long as they are, as in comments.
+ * @avoid For what happened to one thing use Timeline. For messages of the application use Toast or Notice.
+ * @example
+ * <Messages label="Conversation with Nora" endLabel="Go to the last one">
+ *     {messages.map((one) => <Message name={one.name} time={one.time} own={one.isMine}>{one.text}</Message>)}
+ * </Messages>
+ * <form class="pt-3" method="post" data-tg-write>
+ *     <Field name="message" label="Message to Nora" labelHidden multiline rows={1} placeholder="Write to Nora">
+ *         <IconButton slot="end" type="submit" variant="primary" label="Send"><ArrowUp /></IconButton>
+ *     </Field>
+ * </form>
+ * @slot default - The Message of each one. An `<li>` of yours with a few words, such as a day, goes in the middle and quiet.
+ * @script To add one, `append` it to `root.querySelector('ol')`: it is read aloud, and it comes into sight. Draw an empty one inside a `<template>`, and put the words with `textContent`. While a text arrives little by little, `ariaBusy = 'true'` in its `<li>`, or each piece is read: the recipe "An assistant". The older ones go before with `prepend`, and what is being read does not move.
+ * @script `data-tg-write` in the form: Enter sends it, and Shift and Enter write a new line. On a phone Enter is a new line. When it is empty Enter does nothing, and the button does send: your server decides, because it may be only a photograph.
+ */
+import '../styles/parts/fade.css';
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import type { HTMLAttributes } from 'astro/types';
+import IconButton from './IconButton.astro';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What they are, for screen readers. */
+    label: string;
+    /** The button that goes back to the last one, seen when it is far: "Go to the last one". */
+    endLabel: string;
+    /** What it says while there are none, such as "Nobody has written yet". Draw it also then: a first one goes in it, and it is Messages that sends with Enter. */
+    emptyText?: string;
+}
+
+const { label, endLabel, emptyText, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-messages', className]} data-tg-messages {...rest}>
+    <div class="tg-messages-view tg-fade" role="log" aria-label={label}><ol role="list"><slot /></ol>{emptyText && <p class="tg-messages-empty">{emptyText}</p>}</div>
+    <span class="tg-messages-end" hidden><IconButton label={endLabel} tooltip={false}><ArrowDown aria-hidden="true" /></IconButton></span>
+</div>
+
+<script>
+    import '../scripts/messages';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-messages {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+    }
+    .tg-fill .tg-messages {
+        flex: 1;
+    }
+    /* Its edges are further out than its words: the ring of what is inside is not cut. */
+    .tg-messages-view {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        margin-inline: -1rem;
+        padding: 0.25rem 1rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: var(--tg-radius-box);
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+    }
+    .tg-messages-view:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    .tg-messages-view > ol {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        /* A few are next to the box where the answer is written. */
+        margin: auto 0 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-messages-view > ol > li:not(.tg-message) {
+        align-self: center;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        line-height: 1rem;
+        text-align: center;
+    }
+    .tg-messages-empty {
+        margin: 0;
+        color: var(--tg-muted);
+    }
+    .tg-messages-view:has(li) > .tg-messages-empty {
+        display: none;
+    }
+    .tg-messages-end {
+        position: absolute;
+        inset-block-end: 0.5rem;
+        inset-inline-end: 0;
+        border-radius: 50%;
+        opacity: 1;
+        background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-menu), transparent);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+        box-shadow:
+            inset 0 1px 0 var(--tg-glass-edge),
+            0 0 0 1px var(--tg-glass-line),
+            0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 12%, transparent);
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            translate var(--tg-motion-base) var(--tg-ease-spring),
+            display var(--tg-motion-fast) allow-discrete;
+    }
+    .tg-messages-end > .tg-button {
+        display: grid;
+        border-radius: 50%;
+    }
+    .tg-messages-end[hidden] {
+        display: none;
+        opacity: 0;
+        translate: 0 0.5rem;
+    }
+    @starting-style {
+        .tg-messages-end:not([hidden]) {
+            opacity: 0;
+            translate: 0 0.5rem;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-messages-end {
+            border: 1px solid ButtonBorder;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-messages-end {
+            translate: none !important;
+        }
+    }
+    @media print {
+        .tg-messages-view {
+            overflow: visible;
+        }
+    }
+}
+</style>

@@ -1,0 +1,42 @@
+@layer theme, base, components, utilities;
+
+:root,
+[data-theme] {
+    background-color: var(--tg-page);
+    color: var(--tg-ink);
+    font-family: var(--tg-font-body);
+}
+
+:root {
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    accent-color: var(--tg-accent);
+}
+
+/* Titles split their lines evenly, and no paragraph leaves a word alone. */
+:is(h1, h2, h3, h4) {
+    text-wrap: balance;
+}
+p {
+    text-wrap: pretty;
+}
+
+/* Two quick presses are two presses, and not a zoom. */
+:is(a, button, label, summary, select) {
+    touch-action: manipulation;
+}
+
+:focus-visible {
+    outline: 2px solid var(--tg-focus);
+    outline-offset: 2px;
+}
+/* It came back to it after the pointer: see `scripts/quiet.ts`. */
+[data-tg-quiet]:focus-visible {
+    outline-color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        scroll-behavior: auto;
+    }
+}

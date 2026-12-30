@@ -1,0 +1,27 @@
+---
+import BeforeAfter from 'tategu/BeforeAfter.astro';
+import Fact from 'tategu/Fact.astro';
+import Facts from 'tategu/Facts.astro';
+import Table from 'tategu/Table.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+
+const words = { beforeLabel: 'Before', afterLabel: 'Now' };
+---
+
+<Example name="basic" note="What changes, what is new and what goes away.">
+    <Facts>
+        <Fact label="Price"><BeforeAfter before="120 €" after="140 €" {...words} /></Fact>
+        <Fact label="Deposit"><BeforeAfter after="40 €" {...words} /></Fact>
+        <Fact label="Discount"><BeforeAfter before="10 %" {...words} /></Fact>
+        <Fact label="What is wrong"><BeforeAfter before="The left leg is loose" after="The left leg is loose, and the drawer does not close when it rains" {...words} /></Fact>
+    </Facts>
+</Example>
+<Example name="in-a-table">
+    <Table label="Changes of this import" columns={[{ label: 'Repair' }, { label: 'Due' }, { label: 'Price', align: 'end' }]}>
+        <tr><td>Oak side table</td><td><BeforeAfter before="8 Jan" after="12 Jan" {...words} /></td><td>140 €</td></tr>
+        <tr><td>Beech stool</td><td>12 Jan</td><td><BeforeAfter before="45 €" after="60 €" {...words} /></td></tr>
+    </Table>
+</Example>

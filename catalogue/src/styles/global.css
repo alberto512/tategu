@@ -1,0 +1,162 @@
+@import 'tailwindcss';
+@import 'tategu/styles.css';
+@import '../themes/plain.css';
+@import '../themes/dense.css';
+@import '../themes/soft.css';
+
+[data-mode='light'] {
+    color-scheme: light;
+}
+[data-mode='dark'] {
+    color-scheme: dark;
+}
+
+/* The catalogue itself. */
+.frames {
+    display: grid;
+    gap: 1rem;
+}
+/* Until its page arrives it is empty, and empty it lets the page be seen only when it is of the
+ * same mode as itself, that is light. If not, it would be white in the middle of the dark. Its
+ * line is the one of the frame around it, that knows the mode. */
+iframe {
+    border-color: inherit;
+    color-scheme: light;
+}
+.frame {
+    border-color: var(--tg-line);
+    width: 100%;
+    margin-inline: auto;
+    position: relative;
+}
+/* Until its page is there. Without a script it would not go away. */
+.frame-wait {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    pointer-events: none;
+}
+.frame[data-ready] > .frame-wait {
+    display: none;
+}
+@media (scripting: none) {
+    .frame-wait {
+        display: none;
+    }
+}
+/* An example is on the page, and not in a box, unless its edges say something. */
+.frame-open iframe {
+    --out: 1rem;
+    width: calc(100% + var(--out) * 2);
+    max-width: none;
+    margin-inline: calc(var(--out) * -1);
+    border-color: transparent;
+}
+.frame-open > .frame-wait {
+    display: none;
+}
+@media (width >= 48rem) {
+    .frame-open iframe {
+        --out: 1.25rem;
+    }
+}
+.frames[data-frames='all'] .frame-open iframe,
+.frame-open:is([data-width='768'], [data-width='390']) iframe {
+    --out: 0px;
+    border-color: inherit;
+}
+/* A screen in small, as if its window were wide. */
+.seen {
+    --wide: 1.7;
+    display: block;
+    /* Small, a very round corner would cut its first letter. */
+    border-radius: min(var(--tg-radius-surface), 0.75rem);
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    pointer-events: none;
+    /* Far from the window it costs nothing. */
+    content-visibility: auto;
+}
+.still {
+    transition: opacity var(--tg-motion-slow);
+    @starting-style {
+        opacity: 0;
+    }
+    width: calc(100% * var(--wide));
+    height: calc(100% * var(--wide));
+    border: 0;
+    transform: scale(calc(1 / var(--wide)));
+    transform-origin: 0 0;
+}
+@media (width >= 64rem) {
+    :not(.lg\:row-span-2) > .seen {
+        --wide: 3.4;
+    }
+}
+@media (width < 40rem) {
+    .seen {
+        --wide: 3;
+    }
+}
+.frame[data-width='768'] {
+    max-width: 768px;
+}
+.frame[data-width='390'] {
+    max-width: 390px;
+}
+@media (width >= 80rem) {
+    .frames[data-frames='all'] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+/* A component in small, to know it before its name is read. */
+a > .seen.peek {
+    --wide: 1.42;
+    height: 9rem;
+    aspect-ratio: auto;
+}
+a > .seen.peek[data-room='half'] {
+    --wide: 2.1;
+}
+a > .seen.peek[data-room='wide'] {
+    --wide: 3.2;
+}
+/* What is short goes in the middle: the script knows how much. */
+.peek > .still {
+    translate: 0 calc(var(--down, 0px) / var(--wide));
+}
+
+/* What floats, drawn in its place, to look at it without opening it. */
+.pinned {
+    /* tategu-allow: own-class the same, and the room that its shadow needs */
+    & .tg-dialog {
+        display: flex;
+        position: relative;
+        inset: auto;
+        max-width: 100%;
+        height: auto;
+        margin: 0 0 2.5rem;
+        opacity: 1;
+        transform: none;
+    }
+    /* tategu-allow: own-class the catalogue draws the inside of a component */
+    & .tg-menu {
+        display: block;
+        position: relative;
+        inset: auto;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+    /* tategu-allow: own-class the same */
+    & .tg-menu-place {
+        display: block;
+    }
+    /* tategu-allow: own-class the same */
+    & .tg-menu-place > button {
+        display: none;
+    }
+}

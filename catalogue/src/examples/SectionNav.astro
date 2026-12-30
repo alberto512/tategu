@@ -1,0 +1,26 @@
+---
+import SectionNav from 'tategu/SectionNav.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const { at, to } = placeIn(Astro.url, 'page', 'drying');
+const part = placeIn(Astro.url, 'part', 'Opening hours');
+const page = (label: string, value: string) => ({ label, href: to(value), current: value === at });
+const items = [
+    page('Start here', 'start'),
+    { label: 'Wood', items: [page('Choosing it', 'choosing'), page('Drying it', 'drying'), page('Keeping boards flat in a damp workshop', 'flat')] },
+    { label: 'Joints', items: [page('Dovetail', 'dovetail'), page('Mortise and tenon', 'mortise')] },
+    { label: 'Finish', items: [page('Oil', 'oil'), page('Wax', 'wax'), page('Shellac', 'shellac')] },
+    page('Words we use', 'words'),
+];
+---
+
+<Example name="basic" note="They are links: press one. The group of the page where one is starts open." tall>
+    <div class="lg:max-w-56"><SectionNav label="Guides" items={items} /></div>
+</Example>
+<Example name="flat" note="Without groups, for a section with many pages." tall>
+    <div class="lg:max-w-56"><SectionNav label="Settings" items={['Workshop', 'People', 'Opening hours', 'Prices', 'Messages', 'Printing', 'Copies', 'Connections'].map((label) => ({ label, href: part.to(label), current: label === part.at }))} /></div>
+</Example>

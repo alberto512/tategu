@@ -1,0 +1,26 @@
+---
+import Slider from 'tategu/Slider.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+---
+
+<Example name="basic">
+    <div class="max-w-80"><Slider label="How far we collect" name="distance" value={25} min={5} max={100} step={5} suffix="km" /></div>
+</Example>
+<Example name="with-help">
+    <div class="max-w-80"><Slider label="Deposit" name="deposit" value={30} step={10} suffix="%" hint="Paid when the work is accepted" /></div>
+</Example>
+<Example name="ends">
+    <div class="grid max-w-80 gap-4">
+        <Slider label="Nothing" name="nothing" value={0} />
+        <Slider label="All of it" name="everything" value={1500} max={1500} step={50} suffix="€" locale="en-GB" />
+    </div>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="grid max-w-80 gap-4">
+        <Slider label="Volume" name="volume" value={60} suffix="%" disabled />
+        <Slider label="Light" name="light" value={60} suffix="%" loading />
+    </div>
+</Example>

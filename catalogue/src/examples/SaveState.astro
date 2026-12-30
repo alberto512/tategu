@@ -1,0 +1,54 @@
+---
+import Button from 'tategu/Button.astro';
+import Field from 'tategu/Field.astro';
+import SaveState from 'tategu/SaveState.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Feedback';
+
+const words = { savingText: 'Saving', savedText: 'Saved', waitingText: 'Saved in this phone, until there is a connection', failedText: 'It was not saved', retryLabel: 'Try again' };
+---
+
+<Example name="basic">
+    <div class="grid gap-4">
+        {(['saved', 'saving', 'waiting', 'failed'] as const).map((state) => <SaveState {...words} state={state} />)}
+    </div>
+</Example>
+<Example name="while-it-is-written" note="Write, and stop. The buttons are the server that fails and the one that is slow.">
+    <div class="grid max-w-md gap-4" data-notes>
+        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">Notes of the oak table</h3><SaveState id="notes-state" {...words} /></div>
+        <Field name="notes" label="Notes" labelHidden multiline value="One leg moves when somebody leans on it." />
+        <div class="flex flex-wrap gap-2"><Button size="small" data-server="failed">It fails</Button><Button size="small" data-server="slow">It is slow</Button></div>
+    </div>
+</Example>
+
+<script>
+    import { setSaveState } from 'tategu/scripts/saving.ts';
+
+    let server = '';
+    let timer = 0;
+    const state = () => document.querySelector<HTMLElement>('#notes-state');
+    const save = () => {
+        setSaveState(state(), 'saving');
+        setTimeout(() => {
+            setSaveState(state(), server === 'failed' ? 'failed' : 'saved');
+            // To try again takes its time.
+            server = server === 'failed' ? 'slow' : '';
+        }, server === 'slow' ? 1500 : 200);
+    };
+    document.addEventListener('input', ({ target }) => {
+        if (!(target instanceof Element) || !target.closest('[data-notes]')) return;
+        clearTimeout(timer);
+        timer = window.setTimeout(save, 400);
+    });
+    document.addEventListener('tg-retry', ({ target }) => {
+        if (target === state()) save();
+    });
+    document.addEventListener('click', ({ target }) => {
+        const button = target instanceof Element ? target.closest<HTMLElement>('[data-server]') : null;
+        if (!button) return;
+        server = button.dataset.server ?? '';
+        save();
+    });
+</script>

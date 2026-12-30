@@ -1,0 +1,70 @@
+---
+import Archive from '@lucide/astro/icons/archive';
+import Copy from '@lucide/astro/icons/copy';
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Printer from '@lucide/astro/icons/printer';
+import Trash from '@lucide/astro/icons/trash';
+import type { ComponentProps } from 'astro/types';
+import Menu from 'tategu/Menu.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Floating';
+
+type Groups = ComponentProps<typeof Menu>['groups'];
+
+const actions: Groups = [
+    {
+        items: [
+            { label: 'Duplicate', value: 'duplicate', icon: Copy },
+            { label: 'Print label', value: 'print', icon: Printer },
+            { label: 'Archive', value: 'archive', icon: Archive, disabled: true },
+        ],
+    },
+    { items: [{ label: 'Delete repair', value: 'delete', icon: Trash, tone: 'danger' }] },
+];
+const order: Groups = [
+    {
+        label: 'Order by',
+        items: [
+            { label: 'Due date', value: 'due', checked: true },
+            { label: 'Customer', value: 'customer', checked: false },
+            { label: 'Price', value: 'price', checked: false },
+        ],
+    },
+    { items: [{ label: 'Print the list', value: 'print', icon: Printer }] },
+];
+const woods: Groups = [
+    {
+        label: 'Wood',
+        items: ['Any wood', 'Ash', 'Beech', 'Birch', 'Cherry', 'Chestnut', 'Elm', 'Larch', 'Maple', 'Oak', 'Pine', 'Poplar', 'Sycamore', 'Walnut', 'Yew'].map(
+            (label, index) => ({ label, checked: index === 0 }),
+        ),
+    },
+];
+---
+
+<Example name="open" note="Always open and over text, to look at the glass.">
+    <div class="pinned relative grid max-w-xl grid-cols-2 items-start gap-3 overflow-hidden p-6 pb-16">
+        <p class="absolute inset-0 text-base leading-7" aria-hidden="true">
+            Oak side table, left leg loose. Walnut chair, new seat. Pine chest of drawers, two runners.
+            Beech stool, wobbles. Cherry frame, one corner open. Ash bench, sand and oil. Oak door,
+            planed at the bottom. Walnut box, new hinge and a small lock. Pine shelf, cut to size.
+            Elm table top, a long crack. Birch tray, handle glued. Oak cradle, one bar missing.
+        </p>
+        <Menu id="open-actions" label="Actions" groups={actions} />
+        <Menu id="open-order" label="Due date" groups={order} />
+    </div>
+</Example>
+<Example name="actions" note="The arrows, the first letter, Home, End and Escape work too." tall="menu">
+    <div class="flex items-center gap-2">
+        <Menu id="actions" label="Actions" groups={actions} />
+        <Menu id="more" label="More actions" icon={Ellipsis} groups={actions} />
+    </div>
+</Example>
+<Example name="choice" note="The button shows what is chosen, and never changes its width." tall="menu">
+    <Menu id="order" label="Due date" groups={order} />
+</Example>
+<Example name="long-list" note="It fades where it continues." tall>
+    <Menu id="woods" label="Any wood" groups={woods} />
+</Example>

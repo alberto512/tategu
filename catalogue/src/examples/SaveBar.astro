@@ -1,0 +1,49 @@
+---
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import SaveBar from 'tategu/SaveBar.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const words = { text: 'Not saved', saveLabel: 'Save changes', busyLabel: 'Saving', doneLabel: 'Saved', discardLabel: 'Discard' };
+const fields = ['Name of the workshop', 'Street', 'City', 'Phone', 'Hours in summer', 'Hours in winter', 'Where to park'];
+---
+
+<Example name="basic" note="Write something, and scroll: the bar stays. Then save, or discard." tall>
+    <form class="max-w-md" data-save-demo>
+        <Fields>
+            {fields.map((label, index) => <Field label={label} name={`field-${index}`} value={index ? undefined : 'Lindqvist & Holm'} />)}
+            <Field label="What the receipt says" name="receipt" multiline />
+        </Fields>
+        <SaveBar {...words} />
+    </form>
+</Example>
+<Example name="refused" note="The server did not take it: what is written is still not saved.">
+    <form class="max-w-md" data-save-demo><Field label="City" name="city-refused" value="Porto" /><SaveBar {...words} changed /></form>
+</Example>
+<Example name="not-ready">
+    <form class="max-w-md" data-save-demo><Field label="City" name="city-late" loading /><SaveBar {...words} disabled /></form>
+</Example>
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+    import { markSaved } from 'tategu/scripts/dialog.ts';
+
+    /** Invented: nothing leaves the page. */
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches('[data-save-demo]')) return;
+        event.preventDefault();
+        const button = event.submitter;
+        if (!(button instanceof HTMLElement)) return;
+        const sent = new FormData(form);
+        setButtonState(button, 'busy');
+        setTimeout(() => {
+            markSaved(form, sent);
+            setButtonState(button, 'done');
+            setTimeout(() => setButtonState(button, 'idle'), 1600);
+        }, 700);
+    });
+</script>

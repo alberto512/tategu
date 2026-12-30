@@ -1,0 +1,14 @@
+/* Only read aloud: words that who sees the page has already in another way. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-said {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}

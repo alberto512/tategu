@@ -1,0 +1,304 @@
+/* A groove with a raised light piece that slides to what is chosen. The words change
+ * their colour exactly where the piece covers them: they are written twice, and the
+ * second time only what is over the piece is seen. SegmentedControl and Tabs. */
+@layer theme, base, components, utilities;
+
+/* A number that moves: the piece and the words that it covers go together. */
+@property --tg-at {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@layer components.parts {
+    .tg-segments {
+        --tg-at: 0;
+        --tg-count: 1;
+        /* It springs, but it stops at the walls of its groove. */
+        --tg-on: clamp(0, var(--tg-at), var(--tg-count) - 1);
+        --tg-edge-in: 0.125rem;
+        --tg-segment-radius: max(0px, var(--tg-radius-control) - var(--tg-edge-in));
+        position: relative;
+        display: inline-grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        box-sizing: border-box;
+        max-width: 100%;
+        height: var(--tg-height);
+        padding: var(--tg-edge-in);
+        border-radius: var(--tg-radius-control);
+        background: var(--tg-groove);
+        box-shadow: inset 0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 10%, transparent);
+        vertical-align: top;
+        isolation: isolate;
+        transition: --tg-at var(--tg-motion-base) var(--tg-ease-spring);
+    }
+    .tg-segments[data-size='small'] {
+        height: var(--tg-height-small);
+    }
+    .tg-segments[data-wide] {
+        display: grid;
+    }
+    .tg-segment {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        border-radius: var(--tg-segment-radius);
+        color: color-mix(in oklab, var(--tg-ink) 76%, transparent);
+        background: transparent;
+        font-family: inherit;
+        font-size: var(--tg-text-base);
+        font-weight: 500;
+        line-height: 1.25rem;
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-segments[data-size='small'] .tg-segment {
+        font-size: var(--tg-text-label);
+    }
+    /* The space at its sides goes first when there is little room, and only then the words. */
+    .tg-segment::before,
+    .tg-segment::after {
+        content: '';
+        flex-shrink: 1000;
+        width: calc(var(--tg-inset) + 0.125rem);
+        min-width: 0.25rem;
+    }
+    .tg-segment > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tg-segment svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-segment > input {
+        position: absolute;
+        inset: calc(var(--tg-edge-in) * -1) 0;
+        width: 100%;
+        height: calc(100% + var(--tg-edge-in) * 2);
+        margin: 0;
+        border-radius: inherit;
+        opacity: 0;
+        cursor: inherit;
+    }
+    /* The edge of the groove is pressed too. */
+    .tg-segment[role='tab'] {
+        margin-block: calc(var(--tg-edge-in) * -1);
+        border-block: var(--tg-edge-in) solid transparent;
+    }
+    .tg-segment[role='tab']:focus-visible {
+        outline-offset: calc(var(--tg-edge-in) * -1);
+    }
+    .tg-segment:has(:focus-visible),
+    .tg-segment:focus-visible {
+        z-index: 3;
+        outline: 2px solid var(--tg-focus);
+        outline-offset: 0;
+    }
+    @media (hover: hover) {
+        .tg-segment:hover:not(:has(:checked, :disabled), [aria-selected='true']) {
+            color: var(--tg-ink);
+        }
+    }
+    @media (width < 22.5rem) {
+        .tg-segment {
+            font-size: var(--tg-text-label);
+        }
+    }
+    /* With a finger the groove is as high as the rest, and each part as wide as a finger. */
+    @media (pointer: coarse) {
+        .tg-segment {
+            min-width: 2.75rem;
+        }
+        .tg-segments[data-size='small'] .tg-segment > input {
+            inset: calc((var(--tg-height-small) - 2.75rem) / 2 - var(--tg-edge-in)) 0;
+            height: 2.75rem;
+        }
+    }
+
+    .tg-segments-piece,
+    .tg-segments-over {
+        position: absolute;
+        inset: var(--tg-edge-in);
+        pointer-events: none;
+    }
+    .tg-segments-piece {
+        z-index: 1;
+        inset-inline-end: auto;
+        width: calc((100% - var(--tg-edge-in) * 2) / var(--tg-count));
+        border-radius: var(--tg-segment-radius);
+        background: light-dark(var(--tg-raised), color-mix(in oklab, var(--tg-raised), white 14%));
+        box-shadow:
+            var(--tg-shadow-raised),
+            inset 0 1px 0 var(--tg-glass-edge);
+        transition: scale var(--tg-motion-slow) var(--tg-ease-spring);
+        translate: calc(var(--tg-on) * 100%) 0;
+    }
+    /* Pressing answers before it moves. */
+    .tg-segments:active:not(:has(:disabled)) .tg-segments-piece {
+        scale: 0.94;
+    }
+    .tg-segments-over {
+        z-index: 2;
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        clip-path: inset(
+            0 calc(100% - (var(--tg-on) + 1) * 100% / var(--tg-count)) 0
+                calc(var(--tg-on) * 100% / var(--tg-count))
+        );
+    }
+    .tg-segments:dir(rtl) .tg-segments-piece {
+        translate: calc(var(--tg-on) * -100%) 0;
+    }
+    .tg-segments:dir(rtl) .tg-segments-over {
+        clip-path: inset(
+            0 calc(var(--tg-on) * 100% / var(--tg-count)) 0
+                calc(100% - (var(--tg-on) + 1) * 100% / var(--tg-count))
+        );
+    }
+    .tg-segments-over .tg-segment {
+        color: var(--tg-ink);
+    }
+
+    .tg-segments:has(> .tg-segment:nth-of-type(2)) {
+        --tg-count: 2;
+    }
+    .tg-segments:has(> .tg-segment:nth-of-type(3)) {
+        --tg-count: 3;
+    }
+    .tg-segments:has(> .tg-segment:nth-of-type(4)) {
+        --tg-count: 4;
+    }
+    .tg-segments:has(> .tg-segment:nth-of-type(5)) {
+        --tg-count: 5;
+    }
+    .tg-segments:has(> .tg-segment:nth-of-type(6)) {
+        --tg-count: 6;
+    }
+    .tg-segments:has(
+        > .tg-segment:nth-of-type(2) > :checked,
+        > .tg-segment:nth-of-type(2)[aria-selected='true']
+    ) {
+        --tg-at: 1;
+    }
+    .tg-segments:has(
+        > .tg-segment:nth-of-type(3) > :checked,
+        > .tg-segment:nth-of-type(3)[aria-selected='true']
+    ) {
+        --tg-at: 2;
+    }
+    .tg-segments:has(
+        > .tg-segment:nth-of-type(4) > :checked,
+        > .tg-segment:nth-of-type(4)[aria-selected='true']
+    ) {
+        --tg-at: 3;
+    }
+    .tg-segments:has(
+        > .tg-segment:nth-of-type(5) > :checked,
+        > .tg-segment:nth-of-type(5)[aria-selected='true']
+    ) {
+        --tg-at: 4;
+    }
+    .tg-segments:has(
+        > .tg-segment:nth-of-type(6) > :checked,
+        > .tg-segment:nth-of-type(6)[aria-selected='true']
+    ) {
+        --tg-at: 5;
+    }
+
+    /* A window that is narrow for the size of its letters, as with letters at 200 % in a
+     * phone: one under another, and the piece goes up and down. Two short words still fit. */
+    @media (width < 17.5rem) {
+        .tg-segments:has(> .tg-segment:nth-of-type(3)):not([data-icons]) {
+            display: grid;
+            grid-auto-columns: auto;
+            grid-auto-flow: row;
+            grid-auto-rows: minmax(0, 1fr);
+            width: 100%;
+            height: calc(var(--tg-height) * var(--tg-count));
+        }
+        .tg-segments:has(> .tg-segment:nth-of-type(3)):not([data-icons]) > .tg-segments-over {
+            grid-auto-columns: auto;
+            grid-auto-flow: row;
+            grid-auto-rows: minmax(0, 1fr);
+            clip-path: inset(
+                calc(var(--tg-on) * 100% / var(--tg-count)) 0
+                    calc(100% - (var(--tg-on) + 1) * 100% / var(--tg-count))
+            );
+        }
+        .tg-segments:has(> .tg-segment:nth-of-type(3)):not([data-icons]) > .tg-segments-piece {
+            inset-block-end: auto;
+            width: auto;
+            inset-inline-end: var(--tg-edge-in);
+            height: calc((100% - var(--tg-edge-in) * 2) / var(--tg-count));
+            translate: 0 calc(var(--tg-on) * 100%);
+        }
+    }
+
+    .tg-segments:has(:disabled) .tg-segment {
+        cursor: not-allowed;
+    }
+    .tg-segments:has(:disabled) .tg-segments-piece {
+        z-index: -1;
+    }
+    .tg-segments:has(:disabled) .tg-segments-over {
+        display: none;
+    }
+    /* Which one is chosen is not known yet: its shape, and not its words. */
+    .tg-segments[data-waiting] .tg-segment > * {
+        visibility: hidden;
+    }
+    .tg-segments[data-waiting] .tg-segments-piece {
+        display: none;
+    }
+
+    @media (prefers-contrast: more) {
+        .tg-segments-piece {
+            box-shadow: inset 0 0 0 1px var(--tg-field-line);
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-segments {
+            border: 1px solid ButtonBorder;
+        }
+        .tg-segments-piece {
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+        .tg-segments .tg-segment {
+            color: ButtonText;
+            forced-color-adjust: none;
+        }
+        .tg-segments .tg-segments-over .tg-segment,
+        .tg-segments .tg-segment[aria-selected='true'],
+        .tg-segments .tg-segment:has(:checked) {
+            color: HighlightText;
+        }
+        .tg-segment:has(:focus-visible),
+        .tg-segment:focus-visible {
+            outline-color: CanvasText;
+            outline-offset: 3px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-segments,
+        .tg-segments-piece {
+            transition: none;
+            scale: none !important;
+        }
+    }
+}

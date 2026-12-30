@@ -1,0 +1,27 @@
+---
+import Tabs from 'tategu/Tabs.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Structure';
+---
+
+<Example name="basic" note="The arrows change the tab. Searching in the page opens the one that has the words.">
+    <Tabs label="Oak side table" tabs={[{ id: 'details', label: 'Details' }, { id: 'history', label: 'History' }, { id: 'photos', label: 'Photographs' }]}>
+        <p slot="details" class="max-w-prose leading-6">The left leg is loose. Keep the old varnish, and look at the drawer: it does not close.</p>
+        <ul slot="history" class="space-y-1">
+            <li>8 January, collected</li>
+            <li>4 January, the glue is dry</li>
+            <li>28 December, it arrived with the van</li>
+        </ul>
+        <p slot="photos" class="text-muted">There are none yet.</p>
+    </Tabs>
+</Example>
+<Example name="wide" note="As wide as its place, for a phone.">
+    <div class="max-w-sm">
+        <Tabs label="Customer" wide selected="notes" tabs={[{ id: 'pieces', label: 'Pieces' }, { id: 'notes', label: 'Notes' }]}>
+            <p slot="pieces">Oak side table, walnut chair.</p>
+            <p slot="notes">Call after five.</p>
+        </Tabs>
+    </div>
+</Example>

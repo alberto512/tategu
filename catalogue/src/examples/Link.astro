@@ -1,0 +1,21 @@
+---
+import Link from 'tategu/Link.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Actions';
+---
+
+<Example name="in-text">
+    <p class="max-w-prose leading-6">
+        The varnish is the original one, so read <Link href="#varnish">how to clean it</Link> before
+        you start. If the wood has worm, <Link href="#worm">stop and tell the customer</Link>.
+    </p>
+</Example>
+<Example name="variants" note="The quiet one takes the colour of its text, for lists and footers.">
+    <div class="flex flex-wrap gap-6">
+        <Link href="#terms">Terms of the repair</Link>
+        <span class="text-muted"><Link href="#terms" variant="quiet">Terms of the repair</Link></span>
+        <Link href="https://example.com" newTabLabel="opens in a new tab">The supplier's list</Link>
+    </div>
+</Example>

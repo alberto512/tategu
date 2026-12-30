@@ -1,0 +1,94 @@
+---
+/**
+ * Asks before something that cannot be brought back.
+ *
+ * @also alert dialog
+ * @use Only when there is no way back. Its title is the question with its object, and its button says what it does: "Delete the workshop", never "OK".
+ * @avoid For what can be undone, do it at once and offer to undo it with Toast. It may be opened from a Panel, never from a Dialog.
+ * @example
+ * <form id="delete-form" method="post" action="/workshop/delete"></form>
+ * <Button tone="danger" commandfor="delete" command="show-modal">Delete the workshop</Button>
+ * <ConfirmDialog id="delete" title="Delete the workshop?" confirmLabel="Delete the workshop" cancelLabel="Keep it" tone="danger" form="delete-form">Its 214 repairs are deleted too.</ConfirmDialog>
+ * @script With `form` it sends that form, and is busy alone while the page goes. That form has to be valid already: its errors would be behind the dialog. If your script sends it instead, close the dialog too.
+ * @script Without `form` it sends `tg-confirm` and closes. To stay open while you work: `event.preventDefault()`, `setButtonState(event.target.querySelector('[data-tg-confirm]'), 'busy')` from `tategu/scripts/button.ts`, and then `closeDialog(event.target, returnTo)` from `tategu/scripts/dialog.ts`. `returnTo` is what gets the focus when the button that opened it is gone too.
+ * @script One for all the rows: put the name in its title before it opens, `document.getElementById('delete-title').textContent = …`. That is its `id` with `-title`.
+ */
+import '../styles/parts/dialog-middle.css';
+import Button from './Button.astro';
+import DialogFrame, { type DialogFrameProps } from './parts/DialogFrame.astro';
+
+interface Props extends Omit<DialogFrameProps, 'closeLabel' | 'unsaved' | 'detail' | 'open'> {
+    /** What the button does, with its verb. */
+    confirmLabel: string;
+    cancelLabel: string;
+    tone?: 'neutral' | 'danger';
+    /** The id of the form that it sends. */
+    form?: string;
+    /** What the button says while it works, such as "Deleting". Without `form`, your script says when. */
+    busyLabel?: string;
+}
+
+const {
+    id,
+    confirmLabel,
+    cancelLabel,
+    tone = 'neutral',
+    form,
+    busyLabel,
+    class: className,
+    ...rest
+} = Astro.props;
+const hasText = Astro.slots.has('default');
+---
+
+<DialogFrame
+    kind="dialog"
+    id={id}
+    role="alertdialog"
+    aria-describedby={hasText ? `${id}-text` : undefined}
+    class:list={['tg-dialog-middle tg-confirm', className]}
+    data-size="small"
+    {...rest}
+>
+    {hasText && <div id={`${id}-text`}><slot /></div>}
+    <Fragment slot="actions">
+        <!-- What destroys is never one Enter away. -->
+        <Button commandfor={id} command="close" autofocus={tone === 'danger'}>{cancelLabel}</Button>
+        <Button
+            variant="primary"
+            tone={tone}
+            type={form ? 'submit' : 'button'}
+            form={form}
+            busyLabel={busyLabel}
+            autofocus={tone !== 'danger'}
+            data-tg-confirm={form ? 'form' : ''}
+        >{confirmLabel}</Button>
+    </Fragment>
+</DialogFrame>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-confirm .tg-dialog-head {
+        padding-top: 1.375rem;
+        padding-inline-end: var(--tg-dialog-inset);
+    }
+    .tg-confirm .tg-dialog-names {
+        padding-block: 0;
+    }
+    .tg-confirm .tg-dialog-tools {
+        display: none;
+    }
+    .tg-confirm .tg-dialog-body {
+        padding-block: 0 0.75rem;
+        color: var(--tg-muted);
+    }
+    /* On a phone they fill the dialog, one under the other when their words need it. */
+    @media (width < 30rem) {
+        .tg-confirm .tg-dialog-actions > * {
+            flex: 1 1 auto;
+        }
+    }
+}
+</style>

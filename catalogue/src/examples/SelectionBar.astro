@@ -1,0 +1,78 @@
+---
+import Button from 'tategu/Button.astro';
+import EmptyState from 'tategu/EmptyState.astro';
+import List from 'tategu/List.astro';
+import Pick from 'tategu/Pick.astro';
+import Row from 'tategu/Row.astro';
+import SelectionBar from 'tategu/SelectionBar.astro';
+import Table from 'tategu/Table.astro';
+import Toast from 'tategu/Toast.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const repairs = [
+    { id: '2038', piece: 'Walnut dining chair', customer: 'Tomas Reuter', due: '22 Dec', price: '95 €' },
+    { id: '2041', piece: 'Oak side table', customer: 'Nora Lindqvist', due: '8 Jan', price: '140 €' },
+    { id: '2044', piece: 'Beech stool', customer: 'Pau Serra', due: '12 Jan', price: '45 €' },
+    { id: '2046', piece: 'Cherry picture frame', customer: 'Helen Marsh', due: '14 Jan', price: '60 €' },
+    { id: '2047', piece: 'Ash garden bench', customer: 'Tomas Reuter', due: '19 Jan', price: '180 €' },
+];
+const words = { countText: '{n} chosen', allLabel: 'Choose all', clearLabel: 'Choose none' };
+---
+
+<Example name="in-a-table" note="Choose one, and then another one with Shift." tall>
+    <form data-selection>
+        <Table id="repairs-table" label="Repairs" columns={[{ label: 'Choose', labelHidden: true }, { label: 'Piece' }, { label: 'Customer', secondary: true }, { label: 'Due' }, { label: 'Price', align: 'end' }]}>
+            {repairs.map((one) => <tr><td class="w-8"><Pick name="repairs" value={one.id} label={`Choose: ${one.piece}`} /></td><td><a class="tg-press" href="#repair">{one.piece}</a></td><td>{one.customer}</td><td>{one.due}</td><td>{one.price}</td></tr>)}
+        </Table>
+        <div data-nothing hidden><EmptyState title="No repairs">The next ones will be here.</EmptyState></div>
+        <SelectionBar for="repairs-table" label="Chosen repairs" {...words}><Button variant="ghost">Mark as ready</Button><Button variant="ghost" tone="danger" data-delete>Delete</Button></SelectionBar>
+    </form>
+    <Toast label="Messages" closeLabel="Close" />
+</Example>
+<Example name="in-a-list" note="Deleting takes them out, and the bar goes." tall>
+    <form data-selection>
+        <List id="repairs-list" label="Repairs">
+            {repairs.map((one) => <Row title={one.piece} detail={one.customer} pressable><Pick slot="start" name="repairs" value={one.id} label={`Choose: ${one.piece}`} /><span slot="end">{one.price}</span></Row>)}
+        </List>
+        <div data-nothing hidden><EmptyState title="No repairs">The next ones will be here.</EmptyState></div>
+        <SelectionBar for="repairs-list" label="Chosen repairs" {...words}><Button variant="ghost">Mark as ready</Button><Button variant="ghost" tone="danger" data-delete>Delete</Button></SelectionBar>
+    </form>
+    <Toast label="Messages" closeLabel="Close" />
+</Example>
+
+<script>
+    import { removeRow } from 'tategu/scripts/list.ts';
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    document.addEventListener('click', async ({ target }) => {
+        const button = target instanceof Element ? target.closest('[data-delete]') : null;
+        const form = button?.closest('[data-selection]');
+        const picks = form?.querySelectorAll('[data-tg-pick]:checked') ?? [];
+        const rows = [...picks].flatMap((pick) => pick.closest<HTMLElement>('li, tr') ?? []);
+        const place = rows[0]?.parentElement;
+        const nothing = form?.querySelector<HTMLElement>('[data-nothing]');
+        if (!form || !place || !nothing) return;
+        const before = [...place.children];
+        const tell = () => {
+            nothing.hidden = place.children.length > 0;
+            const all = place.closest<HTMLElement>('table, ul');
+            if (all) all.hidden = place.children.length === 0;
+        };
+        await Promise.all(rows.map(removeRow));
+        tell();
+        toast({
+            text: rows.length === 1 ? 'Repair deleted' : `${rows.length} repairs deleted`,
+            action: {
+                label: 'Undo',
+                run: () => {
+                    // In their places, and chosen as they were.
+                    place.replaceChildren(...before);
+                    tell();
+                },
+            },
+        });
+    });
+</script>

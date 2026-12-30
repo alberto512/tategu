@@ -1,0 +1,21 @@
+---
+/** The code of an example, or the files of a screen, closed until somebody wants it. */
+import { Prism } from '@astrojs/prism';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import CodeBlock from 'tategu/CodeBlock.astro';
+
+interface Props {
+    files: { name?: string; code: string }[];
+}
+
+const { files } = Astro.props;
+---
+
+<details class="group mt-2">
+    <summary class="flex w-fit cursor-pointer list-none items-center gap-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden"><ChevronRight class="size-3.5 transition-transform group-open:rotate-90" aria-hidden="true" />Code</summary>
+    <div class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3">
+        {files.map(({ name, code }) => (
+            <CodeBlock title={name} code={code} wrap copyLabel="Copy the code" doneLabel="Copied" failText="It was not copied"><Prism lang={name?.endsWith('.ts') ? 'typescript' : 'astro'} code={code} /></CodeBlock>
+        ))}
+    </div>
+</details>

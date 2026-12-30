@@ -1,0 +1,39 @@
+---
+import Search from '@lucide/astro/icons/search';
+import Button from 'tategu/Button.astro';
+import IconButton from 'tategu/IconButton.astro';
+import SiteHeader from 'tategu/SiteHeader.astro';
+import Tile from 'tategu/Tile.astro';
+import Tiles from 'tategu/Tiles.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const { at, to } = placeIn(Astro.url, 'page', 'Work');
+const items = ['Work', 'Prices', 'The workshop', 'Contact'].map((label) => ({ label, href: to(label), current: label === at }));
+---
+
+<Example name="basic" note="On a phone, a button opens the pages." full tall>
+    <SiteHeader label="Main" skipLabel="Go to the content" menuLabel="Pages" items={items} sticky>
+        <a slot="brand" href={to('Work')}>Lindqvist & Holm</a>
+        <Button slot="actions" variant="primary" href="#quote">Ask for a price</Button>
+    </SiteHeader>
+    <main class="mx-auto w-[min(72rem,100%-2.5rem)] pt-10" id="content" tabindex="-1">
+        <h1 class="max-w-xl font-title text-3xl font-semibold tracking-tight">{at === 'Work' ? 'We repair furniture that has to last another life' : at}</h1>
+        <p class="mt-3 max-w-prose text-muted">In Gothenburg since 1986. We say the price before we start.</p>
+    </main>
+</Example>
+<Example name="floating" note="For a small application: it stays over the page while it moves." full tall>
+    <SiteHeader variant="floating" label="Pages" skipLabel="Go to the content" menuLabel="Pages" items={items}>
+        <a slot="brand" href={to('Work')}>Lindqvist</a>
+        <IconButton slot="actions" label="Search"><Search aria-hidden="true" /></IconButton>
+    </SiteHeader>
+    <main class="mx-auto w-[min(72rem,100%-2.5rem)] pt-8 pb-10" id="content" tabindex="-1">
+        <h1 class="mb-5 font-title text-2xl font-semibold tracking-tight">{at === 'Work' ? 'Pieces' : at}</h1>
+        <Tiles label="Pieces">
+            {['table', 'chair', 'drawer', 'stool', 'table-leg', 'table-top'].map((name) => <Tile title={name.replace('-', ' ').replace(/^./, (one) => one.toUpperCase())} src={`/pictures/${name}.svg`} href="#piece" />)}
+        </Tiles>
+    </main>
+</Example>

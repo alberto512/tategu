@@ -1,0 +1,60 @@
+---
+/**
+ * Light, dark, or as the system says.
+ *
+ * @use Once, in the settings or in the menu of the account. The choice is kept in a cookie that is called `tg-mode`.
+ * @avoid When the project has only one mode.
+ * @example
+ * <ThemeSwitch label="Appearance" value={Astro.cookies.get('tg-mode')?.value} systemLabel="System" lightLabel="Light" darkLabel="Dark" />
+ * @script So that the page arrives with it and does not flash, write it in the layout: `<html data-mode={Astro.cookies.get('tg-mode')?.value}>`. In a page without a server, see "A static site" in the recipes. From a script, such as a CommandPalette: `setMode('dark')`, `'light'` or `'system'`, from `tategu/scripts/mode.ts`.
+ */
+import Monitor from '@lucide/astro/icons/monitor';
+import Moon from '@lucide/astro/icons/moon';
+import Sun from '@lucide/astro/icons/sun';
+import SegmentedControl from './SegmentedControl.astro';
+
+interface Props {
+    label: string;
+    labelHidden?: boolean;
+    systemLabel: string;
+    lightLabel: string;
+    darkLabel: string;
+    /** What was chosen: `light` or `dark`. Anything else is as the system says. */
+    value?: string;
+    /** Icons with their names on hover, where there is little room. */
+    iconOnly?: boolean;
+    class?: string;
+}
+
+const { label, labelHidden, systemLabel, lightLabel, darkLabel, value, iconOnly, class: className } = Astro.props;
+const options = [
+    { value: 'system', label: systemLabel, icon: iconOnly ? Monitor : undefined },
+    { value: 'light', label: lightLabel, icon: iconOnly ? Sun : undefined },
+    { value: 'dark', label: darkLabel, icon: iconOnly ? Moon : undefined },
+];
+---
+
+<div class:list={['tg-theme-switch', className]} data-tg-theme>
+    <SegmentedControl name="tg-mode" {label} {labelHidden} {options} value={value === 'light' || value === 'dark' ? value : 'system'} />
+</div>
+
+<script>
+    import '../scripts/mode.ts';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Nothing would hear it. */
+    @media (scripting: none) {
+        .tg-theme-switch {
+            display: none;
+        }
+    }
+    /* The piece of the switch goes on sliding. */
+    :root[data-tg-turning] :is(*, *::before, *::after):not([data-tg-theme] *) {
+        transition: none !important;
+    }
+}
+</style>

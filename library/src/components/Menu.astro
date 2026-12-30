@@ -1,0 +1,145 @@
+---
+/**
+ * A button that opens a short list of actions.
+ *
+ * @also dropdown
+ * @use For actions on one thing ("Duplicate", "Print", "Delete"), or for one choice that is applied at once. To order a list use FilterMenu with `single`. Up to about ten items.
+ * @avoid For a value that is sent with a form, use Select. For two to five options that fit, use SegmentedControl.
+ * @example
+ * <Menu id="more" label="More actions" icon={Ellipsis} align="end" groups={[{ items: [{ label: 'Duplicate', value: 'copy', icon: Copy }, { label: 'Print', href: '/repairs/2041/print', icon: Printer }] }, { items: [{ label: 'Delete', value: 'delete', icon: Trash, tone: 'danger' }] }]} />
+ * @slot icon - Before the words of the button. With the prop `icon` there are no words.
+ * @script Listen to `tg-select` on the document or on the menu: `event.detail.value` is what was chosen, and `event.target` is the item, so `event.target.closest('li')` is its row. In TypeScript, `(event as CustomEvent<MenuSelectDetail>).detail`, from `tategu/scripts/menu.ts`. When the button shows the chosen option, its label changes alone. To disable an item: `item.ariaDisabled = 'true'`.
+ */
+import '../styles/parts/fade.css';
+import '../styles/parts/float.css';
+import '../styles/parts/list.css';
+import '../styles/parts/menu.css';
+import Check from '@lucide/astro/icons/check';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import type { ComponentProps, HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+
+type Icon = typeof Check;
+
+export interface MenuItem {
+    label: string;
+    /** What `tg-select` says. */
+    value?: string;
+    /** It is a link. */
+    href?: string;
+    icon?: Icon;
+    tone?: 'danger';
+    /** Given in a group: only one of them is chosen. */
+    checked?: boolean;
+    disabled?: boolean;
+    /** For the element itself, such as `commandfor` and `command`. */
+    attributes?: HTMLAttributes<'button'>;
+}
+
+export interface MenuGroup {
+    label?: string;
+    items: MenuItem[];
+}
+
+interface Props extends Omit<ComponentProps<typeof Button>, 'id' | 'href' | 'state' | 'tone' | 'busyLabel' | 'doneLabel' | 'download' | 'hreflang' | 'target' | 'rel'> {
+    /** Of what it opens, and not of its button. */
+    id: string;
+    /** What the button says. With `icon`, its name. The same as the chosen item, to show what is chosen. */
+    label: string;
+    /** The button is only this icon. */
+    icon?: Icon;
+    /** The side of the button from which it opens. */
+    align?: 'start' | 'end';
+    groups: MenuGroup[];
+}
+
+const {
+    id,
+    label,
+    icon: Icon,
+    align = 'start',
+    variant = Icon ? 'ghost' : 'secondary',
+    groups,
+    class: className,
+    ...rest
+} = Astro.props;
+
+// When the button shows what is chosen, it is as wide as the longest one from the start.
+const items = groups.flatMap((group) => group.items);
+const choices = items.some((item) => item.checked && item.label === label)
+    ? items.filter((item) => item.checked !== undefined).map((item) => item.label)
+    : [];
+const trigger = { variant, 'aria-haspopup': 'menu' as const, popovertarget: id, ...rest };
+
+function attributesOf(item: MenuItem) {
+    return {
+        class: 'tg-item',
+        role: item.checked === undefined ? 'menuitem' : 'menuitemradio',
+        tabindex: -1,
+        'aria-checked': item.checked === undefined ? undefined : String(item.checked),
+        'aria-disabled': item.disabled ? 'true' : undefined,
+        'data-value': item.value ?? item.label,
+        'data-tone': item.tone,
+        ...(item.href && !item.disabled ? { href: item.href } : {}),
+        ...(item.href ? {} : { type: 'button' }),
+        ...item.attributes,
+    } as Record<string, unknown>;
+}
+---
+
+<div class:list={['tg-menu-place', className]}>
+    {
+        Icon ? (
+            <IconButton label={label} {...trigger}>
+                <Icon aria-hidden="true" />
+            </IconButton>
+        ) : (
+            <Button {...trigger}>
+                <slot name="icon" slot="icon" />
+                <span class="tg-menu-labels">
+                    <span class="tg-menu-label" data-tg-menu-label={choices.length > 0 ? '' : undefined}>{label}</span>
+                    {choices.map((choice) => (
+                        <span class="tg-menu-label" aria-hidden="true">{choice}</span>
+                    ))}
+                </span>
+                <ChevronDown slot="end" class="tg-menu-arrow" aria-hidden="true" />
+            </Button>
+        )
+    }
+    <div
+        class="tg-menu tg-float"
+        id={id}
+        popover
+        role="menu"
+        aria-label={label}
+        tabindex="-1"
+        data-tg-menu
+        data-align={align}
+        data-place={align}
+    >
+        <div class="tg-menu-list tg-fade" role="presentation">
+            {
+                groups.map((group) => (
+                    <div class="tg-menu-group" role="group" aria-label={group.label}>
+                        {group.label && <p class="tg-menu-title" aria-hidden="true">{group.label}</p>}
+                        {group.items.map((item) => {
+                            const Item = item.href && !item.disabled ? 'a' : 'button';
+                            return (
+                                <Item {...attributesOf(item)}>
+                                    {item.icon && <item.icon class="tg-item-icon" aria-hidden="true" />}
+                                    <span class="tg-item-label">{item.label}</span>
+                                    {item.checked !== undefined && <Check class="tg-item-check" aria-hidden="true" />}
+                                </Item>
+                            );
+                        })}
+                    </div>
+                ))
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    import '../scripts/menu';
+</script>

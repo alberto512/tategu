@@ -1,0 +1,17 @@
+/* What makes all of its box the thing to press: a link or a button in a Card, a Row
+ * or a row of a Table. The box is `position: relative` and draws the focus. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-press {
+        outline: 0;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-press::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        cursor: pointer;
+    }
+}

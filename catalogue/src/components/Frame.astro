@@ -1,0 +1,42 @@
+---
+/** A preview in each theme. Only the chosen ones are loaded. */
+import Skeleton from 'tategu/Skeleton.astro';
+import { BAR, readBar, themes } from '@/lib/bar';
+
+interface Props {
+    src: string;
+    title: string;
+    /** It fills the window instead of measuring its content. */
+    fixed?: boolean;
+    /** Its edges are seen, as the ones of a window. */
+    edges?: boolean;
+    /** What it is going to measure, so that the page does not jump. */
+    tall?: 'menu' | 'panel';
+}
+
+const { src, title, fixed, edges, tall } = Astro.props;
+const { theme: chosen, mode, width } = readBar(Astro.cookies.get(BAR)?.value);
+---
+
+<div class="frames" data-frames={chosen}>
+    {
+        themes.map((theme) => {
+            const isShown = chosen === 'all' || chosen === theme;
+            return (
+                <div class:list={['frame', !fixed && !edges && 'frame-open']} data-frame hidden={!isShown} data-width={width || undefined}>
+                    <Skeleton shape="block" class="frame-wait" />
+                    {/* biome-ignore lint/a11y/useIframeTitle: its title would float over the example, as a tooltip */}
+                    <iframe
+                        class:list={['block w-full rounded-surface border', fixed ? 'h-[48rem]' : tall === 'menu' ? 'h-[19rem]' : tall ? 'h-[29rem]' : 'h-40']}
+                        aria-label={`${title}, ${theme}`}
+                        loading="lazy"
+                        data-src={src}
+                        data-fixed={fixed || undefined}
+                        data-theme-name={theme}
+                        src={isShown ? `${src}?theme=${theme}&mode=${mode}` : undefined}
+                    />
+                </div>
+            );
+        })
+    }
+</div>

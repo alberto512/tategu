@@ -1,0 +1,22 @@
+---
+/** What is in a column when there is one, and one line that opens when there is not. */
+import '../../styles/parts/folded.css';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+
+interface Props {
+    label: string;
+    /** After it and grey: where one is. */
+    note?: string;
+}
+
+const { label, note } = Astro.props;
+---
+
+<details class="tg-folded" data-tg-details>
+    <summary class="tg-folded-line"><span class="tg-folded-label">{label}</span>{note && <span class="tg-folded-note">{note}</span>}<ChevronDown aria-hidden="true" /></summary>
+    <slot />
+</details>
+
+<script>
+    import '../../scripts/details';
+</script>

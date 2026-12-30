@@ -1,0 +1,252 @@
+---
+/**
+ * Amounts side by side: of a few days, or of separate things in order.
+ *
+ * @use `columns` for moments, such as the days of a week. `rows` for things with names, in order, such as the customers with more repairs. Mark with `current` the one that matters, and the rest go grey.
+ * @avoid For a course with many moments use LineChart. For the parts of one whole use ShareBar. For one amount with an end use Meter.
+ * @example
+ * <BarChart label="Hours each day" items={[{ label: 'Mon', value: 6 }, { label: 'Tue', value: 7.5 }, { label: 'Wed', value: 4, current: true }]} format={(value) => `${value} h`} goal={{ value: 7, label: 'Goal: 7 h' }} emptyText="No hours this week" />
+ */
+import type { HTMLAttributes } from 'astro/types';
+import ChartFrame, { type ChartFrameProps } from './parts/ChartFrame.astro';
+import { namesShown, round, scaleOf } from './parts/chart';
+
+export interface Bar {
+    label: string;
+    /** `null` when there is none, which is not the same as zero. */
+    value: number | null;
+    /** The one that matters: today, or what the page is about. Without any, all of them have the accent. */
+    current?: boolean;
+}
+
+interface Props extends ChartFrameProps, Omit<HTMLAttributes<'div'>, 'class'> {
+    items: Bar[];
+    variant?: 'columns' | 'rows';
+    /** With `columns`: a limit or an objective, with its name. */
+    goal?: { value: number; label: string };
+}
+
+const { items, variant = 'columns', goal, format = (value) => value.toLocaleString(Astro.currentLocale ?? 'en'), ...frame } = Astro.props;
+const { label, emptyText, loading, size, class: className, ...rest } = frame;
+const values = items.map((item) => item.value).filter((value) => value !== null);
+const hasCurrent = items.some((item) => item.current);
+const { ticks, at } = scaleOf([...values, ...(goal ? [goal.value] : [])], true, size === 'small' ? 2 : 4);
+const zero = at(0);
+const shown = namesShown(items.length, 12);
+// Short ones, such as the days of a week, fit with little room.
+const shownNarrow = namesShown(items.length, items.every((item) => item.label.length < 4) ? 8 : 6, shown);
+// In a small card, or on a phone with very large letters.
+const shownLeast = namesShown(items.length, 3, shownNarrow);
+const most = Math.max(...values, 0);
+---
+
+{
+    variant === 'rows' ? (
+        <div class:list={['tg-ranks', className]} data-current={hasCurrent || undefined} aria-busy={loading ? 'true' : undefined} {...rest}>
+            {loading || values.length === 0 ? (
+                loading ? (
+                    <div class="tg-ranks-wait">{[90, 70, 45, 30].map((width) => <svg width="100%" height="6"><rect class="tg-rank-under" width={`${width}%`} height="6" rx="3" /></svg>)}</div>
+                ) : (
+                    <p class="tg-ranks-empty">{emptyText}</p>
+                )
+            ) : (
+                <table>
+                    <caption>{label}</caption>
+                    {items.map((item) => (
+                        <tr data-current={item.current || undefined}>
+                            <th scope="row">{item.label}</th>
+                            <td class="tg-rank-text">{item.value === null ? '–' : format(item.value)}</td>
+                            <td class="tg-rank-bar" aria-hidden="true">
+                                <svg width="100%" height="6">
+                                    <rect class="tg-bar" width={`${most > 0 ? round((Math.max(0, item.value ?? 0) / most) * 100) : 0}%`} height="6" rx="3" />
+                                </svg>
+                            </td>
+                        </tr>
+                    ))}
+                </table>
+            )}
+        </div>
+    ) : (
+        <ChartFrame
+            kind="columns"
+            ticks={ticks.map((tick) => format(tick))}
+            names={[label]}
+            goal={goal?.label}
+            rows={items.map((item) => ({ label: item.label, cells: [item.value === null ? { text: '–' } : { text: format(item.value), at: at(item.value) }] }))}
+            {...frame}
+        >
+            <div class="tg-columns" data-current={hasCurrent || undefined} data-many={items.length > 16 || undefined} aria-hidden="true">
+                {items.map(({ value, current }, index) => (
+                    <span class="tg-column" data-current={current || undefined} data-tg-column={index}>
+                        {/* The end is round, and the start is square on the line: what is round there is cut. */}
+                        {value !== null && value !== 0 && (
+                            <svg>
+                                <svg y={`${Math.min(at(value), zero)}%`} width="100%" height={`${round(Math.abs(at(value) - zero))}%`}>
+                                    <rect class="tg-bar" y={value < 0 ? '-100%' : 0} width="100%" height="200%" rx="4" />
+                                </svg>
+                            </svg>
+                        )}
+                    </span>
+                ))}
+            </div>
+            <svg class="tg-columns-lines" width="100%" height="100%" aria-hidden="true">
+                <line x1="0" x2="100%" y1={`${zero}%`} y2={`${zero}%`} />
+                {goal && <line class="tg-chart-goal" x1="0" x2="100%" y1={`${at(goal.value)}%`} y2={`${at(goal.value)}%`} />}
+            </svg>
+            <div class="tg-columns-names" slot="names">
+                {items.map((item, index) => <span data-current={item.current || undefined} data-wide={(shown.has(index) && !shownNarrow.has(index)) || undefined} data-wider={(shownNarrow.has(index) && !shownLeast.has(index)) || undefined}>{shown.has(index) && <span>{item.label}</span>}</span>)}
+            </div>
+        </ChartFrame>
+    )
+}
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-bar {
+        fill: var(--tg-accent-ink);
+    }
+    .tg-column .tg-bar {
+        rx: min(var(--tg-radius-control), 4px);
+    }
+    .tg-columns,
+    .tg-columns-names {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+    .tg-columns {
+        grid-template-rows: 100%;
+        position: absolute;
+        inset: 0;
+    }
+    .tg-column {
+        display: grid;
+        justify-content: center;
+        grid-template: 100% / minmax(0, min(62%, 2.5rem));
+        border-radius: min(var(--tg-radius-box), 0.375rem);
+        transition: background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-columns[data-many] > .tg-column {
+        grid-template-columns: min(100% - 2px, 1.5rem);
+    }
+    .tg-column > svg {
+        width: 100%;
+        height: 100%;
+    }
+    /* The ones that are only there to compare. */
+    :is(.tg-columns[data-current] > .tg-column, .tg-ranks[data-current] tr):not([data-current])
+        .tg-bar {
+        /* Not see-through: the lines of the axis are behind. */
+        fill: color-mix(in oklab, var(--tg-ink) 26%, var(--tg-card-color, var(--tg-page)));
+    }
+    @media (prefers-contrast: more) {
+        :is(.tg-columns[data-current] > .tg-column, .tg-ranks[data-current] tr):not([data-current])
+            .tg-bar {
+            fill: color-mix(in oklab, var(--tg-ink) 56%, var(--tg-card-color, var(--tg-page)));
+        }
+    }
+    .tg-column[data-over] {
+        background: var(--tg-hover);
+    }
+    .tg-columns-lines {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+        pointer-events: none;
+    }
+    .tg-columns-lines > line:first-child {
+        stroke: color-mix(in oklab, var(--tg-ink) 30%, transparent);
+    }
+    /* A name may be wider than its column. */
+    .tg-columns-names > span {
+        display: grid;
+        justify-content: center;
+        min-width: 0;
+        white-space: nowrap;
+    }
+    .tg-columns-names > [data-current] {
+        color: var(--tg-ink);
+        font-weight: 600;
+    }
+
+    .tg-ranks {
+        min-width: 0;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    /* From the side of their names. */
+    .tg-ranks svg:dir(rtl) {
+        transform: scaleX(-1);
+    }
+    .tg-ranks > table {
+        display: grid;
+        gap: 0.875rem;
+    }
+    .tg-ranks caption {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tg-ranks tbody {
+        display: contents;
+    }
+    .tg-ranks tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.375rem 1rem;
+    }
+    .tg-ranks :is(th, td) {
+        padding: 0;
+        font-weight: 400;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+    .tg-ranks .tg-rank-text {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+        white-space: nowrap;
+    }
+    .tg-ranks tr[data-current] > :is(th, .tg-rank-text) {
+        font-weight: 600;
+    }
+    .tg-ranks .tg-rank-bar {
+        grid-column: 1 / -1;
+        line-height: 0;
+    }
+    .tg-rank-under {
+        fill: var(--tg-press);
+    }
+    .tg-ranks-wait {
+        display: grid;
+        gap: 2.5rem;
+        padding-block: 1.625rem 0.875rem;
+    }
+    .tg-ranks-empty {
+        margin: 0;
+        color: var(--tg-muted);
+    }
+    @media (forced-colors: active) {
+        .tg-bar {
+            fill: Highlight;
+        }
+    }
+    /* They grow once from their line. */
+    @media (prefers-reduced-motion: no-preference) {
+        .tg-columns {
+            animation: tg-columns var(--tg-motion-slow) var(--tg-ease-out) backwards;
+        }
+    }
+    @keyframes tg-columns {
+        from {
+            clip-path: inset(100% 0 0);
+        }
+        to {
+            clip-path: inset(-8px 0 0);
+        }
+    }
+}
+</style>

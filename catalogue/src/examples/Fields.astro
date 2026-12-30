@@ -1,0 +1,63 @@
+---
+import DatePicker from 'tategu/DatePicker.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import RadioGroup from 'tategu/RadioGroup.astro';
+import SaveBar from 'tategu/SaveBar.astro';
+import Select from 'tategu/Select.astro';
+import Switch from 'tategu/Switch.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const payer = Astro.url.searchParams.get('payer') ?? 'person';
+const payers = [
+    { value: 'person', label: 'A person' },
+    { value: 'company', label: 'A company' },
+];
+---
+
+<Example name="basic">
+    <div class="max-w-sm">
+        <Fields>
+            <Field label="Piece" name="piece" value="Oak side table" />
+            <Field label="Customer" name="customer" value="Nora Lindqvist" />
+            <Field label="Notes" name="notes" multiline />
+        </Fields>
+    </div>
+</Example>
+<Example name="legend-and-columns" note="Two columns only when there is room: try the width of 390.">
+    <div class="max-w-xl">
+        <Fields legend="Address" columns={2}>
+            <Field label="Street" name="street" value="Kiln Lane 4" />
+            <Field label="Door" name="door" note="Optional" />
+            <Field label="City" name="city" value="Delft" />
+            <Field label="Postcode" name="postcode" value="2611" />
+        </Fields>
+        <Fields legend="Contact">
+            <Field label="Email" name="email" type="email" value="nora@example.com" />
+        </Fields>
+    </div>
+</Example>
+<Example name="when" note="The tax number is only asked for a company, and the hours only if the van goes.">
+    <form class="max-w-sm" id="asked">
+        <Fields>
+            <RadioGroup label="Who pays" name="payer" value={payer} options={payers} />
+            <Fields when="payer" is="company" shown={payer === 'company'}>
+                <Field label="Tax number" name="tax" required invalidMessage="Write the tax number" />
+                <Select label="Country" name="country" value="nl" options={[{ value: 'nl', label: 'Netherlands' }, { value: 'de', label: 'Germany' }]} />
+            </Fields>
+            <Fields when="country" is={['de']} shown={false}>
+                <Field label="District court" name="court" />
+            </Fields>
+            <Switch label="We take it with the van" name="van" checked />
+            <Fields when="van" is="on" shown>
+                <DatePicker label="Day" name="day" locale="en-GB" value="2027-01-08" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="Write a day, such as 8/1" />
+                <Field label="Hours when somebody is at home" name="hours" value="After five" />
+            </Fields>
+            <Field label="Notes" name="notes" multiline required invalidMessage="Write what has to be known" />
+        </Fields>
+        <SaveBar text="Not saved" saveLabel="Save changes" busyLabel="Saving" discardLabel="Discard" />
+    </form>
+</Example>

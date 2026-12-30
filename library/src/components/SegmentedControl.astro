@@ -1,0 +1,86 @@
+---
+/**
+ * One of a few short options, side by side.
+ *
+ * @also toggle group
+ * @use For two to five options of one or two words each, such as "Day", "Week" and "Month". On a phone of 320 px four fit with up to eight letters, and three with twelve; what does not fit is cut. Listen to `change`, or send it with its form.
+ * @avoid To change what a part of the page shows, with its own content, use Tabs. When the options need an explanation or do not fit, use RadioGroup or Select.
+ * @example
+ * <SegmentedControl label="Show" name="show" value="open" options={[{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]} />
+ * @script Its words are twice in the page, and only one is read aloud: in a test look for the radio by its name.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/segments.css';
+import '../styles/parts/tooltip.css';
+import type Check from '@lucide/astro/icons/check';
+import type { HTMLAttributes } from 'astro/types';
+import type { FieldFrameProps } from './parts/FieldFrame.astro';
+import GroupFrame from './parts/GroupFrame.astro';
+
+export interface Segment {
+    value: string;
+    label: string;
+    /** Only the icon is seen, and the label is its name. */
+    icon?: typeof Check;
+}
+
+interface Props extends FieldFrameProps, Omit<HTMLAttributes<'div'>, 'class' | 'id'> {
+    /** Two to five. All of them are as wide as the longest. */
+    options: Segment[];
+    /** The chosen one. Without it, or when it is not one of them, the first. */
+    value?: string;
+    size?: 'small' | 'medium';
+    disabled?: boolean;
+    /** The id of the form that it goes with, when it is outside. */
+    form?: string;
+    /** As wide as its place. */
+    wide?: boolean;
+    /** Its value has not arrived. Draw it again without this when it does. */
+    loading?: boolean;
+}
+
+const {
+    options,
+    value: wanted,
+    size = 'medium',
+    disabled,
+    wide,
+    loading,
+    form,
+    ...frame
+} = Astro.props;
+const id = frame.id ?? frame.name;
+const value = (options.find((option) => option.value === wanted) ?? options[0])?.value;
+---
+
+<GroupFrame {...frame} id={id} aria-disabled={disabled ? 'true' : undefined} aria-busy={loading ? 'true' : undefined}>
+    <div class="tg-segments" data-size={size} data-wide={wide || undefined} data-waiting={loading || undefined} data-icons={options.every(({ icon }) => icon) || undefined}>
+        {
+            options.map((option) => (
+                <label class="tg-segment" data-tg-target data-tg-tooltip={option.icon ? option.label : undefined}>
+                    <input
+                        type="radio"
+                        name={frame.name}
+                        form={form}
+                        value={option.value}
+                        checked={option.value === value && !loading}
+                        disabled={disabled || loading}
+                        aria-label={option.label}
+                        data-tg-control={id}
+                    />
+                    {option.icon ? <option.icon aria-hidden="true" /> : <span>{option.label}</span>}
+                </label>
+            ))
+        }
+        <span class="tg-segments-piece" aria-hidden="true" />
+        <span class="tg-segments-over" aria-hidden="true">
+            {options.map((option) => (
+                <span class="tg-segment">{option.icon ? <option.icon /> : <span>{option.label}</span>}</span>
+            ))}
+        </span>
+    </div>
+</GroupFrame>
+
+<script>
+    import '../scripts/tooltip';
+</script>

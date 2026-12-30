@@ -1,0 +1,53 @@
+---
+import Button from 'tategu/Button.astro';
+import Log from 'tategu/Log.astro';
+import LogLine from 'tategu/LogLine.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const said = [
+    { level: 'Info', source: 'shop', text: 'The page of the oak table was opened' },
+    { level: 'Info', source: 'payments', text: 'Payment 8812 was accepted, 140.00 €' },
+    { level: 'Info', source: 'mail', text: 'A message was sent: your repair is ready' },
+    { level: 'Warning', tone: 'warning' as const, source: 'payments', text: 'The bank answered in 2.4 seconds, and it is usually less than one' },
+    { level: 'Info', source: 'shop', text: 'A photograph was received, 2.1 MB, and it was made smaller' },
+    { level: 'Error', tone: 'danger' as const, source: 'payments', text: 'Payment 8813 was not accepted: the card has no more days, and the bank says that the person has to ask for another one before trying again' },
+];
+const lines = Array.from({ length: 60 }, (_, index) => ({ ...said[(index * 7 + (index >> 2)) % said.length], time: `10:${String(40 + Math.floor(index / 12)).padStart(2, '0')}:${String((index % 12) * 5).padStart(2, '0')}` }));
+const copy = { copyLabel: 'Copy this line', doneLabel: 'Copied', failText: 'It was not copied' };
+const words = { endLabel: 'Go to the last line', newLabel: 'New lines: {n}' };
+---
+
+<Example name="basic" note="Go up and press the button: the new ones are counted, and nothing moves. The button at the end of each line copies it, and the one over them copies all.">
+    <Log label="Lines of the shop" id="shop-log" max={200} class="h-80" {...words} {...copy} copyAllLabel="Copy all the lines">
+        <Button slot="start" size="small" data-older>Earlier lines</Button>
+        {lines.map(({ text, ...one }, index) => <LogLine {...one} href={`#line-${index}`}>{text}</LogLine>)}
+    </Log>
+    <div class="mt-4"><Button data-more>Three more lines arrive</Button></div>
+</Example>
+<Example name="whole-lines" note="Without a link, what is long is whole.">
+    <Log label="What the last copy said" class="max-h-80" {...words} {...copy}>
+        {lines.slice(0, 6).map(({ text, source, ...one }) => <LogLine {...one}>{text}</LogLine>)}
+    </Log>
+</Example>
+<Example name="searched" note="What was searched is marked, and one is open.">
+    <Log label="Lines with bank" class="max-h-80" {...words}>
+        {lines.filter(({ text }) => text?.includes('bank')).slice(0, 5).map(({ text = '', ...one }, index) => <LogLine {...one} href="#open" current={index === 1}>{text.split(/(bank)/).map((piece) => piece === 'bank' ? <mark>{piece}</mark> : piece)}</LogLine>)}
+    </Log>
+</Example>
+<Example name="nothing">
+    <Log label="Lines of today" emptyText="Nothing has been said today" {...words} />
+</Example>
+
+<script>
+    // What a server would draw: here, copies of the ones that are there.
+    document.addEventListener('click', ({ target }) => {
+        const list = document.querySelector('#shop-log ol');
+        if (!(target instanceof Element) || !list) return;
+        const copies = [...list.children].slice(0, 3).map((one) => one.cloneNode(true));
+        if (target.closest('[data-more]')) list.append(...copies);
+        if (target.closest('[data-older]')) list.prepend(...copies);
+    });
+</script>

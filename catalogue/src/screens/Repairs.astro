@@ -1,0 +1,121 @@
+---
+import ArrowDownWideNarrow from '@lucide/astro/icons/arrow-down-wide-narrow';
+import Copy from '@lucide/astro/icons/copy';
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import Files from '@lucide/astro/icons/files';
+import Plus from '@lucide/astro/icons/plus';
+import Trash from '@lucide/astro/icons/trash';
+import Button from 'tategu/Button.astro';
+import DatePicker from 'tategu/DatePicker.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import Loading from 'tategu/Loading.astro';
+import Menu from 'tategu/Menu.astro';
+import Panel from 'tategu/Panel.astro';
+import Skeleton from 'tategu/Skeleton.astro';
+import Toast from 'tategu/Toast.astro';
+import { type Load, lateness } from '@/lib/late';
+import RepairList from './RepairList.astro';
+import Workshop from './Workshop.astro';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+---
+
+<Workshop at="repairs">
+    <div class="@container">
+        <header class="flex flex-wrap items-center gap-x-2 gap-y-4">
+            <h1 class="mr-auto font-title text-2xl font-semibold tracking-tight">
+                Repairs <span class="font-normal text-muted tabular-nums" data-count></span>
+            </h1>
+            <div class="order-3 flex w-full flex-wrap items-center gap-2">
+                <div class="max-w-sm min-w-28 flex-1">
+                    <Field name="q" type="search" label="Search repairs" labelHidden placeholder="Search" clearLabel="Clear the search" />
+                </div>
+                <Menu
+                    id="order"
+                    label="Due date"
+                    align="end"
+                    groups={[
+                        {
+                            label: 'Order by',
+                            items: [
+                                { label: 'Due date', value: 'due', checked: true },
+                                { label: 'Customer', value: 'customer', checked: false },
+                                { label: 'Price', value: 'price', checked: false },
+                            ],
+                        },
+                    ]}
+                >
+                    <ArrowDownWideNarrow slot="icon" aria-hidden="true" />
+                </Menu>
+            </div>
+            <Button class="order-2" variant="primary" commandfor="repair" command="show-modal" disabled={Boolean(load)} data-new>
+                <Plus slot="icon" aria-hidden="true" />New repair
+            </Button>
+        </header>
+
+        {
+            load ? (
+                <RepairList server:defer {...lateness(load)}>
+                    <Loading slot="fallback" class="mt-5" label="Loading the repairs" failText="The repairs did not arrive." retryLabel="Try again" rows={8}>
+                        <div class="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-6 border-t border-line py-2.5 first:border-t-0 @2xl:grid-cols-[1.4fr_1fr_5rem_4rem]">
+                            <span><Skeleton class="w-36" /><Skeleton class="w-24 text-[0.8125rem]" /></span>
+                            <Skeleton class="w-28 @max-2xl:hidden" />
+                            <Skeleton class="w-14" />
+                            <Skeleton class="ml-auto w-10 @max-2xl:hidden" />
+                        </div>
+                    </Loading>
+                </RepairList>
+            ) : (
+                <RepairList />
+            )
+        }
+        <p class="mt-8 text-muted" data-empty hidden>No repair matches the search.</p>
+        <p class="sr-only" role="status" data-said></p>
+    </div>
+</Workshop>
+
+<Panel id="repair" title="Repair" detail="Repair" closeLabel="Close">
+    <Menu
+        slot="menu"
+        id="repair-more"
+        label="More actions"
+        icon={Ellipsis}
+        align="end"
+        groups={[
+            {
+                items: [
+                    { label: 'Duplicate', value: 'duplicate', icon: Files },
+                    { label: 'Copy the number', value: 'copy', icon: Copy },
+                ],
+            },
+            { items: [{ label: 'Delete repair', value: 'delete', icon: Trash, tone: 'danger' }] },
+        ]}
+    />
+    <form id="repair-form" novalidate>
+        <Fields>
+            <Field name="piece" label="Piece" required invalidMessage="Write which piece it is" />
+            <Field name="customer" label="Customer" required invalidMessage="Write who it belongs to" />
+            <Field name="email" type="email" label="Email" note="Optional" hint="They get a message when it is ready" invalidMessage="Write an email like name@example.com" />
+            <DatePicker name="due" label="Due" required locale="en-GB" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="Write a day, such as 8/1" />
+            <Field name="price" type="number" label="Price" suffix="€" />
+            <Field name="notes" label="Notes" multiline />
+        </Fields>
+    </form>
+    <Fragment slot="actions">
+        <Button variant="ghost" hidden data-discard>Discard changes</Button>
+        <Button type="submit" form="repair-form" variant="primary" busyLabel="Saving" doneLabel="Saved" data-save>
+            Save repair
+        </Button>
+    </Fragment>
+</Panel>
+
+<Toast label="Messages" closeLabel="Close" />
+
+<script>
+    import './repairs-screen';
+</script>

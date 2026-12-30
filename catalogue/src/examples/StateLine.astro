@@ -1,0 +1,75 @@
+---
+import Card from 'tategu/Card.astro';
+import StateLine from 'tategu/StateLine.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Charts';
+
+/** From how long each one lasts, one after another. */
+const HOUR = 3_600_000;
+function spansFrom(start: string, all: [state: string, hours: number][]) {
+    let at = Date.parse(`${start}Z`);
+    const written = () => new Date(at).toISOString().slice(0, 16);
+    return all.map(([state, hours]) => {
+        const from = written();
+        at += hours * HOUR;
+        return { state, from, to: written() };
+    });
+}
+const minutes = (all: [string, number][]) => all.map(([state, many]): [string, number] => [state, many / 60]);
+
+const phases = [
+    { value: 'awake', label: 'Awake' },
+    { value: 'rem', label: 'REM' },
+    { value: 'light', label: 'Light' },
+    { value: 'deep', label: 'Deep' },
+];
+const night = spansFrom('2027-01-07T23:12', minutes([
+    ['awake', 9], ['light', 22], ['deep', 48], ['light', 17], ['rem', 11], ['light', 31], ['awake', 3], ['light', 14], ['deep', 34], ['light', 28], ['rem', 24], ['light', 42],
+    ['awake', 6], ['light', 19], ['deep', 12], ['light', 26], ['rem', 38], ['light', 21], ['awake', 2], ['light', 16], ['rem', 29], ['light', 8], ['awake', 11],
+]));
+
+const works = [
+    { value: 'on', label: 'Worked' },
+    { value: 'slow', label: 'Slow', tone: 'warning' as const },
+    { value: 'off', label: 'Stopped', tone: 'danger' as const },
+];
+const quarter = spansFrom('2026-10-11', [['on', 24 * 19], ['off', 24 * 2], ['on', 24 * 26 + 10], ['slow', 38], ['on', 24 * 31 + 3], ['off', 1.5], ['on', 24 * 10 - 4.5]]);
+const today = [
+    ...spansFrom('2027-01-07T10:00', minutes([['on', 312], ['slow', 47], ['on', 206], ['off', 4], ['on', 190]])),
+    ...spansFrom('2027-01-08T00:30', minutes([['on', 420], ['off', 38], ['on', 111], ['off', 1]])),
+];
+const shifts = [
+    { value: 'morning', label: 'Morning' },
+    { value: 'afternoon', label: 'Afternoon' },
+    { value: 'night', label: 'Night' },
+];
+const long = [
+    { value: 'on', label: 'Drying at the temperature that was asked for' },
+    { value: 'slow', label: 'Drying, but colder than it should because the door did not close', tone: 'warning' as const },
+    { value: 'off', label: 'Stopped until somebody presses the button again', tone: 'danger' as const },
+];
+---
+
+<Example name="basic" note="Go over it with the pointer, or with Tab and the arrows. The lower, the deeper.">
+    <Card title="Last night"><StateLine label="Last night" locale="en-GB" states={phases} spans={night} emptyText="Not measured" /></Card>
+</Example>
+<Example name="many-days" note="The usual state is calm, and what was wrong is seen, also when it lasted an hour and a half.">
+    <Card title="Dust extractor, last 90 days"><StateLine label="Dust extractor, last 90 days" locale="en-GB" states={works} spans={quarter} emptyText="No data" /></Card>
+</Example>
+<Example name="last-24-hours" note="Nobody knows what happened between 22:39 and 0:30: only the floor is drawn. It has just stopped, and that is seen at the end.">
+    <StateLine label="Dust extractor, last 24 hours" locale="en-GB" from="2027-01-07T10:00" to="2027-01-08T10:00" states={works} spans={today} emptyText="No data" />
+</Example>
+<Example name="shifts" note="Hours in the way of another country.">
+    <StateLine label="Shifts of Friday" locale="en-US" from="2027-01-08" to="2027-01-09" states={shifts} spans={[{ state: 'morning', from: '2027-01-08T06:00', to: '2027-01-08T13:30' }, { state: 'afternoon', from: '2027-01-08T14:00', to: '2027-01-08T20:00' }, { state: 'night', from: '2027-01-08T20:00', to: '2027-01-08T23:00' }]} emptyText="Closed" />
+</Example>
+<Example name="long-texts">
+    <div class="max-w-xs"><StateLine label="Kiln" locale="en-GB" states={long} spans={spansFrom('2027-01-08T08:00', [['on', 3], ['slow', 1.25], ['off', 0.5], ['on', 4]])} emptyText="Nothing was measured, because the thermometer had no battery" /></div>
+</Example>
+<Example name="loading-and-nothing">
+    <div class="grid gap-8">
+        <StateLine label="Last night" locale="en-GB" states={phases} spans={[]} emptyText="Not measured" loading />
+        <StateLine label="Last night" locale="en-GB" states={phases} spans={[]} emptyText="The watch was not worn" />
+    </div>
+</Example>

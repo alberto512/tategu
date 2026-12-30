@@ -1,0 +1,37 @@
+/* The shape of what has not arrived. It is seen after 200 ms, so what is fast
+ * shows nothing, and its space is there from the start. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-bone {
+        border-radius: min(var(--tg-radius-control), 0.3125rem);
+        background: var(--tg-press);
+        animation: tg-appear 200ms var(--tg-ease-out) 200ms backwards;
+    }
+    @keyframes tg-appear {
+        from {
+            opacity: 0;
+        }
+    }
+    /* A control that waits for its value: the real one, with a bone in its place. */
+    .tg-box[data-loading] > .tg-bone {
+        position: absolute;
+        inset-inline-start: var(--tg-inset);
+        top: 50%;
+        width: min(45%, 9rem);
+        height: 0.625rem;
+        margin-top: -0.3125rem;
+        pointer-events: none;
+    }
+    .tg-box[data-loading][data-tall] > .tg-bone {
+        top: 1.0625rem;
+    }
+    .tg-box[data-loading] > :not(.tg-bone) {
+        opacity: 0;
+    }
+    @media (forced-colors: active) {
+        .tg-bone {
+            border: 1px solid GrayText;
+        }
+    }
+}

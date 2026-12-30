@@ -1,0 +1,112 @@
+---
+import Button from 'tategu/Button.astro';
+import ConfirmDialog from 'tategu/ConfirmDialog.astro';
+import Loading from 'tategu/Loading.astro';
+import SaveBar from 'tategu/SaveBar.astro';
+import Section from 'tategu/Section.astro';
+import ShareBar from 'tategu/ShareBar.astro';
+import Switch from 'tategu/Switch.astro';
+import Tabs from 'tategu/Tabs.astro';
+import Toast from 'tategu/Toast.astro';
+import { type Load, lateness } from '@/lib/late';
+import SettingsForm from './SettingsForm.astro';
+import Workshop from './Workshop.astro';
+
+interface Props {
+    load?: Load;
+}
+
+const { load } = Astro.props;
+const messages = [
+    { name: 'ready', label: 'A piece is ready', hint: 'To the customer, by email', checked: true },
+    { name: 'late', label: 'A piece is late', hint: 'To you, each morning', checked: true },
+    { name: 'waiting', label: 'Nobody comes for a piece', hint: 'To the customer, after 60 days' },
+];
+---
+
+<Workshop at="settings">
+    <div class="max-w-2xl">
+        <h1 class="mb-5 font-title text-2xl font-semibold tracking-tight">Settings</h1>
+        <Tabs label="Settings" tabs={[{ id: 'general', label: 'General' }, { id: 'messages', label: 'Messages' }, { id: 'storage', label: 'Storage' }]}>
+            <div slot="general">
+                <form id="settings" class="pt-2" novalidate data-settings>
+                    {
+                        load ? (
+                            <SettingsForm server:defer {...lateness(load)}>
+                                <Loading slot="fallback" label="Loading the settings" failText="The settings did not arrive." retryLabel="Try again">
+                                    <SettingsForm loading />
+                                </Loading>
+                            </SettingsForm>
+                        ) : (
+                            <SettingsForm />
+                        )
+                    }
+                    <SaveBar text="Not saved" saveLabel="Save changes" busyLabel="Saving" doneLabel="Saved" discardLabel="Discard" disabled={Boolean(load)} data-save />
+                </form>
+                <Section class="mt-10 border-t border-line pt-6" title="Delete the workshop" detail="Its 214 repairs go with it.">
+                    <Button slot="actions" tone="danger" commandfor="delete-workshop" command="show-modal" aria-label="Delete the workshop">Delete</Button>
+                </Section>
+            </div>
+            <div slot="messages" class="divide-y divide-line">
+                {messages.map((one) => <Switch {...one} class="py-2" />)}
+            </div>
+            <div slot="storage" class="max-w-md pt-3">
+                <p class="mb-4"><span class="font-title text-xl font-semibold tabular-nums">3.4 GB</span> <span class="text-muted">of 5 GB</span></p>
+                <ShareBar label="Storage" parts={[{ label: 'Photographs', value: 2.6 }, { label: 'Drawings', value: 0.6 }, { label: 'Invoices', value: 0.2 }]} rest={{ label: 'Free', value: 1.6 }} format={(value) => `${value} GB`} />
+            </div>
+        </Tabs>
+    </div>
+</Workshop>
+
+<ConfirmDialog id="delete-workshop" title="Delete the workshop?" confirmLabel="Delete the workshop" cancelLabel="Keep it" tone="danger" busyLabel="Deleting">
+    Its 214 repairs and their photographs are deleted too. They cannot be brought back.
+</ConfirmDialog>
+<Toast label="Messages" closeLabel="Close" />
+
+<script>
+    import { setButtonState } from 'tategu/scripts/button.ts';
+    import { closeDialog, markSaved } from 'tategu/scripts/dialog.ts';
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    /** Invented: nothing leaves the page. */
+    const SAVING_MS = 900;
+    const form = document.querySelector<HTMLFormElement>('[data-settings]');
+
+    const save = document.querySelector<HTMLButtonElement>('[data-save] [type="submit"]');
+    // It cannot be saved before its values are there.
+    const ready = () => {
+        const name = form?.querySelector<HTMLInputElement>('[name="workshop"]');
+        if (save) save.disabled = !name || name.disabled;
+    };
+    ready();
+    if (form) new MutationObserver(ready).observe(form, { childList: true, subtree: true });
+
+    form?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const button = event.submitter;
+        // The browser puts the focus on the first one that is wrong.
+        if (!form.reportValidity() || !(button instanceof HTMLElement)) return;
+        const sent = new FormData(form);
+        setButtonState(button, 'busy');
+        setTimeout(() => {
+            markSaved(form, sent);
+            setButtonState(button, 'done');
+            setTimeout(() => setButtonState(button, 'idle'), 1600);
+        }, SAVING_MS);
+    });
+
+    // The switches are saved at once, and only say it when something goes wrong.
+    document.addEventListener('tg-confirm', (event) => {
+        const dialog = event.target;
+        const button =
+            dialog instanceof HTMLDialogElement && dialog.querySelector<HTMLElement>('[data-tg-confirm]');
+        if (!(dialog instanceof HTMLDialogElement) || !button) return;
+        event.preventDefault();
+        setButtonState(button, 'busy');
+        setTimeout(() => {
+            setButtonState(button, 'idle');
+            closeDialog(dialog);
+            toast({ text: 'Here nothing is deleted', detail: 'It is only a sample.' });
+        }, SAVING_MS);
+    });
+</script>

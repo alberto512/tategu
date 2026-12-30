@@ -1,0 +1,82 @@
+---
+/** The work of the week, moved by hand. */
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import Plus from '@lucide/astro/icons/plus';
+import Avatar from 'tategu/Avatar.astro';
+import AvatarGroup from 'tategu/AvatarGroup.astro';
+import Badge from 'tategu/Badge.astro';
+import Board from 'tategu/Board.astro';
+import Button from 'tategu/Button.astro';
+import EditableText from 'tategu/EditableText.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Toast from 'tategu/Toast.astro';
+import { address } from '@/lib/screens';
+import Workshop from './Workshop.astro';
+
+interface Piece {
+    value: string;
+    title: string;
+    detail: string;
+    until: string;
+    isLate?: boolean;
+    messages?: number;
+    who?: string;
+}
+const pieces: Record<string, Piece[]> = {
+    asked: [
+        { value: '2047', title: 'Rocking chair', detail: 'Helen Marsh', until: '8 Jan', messages: 1 },
+        { value: '2046', title: 'Frame with a broken corner', detail: 'Pau Serra', until: '12 Jan' },
+        { value: '2048', title: 'Two stools of the same set', detail: 'Lena Fischer', until: '15 Jan' },
+        { value: '2050', title: 'Writing desk with a leather top that has come loose', detail: 'Ravi Menon', until: '19 Jan', messages: 4 },
+        { value: '2051', title: 'Cot', detail: 'Sofia Lund', until: 'No date' },
+    ],
+    bench: [
+        { value: '2041', title: 'Oak side table', detail: 'Nora Lindqvist', until: '8 Jan', messages: 6, who: 'Amina Diallo' },
+        { value: '2038', title: 'Walnut chair with a rope seat', detail: 'Tomas Reuter', until: '18 Dec', isLate: true, messages: 2, who: 'Ines Duarte' },
+        { value: '2043', title: 'Twelve chairs for the school', detail: 'Haga school', until: '15 Jan', messages: 11, who: 'Jonas Beck' },
+        { value: '2044', title: 'Mirror frame', detail: 'Tomas Reuter', until: '9 Jan', who: 'Amina Diallo' },
+    ],
+    dry: [
+        { value: '2035', title: 'Extending table', detail: 'Eva Nyström', until: '23 Dec', who: 'Amina Diallo' },
+        { value: '2036', title: 'Pine chest, second coat', detail: 'Iris Okafor', until: '9 Jan', messages: 1, who: 'Jonas Beck' },
+    ],
+    ready: [
+        { value: '2031', title: 'Drawer that did not run', detail: 'Iris Okafor', until: '22 Dec', who: 'Ines Duarte' },
+        { value: '2029', title: 'Beech stool', detail: 'Pau Serra', until: '23 Dec', messages: 3, who: 'Jonas Beck' },
+        { value: '2027', title: 'Sewing box', detail: 'Karin Ek', until: '19 Dec', isLate: true, messages: 2, who: 'Amina Diallo' },
+    ],
+};
+const labels = { asked: 'Asked for', bench: 'On the bench', dry: 'Drying', ready: 'Ready' };
+const columns = Object.entries(labels).map(([value, label]) => ({ value, label, items: (pieces[value] ?? []).map((one) => ({ ...one, href: address('repair', Astro.url) })) }));
+const people = ['Amina Diallo', 'Ines Duarte', 'Jonas Beck'].map((name) => ({ name }));
+---
+
+<Workshop at="repairs">
+    <PageHeader title="Week before the holidays">
+        <EditableText slot="title" name="title" label="Name of the board" value="Week before the holidays" size="large" required />
+        <AvatarGroup slot="actions" class="me-2" size="small" id="who" label="Who works this week" align="end" people={people} moreText="{n} more" />
+        <Button slot="actions" variant="primary" href={address('estimate', Astro.url)}><Plus slot="icon" aria-hidden="true" />New piece</Button>
+    </PageHeader>
+    <Board id="work" label="Pieces of the week" columns={columns} menuLabel="More" moveLabel="Move to" upLabel="Up" downLabel="Down" emptyText="Nothing here">
+        {(piece: Piece) => (
+            <Fragment>
+                {piece.isLate ? <Badge tone="danger">{piece.until}, late</Badge> : <span>{piece.until}</span>}
+                {piece.messages && <span class="inline-flex items-center gap-1.5 tabular-nums"><MessageCircle class="size-3.5" aria-hidden="true" />{piece.messages}<span class="sr-only"> messages</span></span>}
+                {piece.who && <Avatar class="ms-auto" name={piece.who} size="small" alone />}
+            </Fragment>
+        )}
+    </Board>
+</Workshop>
+<Toast label="Messages" closeLabel="Close" />
+
+<script>
+    import type { MoveDetail } from 'tategu/scripts/order.ts';
+    import { toast } from 'tategu/scripts/toast.ts';
+
+    document.addEventListener('tg-move', (event) => {
+        const { from, to, restore } = (event as CustomEvent<MoveDetail>).detail;
+        // Its order inside a column is seen: nothing has to be said.
+        if (from === to || to !== 'ready') return;
+        toast({ text: 'It is ready, and the customer was told', action: { label: 'Undo', run: restore } });
+    });
+</script>

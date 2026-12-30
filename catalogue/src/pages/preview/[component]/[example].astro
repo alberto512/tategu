@@ -1,0 +1,17 @@
+---
+/** One example alone, as large as its window. With "all", every example of a component. */
+import Preview from '@/layouts/Preview.astro';
+import { components } from '@/lib/examples';
+
+const { component, example = '' } = Astro.params;
+const found = components.find(({ slug }) => slug === component);
+
+if (!found || !(example === 'all' || found.examples.some(({ name }) => name === example)))
+    return new Response('Not found', { status: 404 });
+
+if (example !== 'all') Astro.locals.example = example;
+---
+
+<Preview title={`${component}/${example}`}>
+    <main id="example" data-measure><found.Examples /></main>
+</Preview>

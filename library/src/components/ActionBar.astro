@@ -1,0 +1,88 @@
+---
+/**
+ * What a page ends in, always at hand: a figure or a few words, and what is done with it.
+ *
+ * @also sticky footer, checkout bar, call to action
+ * @use Last in a page that is one task: the total of an order and "Pay", an estimate and "Accept". It stays at the foot of the window while the page is longer, and rests at the end of the page. As wide as what it is inside of. One or two actions.
+ * @avoid For a form that saves its changes use SaveBar, and for several things that were chosen SelectionBar. In a Dialog or a Panel use their `actions`. In a page that is only read, put the button where it is needed.
+ * @example
+ * <ActionBar value="184.00 €" label="Total, with delivery"><Button variant="primary" href="/checkout">Go to pay</Button></ActionBar>
+ * @slot default - The actions: the main one last.
+ * @slot label - In place of `label`, for what changes: a SaveState.
+ * @script In a part that `refreshParts` draws again, give that part `class="contents"`: the bar only stays in sight as far as what it is inside of goes.
+ * @script To change the figure: `bar.querySelector('[data-tg-value]').textContent = total`. It is not read aloud each time: say it with a toast when it matters.
+ */
+import '../styles/parts/float.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What leads: a total, a name, how many there are. */
+    value?: string;
+    /** What it is, smaller and under it. */
+    label?: string;
+}
+
+const { value, label, class: className, ...rest } = Astro.props;
+const hasLabel = label || Astro.slots.has('label');
+---
+
+<div class:list={['tg-action-bar tg-float', className]} {...rest}>
+    <div class="tg-action-bar-words">
+        {value && <p class="tg-action-bar-value" data-tg-value>{value}</p>}
+        {hasLabel && <div class="tg-action-bar-label"><slot name="label">{label}</slot></div>}
+    </div>
+    <div class="tg-action-bar-actions"><slot /></div>
+</div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-action-bar {
+        position: sticky;
+        bottom: calc(var(--tg-bottom, 0px) + max(0.75rem, env(safe-area-inset-bottom)));
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        justify-content: space-between;
+        box-sizing: border-box;
+        margin-block-start: 2rem;
+        /* Its words are nearly on the edge of the page, and its surface goes a little out of it. */
+        margin-inline: -0.5rem;
+        padding-block: 0.5rem;
+        padding-inline: 1rem 0.5rem;
+        border-radius: min(var(--tg-radius-control) + 0.5rem, var(--tg-radius-control) * 2);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    /* What gets the focus is not left under it. */
+    :root:has(.tg-action-bar) {
+        scroll-padding-bottom: calc(var(--tg-bottom, 0px) + var(--tg-height) + 3rem);
+    }
+    .tg-action-bar-words {
+        flex: 1 1 8rem;
+        min-width: 0;
+    }
+    .tg-action-bar-value {
+        margin: 0;
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: var(--tg-leading-title);
+        overflow-wrap: anywhere;
+    }
+    .tg-action-bar-label {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.125rem;
+    }
+    .tg-action-bar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        max-width: 100%;
+    }
+}
+</style>

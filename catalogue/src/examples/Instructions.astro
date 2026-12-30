@@ -1,0 +1,43 @@
+---
+import Button from 'tategu/Button.astro';
+import CodeBlock from 'tategu/CodeBlock.astro';
+import Field from 'tategu/Field.astro';
+import Instructions from 'tategu/Instructions.astro';
+import Kbd from 'tategu/Kbd.astro';
+import Link from 'tategu/Link.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="basic">
+    <Instructions label="How to oil a table" class="max-w-prose">
+        <li>Sand along the grain, and take the dust away with a dry cloth.</li>
+        <li>Give a thin coat, and wait a quarter of an hour. In winter the oil is thicker and needs twice as long, so do not hurry it.</li>
+        <li>Take away what the wood did not drink.</li>
+    </Instructions>
+</Example>
+<Example name="with-controls" note="Each step can have a title, a text and what it needs.">
+    <Instructions label="How to connect the calendar" class="max-w-lg">
+        <li>
+            <h3>Open the settings of your calendar</h3>
+            <p class="text-muted">They are under your name, in <Link href="#settings">Other calendars</Link>.</p>
+        </li>
+        <li>
+            <h3>Paste this address there</h3>
+            <CodeBlock code="https://example.com/calendar/2041.ics" copyLabel="Copy the address" doneLabel="Copied" failText="It was not copied" />
+        </li>
+        <li>
+            <h3>Write the code that it gives you</h3>
+            <Field label="Code" name="code" />
+            <Button variant="primary">Connect it</Button>
+        </li>
+    </Instructions>
+</Example>
+<Example name="going-on" note="It goes on from another list, up to two figures.">
+    <Instructions label="The last steps" start={9} class="max-w-prose">
+        <li>Print the label. <Kbd keys={['mod', 'P']} /></li>
+        <li>Leave it at the door before nine.</li>
+    </Instructions>
+</Example>

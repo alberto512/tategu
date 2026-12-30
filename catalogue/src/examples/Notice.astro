@@ -1,0 +1,29 @@
+---
+import Button from 'tategu/Button.astro';
+import Notice from 'tategu/Notice.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Feedback';
+---
+
+<Example name="tones">
+    <div class="grid max-w-lg gap-3">
+        <Notice>The workshop is closed from 24 December to 6 January.</Notice>
+        <Notice tone="ok">The receipt was sent to nora@example.com.</Notice>
+        <Notice tone="warning">There is wood for only two more shelves.</Notice>
+        <Notice tone="danger">The label did not print.</Notice>
+    </div>
+</Example>
+<Example name="with-action" note="Say what happened and what can be done.">
+    <div class="grid max-w-lg gap-3">
+        <Notice tone="danger" title="The receipt was not sent">
+            The address nora@mail does not exist.
+            <Button slot="actions" size="small">Change the address</Button>
+        </Notice>
+        <Notice tone="warning">
+            This piece has been here for 90 days.
+            <Button slot="actions" size="small">Send a reminder</Button>
+        </Notice>
+    </div>
+</Example>

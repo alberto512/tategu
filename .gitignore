@@ -1,0 +1,16 @@
+# Private working material: references, brief, taste and decisions. Never commit it.
+/docs/
+
+# Node and Astro
+node_modules/
+dist/
+.astro/
+
+# Environment
+.env
+.env.*
+
+# Editors and macOS
+.idea/
+.vscode/
+.DS_Store

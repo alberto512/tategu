@@ -1,0 +1,141 @@
+---
+/**
+ * What has happened to one thing, or will happen, in its order.
+ *
+ * @also history, audit trail
+ * @use For the history of an order, a customer or a document, in its Panel or its page.
+ * @avoid For steps that somebody has to go through use Steps. For things that are opened use List. With only the dates and no words, use Facts. For how long it was in each state use StateLine.
+ * @example
+ * <Timeline label="History" items={[{ title: 'Ready to collect', time: '14 January', upcoming: true }, { title: 'Glued and clamped', time: '8 January, 10:40', datetime: '2027-01-08T10:40', detail: 'Two days to dry' }]} />
+ */
+
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import TriangleAlert from '@lucide/astro/icons/triangle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+
+export interface TimelineItem {
+    title: string;
+    /** As it is read. */
+    time: string;
+    /** For machines, as `2027-01-08T10:40`. */
+    datetime?: string;
+    detail?: string;
+    href?: string;
+    /** Only for what is out of the ordinary. It is only seen: the title has to say it too. */
+    tone?: 'ok' | 'warning' | 'danger';
+    /** It has not happened yet. It is only seen: the date has to say it too. */
+    upcoming?: boolean;
+}
+
+interface Props extends HTMLAttributes<'ol'> {
+    /** Only read aloud. */
+    label: string;
+    /** In the order in which they are seen: the newest first, or last. */
+    items: TimelineItem[];
+}
+
+const { label, items, class: className, ...rest } = Astro.props;
+const icons = { ok: CircleCheck, warning: TriangleAlert, danger: CircleAlert };
+---
+
+<ol class:list={['tg-timeline', className]} role="list" aria-label={label} {...rest}>
+    {items.map(({ title, time, datetime, detail, href, tone, upcoming }) => {
+        const Icon = tone && icons[tone];
+        return (
+            <li class="tg-moment" data-tone={tone} data-upcoming={upcoming || undefined}>
+                <span class="tg-moment-mark" aria-hidden="true">{Icon && <Icon />}</span>
+                <p class="tg-moment-title">{href ? <a class="tg-link" href={href}>{title}</a> : title}</p>
+                <time datetime={datetime}>{time}</time>
+                {detail && <p class="tg-moment-detail">{detail}</p>}
+            </li>
+        );
+    })}
+</ol>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-timeline {
+        margin: 0;
+        padding: 0;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+        list-style: none;
+    }
+    .tg-moment {
+        position: relative;
+        display: grid;
+        /* A long date takes two lines before it leaves its title without room. */
+        grid-template-columns: 1rem minmax(0, 1fr) fit-content(40%);
+        column-gap: 0.75rem;
+        padding-bottom: 1.25rem;
+    }
+    .tg-moment:last-child {
+        padding-bottom: 0;
+    }
+    /* From one mark to the next one, without touching them. */
+    .tg-moment:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        top: calc(var(--tg-leading) + 0.125rem);
+        bottom: 0.125rem;
+        inset-inline-start: calc(0.5rem - 0.5px);
+        width: 1px;
+        background: var(--tg-line);
+    }
+    .tg-moment-mark {
+        display: grid;
+        place-items: center;
+        height: var(--tg-leading);
+    }
+    .tg-moment-mark:empty::before {
+        content: '';
+        width: 0.4375rem;
+        height: 0.4375rem;
+        border-radius: 50%;
+        background: color-mix(in oklab, var(--tg-ink) 45%, transparent);
+    }
+    .tg-moment[data-upcoming] > .tg-moment-mark:empty::before {
+        background: transparent;
+        box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--tg-ink) 45%, transparent);
+    }
+    .tg-moment-mark > svg {
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 2;
+    }
+    .tg-moment > p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-moment-title {
+        font-weight: 500;
+    }
+    .tg-moment[data-upcoming] > .tg-moment-title {
+        color: var(--tg-muted);
+        font-weight: 400;
+    }
+    .tg-moment > time {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+    .tg-moment > .tg-moment-detail {
+        grid-column: 2 / -1;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-moment[data-tone='ok'] > .tg-moment-mark {
+        color: var(--tg-ok);
+    }
+    .tg-moment[data-tone='warning'] > .tg-moment-mark {
+        color: var(--tg-warning);
+    }
+    .tg-moment[data-tone='danger'] > .tg-moment-mark {
+        color: var(--tg-danger);
+    }
+}
+</style>

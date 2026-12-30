@@ -1,0 +1,215 @@
+---
+/**
+ * The same fields several times: the lines of an invoice, the steps of a recipe. They are added, taken out and put in order.
+ *
+ * @also field array
+ * @use In a form, when nobody knows how many there will be. Its content is one function, that draws a line: it is called with each one of `rows`, and once more for the empty one, with `row` undefined. Every `name` has the key inside, as `lines[${key}].text`, and so has any other `id`, as `more-${key}`. Several fields go side by side with `@lg:`, which is the width of the Repeater, and under it one below another.
+ * @avoid When each one is long, use a List and a Panel. For words alone use Combobox with `multiple` and `addLabel`. It does not go inside another one.
+ * @example
+ * <Repeater label="Lines" rows={lines} addLabel="Add a line" removeLabel="Take out" moveLabel="Move" upLabel="Up" downLabel="Down">
+ *     {(row: { text: string } | undefined, key: string) => <Field label="What" name={`lines[${key}].text`} value={row?.text} />}
+ * </Repeater>
+ * @slot head - What each column is, in the same grid as a line. It is only seen: each field keeps its own `label`.
+ * @script In the server, `readLines(await request.formData(), 'lines')` from `tategu/scripts/form.ts` gives them in the order that is seen, as `[{ text: '…' }]`. To send them back with an error, give them again as `rows`, each one with its own `error`. Without scripts there are only the lines that were drawn. It sends `tg-remove` when one is taken out: `event.detail.restore()` puts it back (its type is `RemoveDetail`, from `tategu/scripts/repeater.ts`). No toast has to say it: it is seen, and nothing is saved yet. It sends `change` too. The handle is dragged, moved with the arrows, or pressed to choose up or down. After Back, a browser that asks for the page again does not have the lines that were added.
+ */
+import '../styles/parts/field.css';
+import GripVertical from '@lucide/astro/icons/grip-vertical';
+import Plus from '@lucide/astro/icons/plus';
+import X from '@lucide/astro/icons/x';
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+import Mover from './parts/Mover.astro';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What they are. */
+    label: string;
+    labelHidden?: boolean;
+    /** What each one has. An empty list starts with none. */
+    rows: unknown[];
+    addLabel: string;
+    removeLabel: string;
+    /** They can be put in order: the name of the handle, such as "Move". */
+    moveLabel?: string;
+    /** Always with `moveLabel`: what its handle offers when it is pressed, for who does not drag. */
+    upLabel?: string;
+    downLabel?: string;
+    /** With these, none can be taken out. Give at least as many `rows`. */
+    min?: number;
+    /** Nor more. */
+    max?: number;
+    /** What it says when there are none. */
+    emptyText?: string;
+}
+
+const { label, labelHidden, rows, addLabel, removeLabel, moveLabel, upLabel, downLabel, min = 0, max, emptyText, class: className, ...rest } = Astro.props;
+const draw = (row: unknown, key: number | 'new') => Astro.slots.render('default', [row, key]);
+const lines = await Promise.all(rows.map((row, index) => draw(row, index)));
+const empty = await draw(undefined, 'new');
+---
+
+<div class:list={['tg-repeater', className]} role="group" aria-label={label} data-tg-repeater data-min={min} data-max={max} data-next={rows.length} {...rest}>
+    <p class="tg-field-label" data-hidden={labelHidden || undefined} aria-hidden="true">{label}</p>
+    {Astro.slots.has('head') && <div class="tg-repeater-head" data-move={moveLabel ? '' : undefined} aria-hidden="true"><div class="tg-repeater-fields"><slot name="head" /></div></div>}
+    <ol class="tg-repeater-lines" role="list" data-move={moveLabel ? '' : undefined} data-tg-lines>
+        {lines.map((html, index) => <li class="tg-repeater-line"><div class="tg-repeater-fields" role="group" aria-label={`${label}: ${index + 1}`} set:html={html} /></li>)}
+    </ol>
+    {emptyText && <p class="tg-repeater-empty">{emptyText}</p>}
+    <Button class="tg-repeater-add" data-tg-add data-waits hidden={max !== undefined && rows.length >= max}><Plus slot="icon" aria-hidden="true" />{addLabel}</Button>
+    <template data-tg-line><li class="tg-repeater-line"><div class="tg-repeater-fields" role="group" set:html={empty} /></li></template>
+    {moveLabel && <Mover moveLabel={moveLabel} upLabel={upLabel} downLabel={downLabel} />}
+    <template data-tg-tools>
+        {moveLabel && <IconButton class="tg-repeater-move" label={moveLabel} tooltip={false} data-tg-move><GripVertical aria-hidden="true" /></IconButton>}
+        <IconButton class="tg-repeater-remove" label={removeLabel} tooltip={false} data-tg-remove><X aria-hidden="true" /></IconButton>
+    </template>
+</div>
+
+<script>
+    import '../scripts/repeater';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-repeater {
+        container-type: inline-size;
+        --tg-move: calc(var(--tg-height) - 0.5rem);
+        --tg-between: 0.5rem;
+        min-width: 0;
+    }
+    .tg-repeater > .tg-field-label {
+        margin: 0 0 0.375rem;
+    }
+    .tg-repeater > .tg-field-label[data-hidden] {
+        display: none;
+    }
+    .tg-repeater-lines {
+        display: grid;
+        /* The space between them is of each one, so that it opens and closes with it. */
+        margin: 0 0 calc(var(--tg-between) * -1);
+        padding: 0;
+        list-style: none;
+    }
+    @media (pointer: coarse) {
+        .tg-repeater {
+            --tg-move: var(--tg-height);
+        }
+    }
+    /* Where each one takes two lines, it is seen where it ends. */
+    @container (width < 32rem) {
+        .tg-repeater-lines:has(.tg-field ~ .tg-field:not([popover] *, dialog *)) {
+            --tg-between: 1.25rem;
+        }
+    }
+    .tg-repeater-lines:empty {
+        display: none;
+    }
+    /* The places of the handle and the cross are there before their script arrives. */
+    .tg-repeater-line,
+    .tg-repeater-head {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--tg-height);
+        gap: 0.125rem;
+        align-items: start;
+    }
+    .tg-repeater-line {
+        box-sizing: border-box;
+        padding-bottom: var(--tg-between);
+    }
+    .tg-repeater-lines[data-move] > .tg-repeater-line,
+    .tg-repeater-head[data-move] {
+        grid-template-columns: var(--tg-move) minmax(0, 1fr) var(--tg-height);
+        margin-inline-start: calc((1rem - var(--tg-move)) / 2);
+    }
+    .tg-repeater-fields {
+        grid-row: 1;
+        min-width: 0;
+    }
+    :is(.tg-repeater-lines, .tg-repeater-head)[data-move] .tg-repeater-fields {
+        grid-column: 2;
+    }
+    .tg-repeater .tg-repeater-line > .tg-button {
+        grid-row: 1;
+        color: var(--tg-muted);
+    }
+    /* Beside the control, and not beside its label. */
+    .tg-repeater .tg-repeater-line:has(.tg-field-head:not([data-hidden], [popover] *, dialog *)) > .tg-button {
+        margin-top: 1.5625rem;
+    }
+    .tg-repeater-head {
+        margin-bottom: 0.25rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        line-height: 1rem;
+    }
+    .tg-repeater:has(> .tg-repeater-lines:empty) > .tg-repeater-head {
+        display: none;
+    }
+    /* The cross, and not its invisible box, ends where the rest of the fields do. */
+    .tg-repeater-line,
+    .tg-repeater-head {
+        margin-inline-end: calc((1.25rem - var(--tg-height)) / 2);
+    }
+    .tg-repeater-line > .tg-repeater-remove {
+        grid-column: -2 / -1;
+    }
+    .tg-repeater .tg-repeater-line > .tg-repeater-move {
+        grid-column: 1;
+        width: var(--tg-move);
+        aspect-ratio: auto;
+        cursor: grab;
+        touch-action: none;
+    }
+    .tg-repeater-line[data-moving] {
+        z-index: 1;
+    }
+    .tg-repeater .tg-repeater-line[data-moving] > .tg-repeater-move {
+        cursor: grabbing;
+        color: var(--tg-ink);
+    }
+    /* While one is moved, it is nearer than the rest. */
+    .tg-repeater-line::before {
+        content: '';
+        position: absolute;
+        inset: -0.25rem -0.25rem calc(var(--tg-between) - 0.25rem);
+        z-index: -1;
+        border-radius: calc(var(--tg-radius-box) + 0.25rem);
+        opacity: 0;
+        background: var(--tg-held);
+        box-shadow: var(--tg-shadow-float);
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-repeater-line[data-moving]::before {
+        opacity: 1;
+    }
+    .tg-repeater-lines + .tg-repeater-empty {
+        margin: 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-repeater-lines:not(:empty) + .tg-repeater-empty {
+        display: none;
+    }
+    .tg-repeater > .tg-repeater-add {
+        /* Over the space that the last line leaves under it. */
+        position: relative;
+        margin-top: 0.75rem;
+    }
+    .tg-repeater > .tg-repeater-add[hidden] {
+        display: none;
+    }
+    /* Its place is there before its script arrives, as the ones of the handle and the cross. Not with
+     * `hidden`, that Tailwind takes out of the page whatever is said here. */
+    .tg-repeater > .tg-repeater-add[data-waits] {
+        visibility: hidden;
+    }
+    @media (scripting: none) {
+        .tg-repeater > .tg-repeater-add[data-waits] {
+            display: none;
+        }
+    }
+}
+</style>

@@ -1,0 +1,62 @@
+---
+import Button from 'tategu/Button.astro';
+import Meter from 'tategu/Meter.astro';
+import Table from 'tategu/Table.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="bars">
+    <div class="grid gap-5">
+        <Meter label="Hours this week" value={26} max={40} text="26 / 40 h" />
+        <Meter label="Oak" value={82} text="82 of 100 boards" goal={{ value: 20, label: 'Order more at 20' }} />
+        <Meter label="Budget of the wardrobe" value={1340} max={1200} text="1,340 / 1,200 €" tone="danger" />
+        <Meter label="Wax" value={0} max={6} text="None" />
+    </div>
+</Example>
+<Example name="a-good-zone" note="When too little and too much are both wrong.">
+    <div class="grid gap-5">
+        <Meter label="Water in the wood" value={11} max={20} text="11 %" zone={{ from: 8, to: 12, label: 'Good between 8 and 12 %' }} />
+        <Meter label="Water in the new boards" value={17} max={20} text="17 %, too wet" zone={{ from: 8, to: 12, label: 'Good between 8 and 12 %' }} tone="warning" />
+    </div>
+</Example>
+<Example name="rings">
+    <div class="flex flex-wrap gap-8">
+        <Meter shape="ring" label="of 40 hours" value={26} max={40} text="26" />
+        <Meter shape="ring" label="given back on time" value={92} text="92 %" tone="ok" />
+        <Meter shape="ring" label="boards" value={0} max={6} text="None" />
+    </div>
+</Example>
+<Example name="pieces" note="For what is counted, one by one.">
+    <div class="grid max-w-xs gap-5">
+        <Meter label="Difficulty" value={3} max={5} text="3 of 5" pieces />
+        <Meter label="Skill" value={1.5} max={3} text="Between easy and medium" pieces />
+        <Meter label="Coats of varnish" value={2} max={3} text="2 of 3" pieces tone="ok" />
+    </div>
+</Example>
+<Example name="in-a-table" note="Only the bar: what it says is in the next column, and is still read aloud.">
+    <Table label="Wood" columns={[{ label: 'Wood' }, { label: 'What is left' }, { label: 'Boards', align: 'end' }]}>
+        {([['Oak', 82, 100], ['Walnut', 14, 60], ['Beech', 31, 40]] as const).map(([wood, left, all]) => (
+            <tr><td>{wood}</td><td class="w-1/2"><Meter bare label={wood} value={left} max={all} text={`${left} of ${all}`} tone={left / all < 0.25 ? 'warning' : 'neutral'} /></td><td>{`${left} / ${all}`}</td></tr>
+        ))}
+    </Table>
+</Example>
+<Example name="progress" note="Press the button: it moves with its words.">
+    <div class="grid justify-items-start gap-4">
+        <Meter class="w-full" progress label="Photographs" value={2} max={8} text="2 of 8 sent" data-meter />
+        <Button data-more>Send one more</Button>
+    </div>
+</Example>
+
+<script>
+    import { setMeter } from 'tategu/scripts/meter.ts';
+
+    let sent = 2;
+    document.querySelector('[data-more]')?.addEventListener('click', () => {
+        const meter = document.querySelector<HTMLElement>('[data-meter]');
+        sent = sent === 8 ? 0 : sent + 1;
+        if (meter) setMeter(meter, sent, `${sent} of 8 sent`);
+    });
+</script>

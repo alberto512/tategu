@@ -1,0 +1,43 @@
+/* The words of a program, by the classes that Prism writes. Three voices and the ink: a
+ * strict CSP blocks the colours that Shiki writes in each word. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    :is(.tg-code-block, .tg-prose) :is(.token) {
+        /* Nothing of another sheet, such as a theme of Prism. */
+        background: none;
+    }
+    :is(.tg-code-block, .tg-prose)
+        :is(.token.comment, .token.prolog, .token.doctype, .token.cdata) {
+        color: color-mix(in oklab, var(--tg-muted), var(--tg-ink) 15%);
+    }
+    :is(.tg-code-block, .tg-prose)
+        :is(
+            .token.keyword,
+            .token.atrule,
+            .token.tag,
+            .token.selector,
+            .token.important,
+            .token.rule
+        ) {
+        color: color-mix(in oklab, var(--tg-accent-ink), var(--tg-ink) 25%);
+    }
+    :is(.tg-code-block, .tg-prose)
+        :is(
+            .token.string,
+            .token.char,
+            .token.attr-value,
+            .token.regex,
+            .token.url,
+            .token.inserted
+        ) {
+        color: color-mix(in oklab, var(--tg-ok), var(--tg-ink) 25%);
+    }
+    :is(.tg-code-block, .tg-prose) :is(.token.deleted) {
+        color: color-mix(in oklab, var(--tg-danger), var(--tg-ink) 25%);
+    }
+    /* What only separates. */
+    :is(.tg-code-block, .tg-prose) :is(.token.punctuation, .token.operator) {
+        color: color-mix(in oklab, var(--tg-ink) 80%, transparent);
+    }
+}

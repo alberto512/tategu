@@ -1,0 +1,71 @@
+---
+/** How the month goes. One thing leads, and the rest helps to understand it. */
+import Badge from 'tategu/Badge.astro';
+import BarChart from 'tategu/BarChart.astro';
+import Card from 'tategu/Card.astro';
+import LineChart from 'tategu/LineChart.astro';
+import Skeleton from 'tategu/Skeleton.astro';
+import Stat from 'tategu/Stat.astro';
+import Table from 'tategu/Table.astro';
+import { beLate } from '@/lib/late';
+import { address } from '@/lib/screens';
+import { repairs, showDate } from './repairs';
+
+interface Props {
+    seconds?: number;
+    failsUntil?: number;
+    /** Only its shape, while the figures arrive. */
+    loading?: boolean;
+}
+
+const { seconds = 0, failsUntil = 0, loading } = Astro.props;
+await beLate({ seconds, failsUntil });
+
+const euros = (value: number) => `${value.toLocaleString('en')} €`;
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const income = [
+    { label: 'This year', values: [2100, 2300, 1950, 2650, 3100, 2900, 3400, 1500, 3250, 3700, 3500, 4120] },
+    { label: 'Last year', values: [1800, 1900, 2100, 2000, 2500, 2600, 2400, 1300, 2700, 2900, 3000, 3300] },
+];
+const work = [
+    { label: 'Joints and glue', value: 41, current: true },
+    { label: 'Sanding and oil', value: 26 },
+    { label: 'New seats', value: 12 },
+    { label: 'Talking with customers', value: 4 },
+];
+const next = [...repairs].sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5);
+---
+
+<div class="@container">
+    <div class="grid gap-8 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:gap-5">
+        <section class="min-w-0" aria-labelledby="income">
+            <h2 class="sr-only" id="income">Income</h2>
+            <Stat size="large" label="Income" value="4,120" suffix="€" change="820 € more than last December" trend="up" tone="ok" loading={loading} />
+            <LineChart class="mt-5" label="Income each month" points={months} series={income} format={euros} emptyText="Nothing was paid yet" loading={loading} />
+        </section>
+        <div class="grid content-start gap-6 @lg:grid-cols-3 @3xl:grid-cols-1 @3xl:ps-5">
+            <Stat label="Waiting to be paid" value="640" suffix="€" change="2 invoices" href={address('invoices', Astro.url)} loading={loading} />
+            <Stat label="Repairs finished" value="28" change="5 more than in November" trend="up" tone="ok" loading={loading} />
+            <Stat label="Late" value="1" change="Walnut dining chair" href={address('repairs', Astro.url)} tone="danger" loading={loading} />
+        </div>
+    </div>
+    <div class="mt-10 grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card title="Next to finish" flush>
+            <Table label="Next to finish" columns={[{ label: 'Piece' }, { label: 'Customer', secondary: true }, { label: 'Due' }, { label: 'Price', align: 'end' }]}>
+                {next.map((repair) => loading ? (
+                    <tr>{['w-32', 'w-24', 'w-12', 'ml-auto w-10'].map((width) => <td><Skeleton class={width} /></td>)}</tr>
+                ) : (
+                    <tr>
+                        <td><a class="tg-press" href={address('repair', Astro.url)}>{repair.piece}</a></td>
+                        <td>{repair.customer}</td>
+                        <td>{repair.late ? <Badge tone="danger">{showDate(repair.due)}</Badge> : showDate(repair.due)}</td>
+                        <td>{repair.price} <span class="text-muted">€</span></td>
+                    </tr>
+                ))}
+            </Table>
+        </Card>
+        <Card class="self-start" title="Where the hours go">
+            <BarChart variant="rows" label="Hours of December by kind of work" items={work} format={(value) => `${value} h`} emptyText="No hours yet" loading={loading} />
+        </Card>
+    </div>
+</div>

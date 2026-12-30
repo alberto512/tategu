@@ -1,0 +1,30 @@
+---
+import Card from 'tategu/Card.astro';
+import ShareBar from 'tategu/ShareBar.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Charts';
+
+const wood = [
+    { label: 'Oak', value: 420 },
+    { label: 'Walnut', value: 260 },
+    { label: 'Pine', value: 140 },
+    { label: 'Cherry', value: 60 },
+    { label: 'Other', value: 25 },
+];
+const kilos = (value: number) => `${value} kg`;
+---
+
+<Example name="basic">
+    <Card title="Wood in the workshop"><ShareBar label="Wood in the workshop" parts={wood} format={kilos} /></Card>
+</Example>
+<Example name="what-is-left" note="What is free is grey.">
+    <div class="max-w-xs"><ShareBar label="Storage" parts={[{ label: 'Photographs', value: 6.2 }, { label: 'Invoices', value: 1.4 }]} rest={{ label: 'Free', value: 2.4 }} format={(value) => `${value} GB`} /></div>
+</Example>
+<Example name="loading-and-empty">
+    <div class="grid max-w-xs gap-8">
+        <ShareBar label="Storage" parts={[{ label: 'Photographs', value: 0 }, { label: 'Invoices', value: 0 }]} rest={{ label: 'Free', value: 0 }} loading />
+        <ShareBar label="Money of this month" parts={[{ label: 'Wood', value: 0 }, { label: 'Tools', value: 0 }]} format={(value) => `${value} €`} />
+    </div>
+</Example>

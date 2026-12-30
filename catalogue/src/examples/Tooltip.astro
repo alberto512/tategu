@@ -1,0 +1,17 @@
+---
+import Button from 'tategu/Button.astro';
+import Link from 'tategu/Link.astro';
+import Tooltip from 'tategu/Tooltip.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Floating';
+---
+
+<Example name="basic" note="The first one waits a little, and the next ones are there at once.">
+    <div class="flex flex-wrap items-center gap-2 pt-10">
+        <Tooltip text="Friday, 8 January 2027"><Button>8 Jan</Button></Tooltip>
+        <Tooltip text="It includes the wood and the varnish, and not the van"><Button>140 €</Button></Tooltip>
+        <Tooltip text="nora@example.com"><Link href="#nora">Nora Lindqvist</Link></Tooltip>
+    </div>
+</Example>

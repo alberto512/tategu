@@ -1,0 +1,209 @@
+/* What Panel, Dialog and ConfirmDialog have in common: a head and a foot that
+ * stay, and a body that fades where it continues. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-dialog {
+        --tg-dialog-inset: 1.5rem;
+        flex-direction: column;
+        box-sizing: border-box;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--tg-radius-surface);
+        outline: 0;
+        color: var(--tg-ink);
+        background: var(--tg-surface);
+        box-shadow:
+            inset 0 1px 0 var(--tg-glass-edge),
+            0 0 0 1px var(--tg-glass-line),
+            var(--tg-shadow-float);
+        opacity: 0;
+        /* Each kind says from where it comes. */
+        transform: var(--tg-away);
+        transition:
+            opacity 200ms var(--tg-ease-exit),
+            transform 200ms var(--tg-ease-exit),
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+    }
+    .tg-dialog[open] {
+        display: flex;
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            transform var(--tg-motion-slow) var(--tg-ease-spring),
+            display var(--tg-motion-slow) allow-discrete,
+            overlay var(--tg-motion-slow) allow-discrete;
+    }
+    /* What the server opens, until its script makes it modal. */
+    .tg-dialog[data-tg-open] {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+    }
+    @starting-style {
+        .tg-dialog[open] {
+            opacity: 0;
+        }
+    }
+    :root[data-tg-locked] {
+        overflow: hidden;
+    }
+    :root[data-tg-locked='bar'] {
+        scrollbar-gutter: stable;
+    }
+    /* The page is dimmed, but it does not move or blur. */
+    .tg-dialog::backdrop {
+        background: light-dark(
+            color-mix(in oklab, var(--tg-shadow-color) 20%, transparent),
+            color-mix(in oklab, var(--tg-shadow-color) 32%, transparent)
+        );
+        opacity: 0;
+        transition:
+            opacity 200ms var(--tg-ease-out),
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+    }
+    .tg-dialog[open]::backdrop {
+        opacity: 1;
+    }
+    @starting-style {
+        .tg-dialog[open]::backdrop {
+            opacity: 0;
+        }
+    }
+
+    .tg-dialog-head {
+        display: flex;
+        flex: none;
+        gap: 0.5rem;
+        align-items: flex-start;
+        /* The cross ends where the fields under it end. */
+        padding-block: 1.125rem 0.5rem;
+        padding-inline: var(--tg-dialog-inset)
+            max(0.625rem, calc(var(--tg-dialog-inset) - (var(--tg-height) - 0.5rem) / 2));
+    }
+    .tg-dialog-names {
+        flex: 1;
+        min-width: 0;
+        padding-block: max(0px, (var(--tg-height) - var(--tg-leading-title)) / 2);
+    }
+    .tg-dialog-title {
+        margin: 0;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        line-height: var(--tg-leading-title);
+        overflow-wrap: anywhere;
+    }
+    .tg-dialog-detail {
+        margin: 0.125rem 0 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+    .tg-dialog-tools {
+        display: flex;
+        flex: none;
+        gap: 0.125rem;
+    }
+    .tg-dialog-body {
+        flex: 1;
+        min-height: 0;
+        padding: 0.5rem var(--tg-dialog-inset) 1rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+        /* Nor does a field with the focus stay under the fade. */
+        scroll-padding-block: 2rem;
+        font-size: var(--tg-text-base);
+        line-height: calc(var(--tg-leading) * 1.1);
+    }
+    .tg-dialog-body:last-child {
+        padding-bottom: 1.5rem;
+    }
+
+    /* The question about what was not saved takes the place of the actions. */
+    .tg-dialog-foot {
+        display: grid;
+        flex: none;
+        align-items: center;
+        padding: 0.75rem var(--tg-dialog-inset) 1.25rem;
+    }
+    .tg-dialog-foot[data-empty]:not(.tg-dialog[data-asking] > *) {
+        display: none;
+    }
+    .tg-dialog-actions,
+    .tg-dialog-unsaved {
+        display: flex;
+        flex-wrap: wrap;
+        grid-area: 1 / 1;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 0;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            filter var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-dialog-answers {
+        display: flex;
+        gap: 0.5rem;
+    }
+    .tg-dialog-unsaved p {
+        flex: 1 1 8rem;
+        min-width: 0;
+        margin: 0;
+        font-size: var(--tg-text-base);
+        font-weight: 500;
+        line-height: var(--tg-leading);
+    }
+    .tg-dialog:not([data-asking]) .tg-dialog-unsaved,
+    .tg-dialog[data-asking] .tg-dialog-actions {
+        visibility: hidden;
+        opacity: 0;
+        filter: blur(3px);
+        /* Only what leaves waits: what comes takes the focus at once. */
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            filter var(--tg-motion-fast) var(--tg-ease-out),
+            visibility var(--tg-motion-fast);
+    }
+
+    @media (width < 48rem) {
+        .tg-dialog {
+            --tg-dialog-inset: 1.25rem;
+        }
+    }
+    /* Very low, as a phone on its side or a page made four times larger: all of it moves. */
+    @media (height < 24rem) {
+        .tg-dialog {
+            overflow: auto;
+        }
+        .tg-dialog-body {
+            flex: none;
+            overflow: visible;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-dialog {
+            border: 1px solid CanvasText;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-dialog,
+        .tg-dialog[open],
+        .tg-dialog-actions,
+        .tg-dialog-unsaved {
+            transform: none !important;
+            filter: none !important;
+            transition-duration: 120ms;
+        }
+    }
+}

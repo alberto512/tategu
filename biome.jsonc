@@ -1,0 +1,55 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+    "files": {
+        "includes": ["**", "!docs", "!**/dist", "!**/.astro", "!library/docs", "!library/index.md"]
+    },
+    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 100 },
+    "javascript": { "formatter": { "quoteStyle": "single" } },
+    "css": {
+        "parser": { "tailwindDirectives": true },
+        "formatter": { "enabled": true, "quoteStyle": "single" }
+    },
+    "html": { "experimentalFullSupportEnabled": true },
+    "linter": {
+        "rules": {
+            "a11y": {
+                // It asks for a <fieldset> inside role="menu", where only a group is valid.
+                "useSemanticElements": "off",
+                // It does not see a role that is an expression, as in a menu item.
+                "useAriaPropsSupportedByRole": "off",
+                // A native checkbox with role="switch" already says if it is on.
+                "useAriaPropsForRole": "off",
+                // A dialog says where its focus starts, and the rule does not see that it is one.
+                "noAutofocus": "off",
+                // The part of a tab takes the focus, so that the keyboard can go through it.
+                "noNoninteractiveTabindex": "off",
+                // The options of a Combobox never have the focus: it stays in the field.
+                "useFocusableInteractive": "off",
+                // A calendar is a <table role="grid">, as the ARIA guide writes it.
+                "noNoninteractiveElementToInteractiveRole": "off",
+                // Safari forgets that a list without its marks is a list.
+                "noRedundantRoles": "off",
+                // It does not see a name that is an expression. Axe looks at the real page.
+                "noSvgWithoutTitle": "off"
+            },
+            "complexity": {
+                // Reduced motion has to win over every state.
+                "noImportantStyles": "off"
+            },
+            "style": {
+                // From the package, `astro dev` reads its two thousand icons before the first page.
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": {
+                            "@lucide/astro": "Import each icon from its file: '@lucide/astro/icons/plus'."
+                        }
+                    }
+                },
+                // States are written in the order they win, by attribute: it reports all of them.
+                "noDescendingSpecificity": "off"
+            }
+        }
+    }
+}

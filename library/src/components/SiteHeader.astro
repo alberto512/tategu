@@ -1,0 +1,296 @@
+---
+/**
+ * The top of a public site: whose it is, its few pages, and what to do in it.
+ *
+ * @use For a site that is read: a portfolio, a shop, a project. Up to about six pages. Its line is 72rem wide, or what `--tg-site-width` says: give the same to the content, as in the example. On a phone the pages go in a list that a button opens. Also for a small application of few pages, with `variant="floating"`: a capsule of glass that stays over the page.
+ * @avoid For an application with many pages, or where people work every day, use AppShell. For the title of a page use PageHeader.
+ * @example
+ * <SiteHeader label="Main" skipLabel="Go to the content" menuLabel="Pages" items={[{ label: 'Work', href: '/work' }, { label: 'Contact', href: '/contact' }]}>
+ *     <a slot="brand" href="/">Lindqvist & Holm</a>
+ *     <Button slot="actions" variant="primary" href="/quote">Ask for a price</Button>
+ * </SiteHeader>
+ * <main id="content" tabindex="-1" class="mx-auto w-[min(72rem,100%-2.5rem)]">…</main>
+ * @slot brand - Its name or its logo, as a link to the first page.
+ * @slot actions - One button, and little more. It is seen on a phone too.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/menu.css';
+import Check from '@lucide/astro/icons/check';
+import MenuIcon from '@lucide/astro/icons/menu';
+import type { HTMLAttributes } from 'astro/types';
+import IconButton from './IconButton.astro';
+import { currentOf, saidOf } from './parts/here';
+
+export interface SiteItem {
+    label: string;
+    href: string;
+    /** Without it, it is the one whose address is this page, or is nearest over it. */
+    current?: boolean;
+}
+
+interface Props extends HTMLAttributes<'header'> {
+    /** The name of the navigation, for screen readers. */
+    label: string;
+    items: SiteItem[];
+    /** The first thing for who uses the keyboard: it goes to `#content`. */
+    skipLabel: string;
+    /** The button that opens the pages on a phone. */
+    menuLabel: string;
+    /** `floating` is a capsule of glass over the page, as wide as what it has. It always stays, and what is under it is seen through: give the first thing of the page no background of its own at its top. */
+    variant?: 'plain' | 'floating';
+    /** It stays at the top while the page moves. What a link goes to stops under it: do not add a `scroll-margin` of yours. */
+    sticky?: boolean;
+}
+
+const { label, items, skipLabel, menuLabel, variant = 'plain', sticky, class: className, ...rest } = Astro.props;
+const near = currentOf(items, Astro, true);
+---
+
+<header class:list={['tg-site', className]} data-variant={variant} data-sticky={sticky || variant === 'floating' || undefined} {...rest}>
+    <a class="tg-site-skip" href="#content">{skipLabel}</a>
+    <div class="tg-site-line">
+        <div class="tg-site-brand"><slot name="brand" /></div>
+        {items.length > 0 && (
+            <nav class="tg-site-pages tg-menu" id="tg-site-pages" popover aria-label={label} data-place="end" data-align="end">
+                <ul role="list">
+                    {items.map((item) => <li><a href={item.href} aria-current={item === near ? saidOf(item, Astro) : undefined}>{item.label}<Check class="tg-site-tick" aria-hidden="true" /></a></li>)}
+                </ul>
+            </nav>
+        )}
+        <div class="tg-site-actions"><slot name="actions" />{items.length > 0 && <span class="tg-site-menu tg-menu-place"><IconButton label={menuLabel} tooltip={false} popovertarget="tg-site-pages"><MenuIcon aria-hidden="true" /></IconButton></span>}</div>
+    </div>
+</header>
+
+<script>
+    import '../scripts/site';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-site {
+        padding-inline: max(1.25rem, (100% - var(--tg-site-width)) / 2);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-site[data-sticky] {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+    }
+    .tg-site[data-sticky][data-variant='plain'] {
+        border-bottom: 1px solid var(--tg-edge);
+        background: color-mix(in oklab, var(--tg-page) var(--tg-glass-panel), transparent);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+    }
+    /* As wide as what it has, in the middle, and round as the project is. */
+    .tg-site[data-variant='floating'] {
+        top: 0.75rem;
+        box-sizing: border-box;
+        width: fit-content;
+        max-width: calc(100% - 1.5rem);
+        margin: 0.75rem auto 0;
+        padding-inline: 1rem 0.5rem;
+        border-radius: min(var(--tg-radius-control) + 0.5rem, var(--tg-radius-control) * 2);
+        background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-bar), transparent);
+        box-shadow:
+            inset 0 1px 0 var(--tg-glass-edge),
+            0 0 0 1px var(--tg-glass-line),
+            var(--tg-shadow-float);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+    }
+    /* What a link goes to is not left under it. */
+    :root:has(.tg-site[data-sticky]) {
+        scroll-padding-top: 5rem;
+    }
+    .tg-site-skip {
+        position: absolute;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 1;
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--tg-radius-control);
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .tg-site-skip:not(:focus) {
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tg-site-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 4rem;
+        padding-block: 0.5rem;
+    }
+    .tg-site-brand {
+        flex: 1 1 0;
+        min-width: min-content;
+        font-family: var(--tg-font-title);
+        font-size: var(--tg-text-title);
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        /* A long name takes two lines on a phone: it is never cut. */
+        text-wrap: balance;
+    }
+    .tg-site-brand > a {
+        display: inline-flex;
+        gap: 0.5rem;
+        align-items: center;
+        min-height: var(--tg-height);
+        border-radius: 0.25rem;
+        color: inherit;
+        text-decoration: none;
+    }
+    .tg-site-pages ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-site-pages a {
+        display: flex;
+        align-items: center;
+        min-height: var(--tg-height);
+        padding-inline: 0.75rem;
+        border-radius: var(--tg-radius-control);
+        color: var(--tg-muted);
+        text-decoration: none;
+        transition:
+            color var(--tg-motion-fast) var(--tg-ease-out),
+            background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-site-pages a[aria-current] {
+        color: var(--tg-ink);
+        font-weight: 500;
+    }
+    @media (forced-colors: active) {
+        .tg-site-pages a[aria-current] {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+        }
+    }
+    .tg-site-tick {
+        display: none;
+        width: 1rem;
+        height: 1rem;
+        margin-inline-start: auto;
+        stroke-width: 2;
+    }
+    .tg-site-pages a:active {
+        background: var(--tg-press);
+    }
+    @media (hover: hover) {
+        .tg-site-pages a:hover {
+            color: var(--tg-ink);
+            background: var(--tg-hover);
+        }
+    }
+    .tg-site-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 0;
+        margin-inline-start: auto;
+        anchor-scope: --tg-menu;
+    }
+    .tg-site-actions > .tg-site-menu {
+        display: none;
+        flex: none;
+        /* The margin takes from the width that it would measure. */
+        max-width: none;
+        margin-inline-end: calc((1rem - var(--tg-height)) / 2);
+    }
+    .tg-site-menu > .tg-button {
+        max-width: none;
+    }
+    .tg-site[data-variant='floating'] > .tg-site-line {
+        min-height: 3.25rem;
+        padding-block: 0.375rem;
+    }
+    @media (width >= 56rem) {
+        .tg-site[data-variant='floating'] .tg-site-pages a[aria-current] {
+            background: var(--tg-groove);
+        }
+        /* It is a popover only where it does not fit: here it is part of the line. */
+        .tg-site .tg-site-pages.tg-menu {
+            position: static;
+            display: block;
+            width: auto;
+            min-width: 0;
+            max-width: none;
+            overflow: visible;
+            border: 0;
+            border-radius: 0;
+            opacity: 1;
+            color: inherit;
+            background: none;
+            filter: none;
+            transform: none;
+        }
+        /* It has only the button of the phone: the last page ends where the content does. */
+        .tg-site-line:not(:has(> .tg-site-actions > :not(.tg-site-menu))) > .tg-site-actions {
+            display: none;
+        }
+        .tg-site-line:not(:has(> .tg-site-actions > :not(.tg-site-menu))) > .tg-site-pages {
+            margin-inline-end: -0.75rem;
+        }
+        .tg-site-pages ul {
+            display: flex;
+            gap: 0.125rem;
+        }
+    }
+    @media (width < 56rem) {
+        .tg-site-line {
+            min-height: 3.5rem;
+            anchor-scope: --tg-menu;
+        }
+        .tg-site-actions {
+            anchor-scope: none;
+        }
+        .tg-site-actions > .tg-site-menu {
+            display: inline-flex;
+            anchor-scope: none;
+        }
+        .tg-site .tg-site-pages.tg-menu {
+            border: 0;
+            color: var(--tg-ink);
+            background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-panel), transparent);
+            -webkit-backdrop-filter: var(--tg-glass-filter);
+            backdrop-filter: var(--tg-glass-filter);
+            box-shadow:
+                inset 0 1px 0 var(--tg-glass-edge),
+                0 0 0 1px var(--tg-glass-line),
+                var(--tg-shadow-float);
+        }
+        .tg-site-pages ul {
+            padding: 0.375rem;
+        }
+        .tg-site-pages a {
+            border-radius: calc(var(--tg-radius-float) - 0.375rem);
+            color: var(--tg-ink);
+            font-size: 1rem;
+        }
+        .tg-site-pages a[aria-current] {
+            font-weight: 600;
+        }
+        /* As in a menu: the one where we are has a tick. */
+        [aria-current] > .tg-site-tick {
+            display: block;
+        }
+    }
+}
+</style>

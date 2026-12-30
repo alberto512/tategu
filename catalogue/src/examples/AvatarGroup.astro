@@ -1,0 +1,23 @@
+---
+import AvatarGroup from 'tategu/AvatarGroup.astro';
+import Card from 'tategu/Card.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+
+const people = ['Nora Lindqvist', 'Tomas Reuter', 'Iris Okafor', 'Pau Serra', 'Helen Marsh', 'Jonas Beck'].map((name) => ({ name, href: '#person' }));
+---
+
+<Example name="basic" note="Press it: all the names. On a phone too." tall="menu">
+    <div class="flex flex-wrap items-center gap-10">
+        <AvatarGroup id="people" label="Who is in it" people={people} moreText="{n} more" />
+        <AvatarGroup id="four" label="Who is in it" people={people.slice(0, 4)} moreText="{n} more" />
+        <AvatarGroup id="small" label="Who is in it" size="small" people={people} moreText="{n} more" />
+    </div>
+</Example>
+<Example name="on-a-card" note="Each one is cut around the next, so it is right on any background." tall="menu">
+    <Card title="Kitchen in old oak" class="max-w-sm">
+        <div class="flex items-center justify-between gap-4"><span class="text-muted">Until 18 December</span><AvatarGroup id="card-people" label="Who works on it" size="small" align="end" people={people.slice(0, 3)} moreText="{n} more" /></div>
+    </Card>
+</Example>

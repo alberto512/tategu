@@ -1,0 +1,48 @@
+---
+import DatePicker from 'tategu/DatePicker.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Forms';
+
+const words = {
+    openLabel: 'Choose a day',
+    previousLabel: 'Previous month',
+    nextLabel: 'Next month',
+    invalidMessage: 'Write a day, such as 8/1',
+    locale: 'en-GB',
+};
+---
+
+<Example name="basic" note="Write '8/1', '8 jan' or '080127', or open the calendar with the button or the arrow down." tall>
+    <div class="grid max-w-60 gap-4">
+        <DatePicker label="Due" name="due" value="2027-01-08" {...words} />
+        <DatePicker label="Collected" name="collected" note="Optional" {...words} />
+    </div>
+</Example>
+<Example name="limits" note="Only from 11 to 22 January." tall>
+    <div class="max-w-60">
+        <DatePicker label="Day of the van" name="van" hint="From 11 to 22 January" min="2027-01-11" max="2027-01-22" {...words} invalidMessage="Choose a day from 11 to 22 January" />
+    </div>
+</Example>
+<Example name="unavailable" note="The 13, the 14 and the 20 are full." tall>
+    <div class="max-w-60">
+        <DatePicker label="Collection" name="collection" value="2027-01-12" min="2027-01-11" unavailable={['2027-01-13', '2027-01-14', '2027-01-20']} {...words} invalidMessage="That day is full. Choose another one" />
+    </div>
+</Example>
+<Example name="spanish" note="Another language: its order, its names and its first day of the week." tall>
+    <div class="max-w-60" lang="es">
+        <DatePicker label="Entrega" name="entrega" value="2027-01-08" {...words} locale="es" openLabel="Elegir un día" previousLabel="Mes anterior" nextLabel="Mes siguiente" invalidMessage="Escribe un día, como 8/1" />
+    </div>
+</Example>
+<Example name="error" tall>
+    <div class="max-w-60">
+        <DatePicker label="Due" name="wrong" required error="Choose when it has to be ready" {...words} />
+    </div>
+</Example>
+<Example name="disabled-and-loading">
+    <div class="grid max-w-60 gap-4">
+        <DatePicker label="Arrived" name="arrived" value="2026-12-21" disabled {...words} />
+        <DatePicker label="Due" name="late" loading {...words} />
+    </div>
+</Example>

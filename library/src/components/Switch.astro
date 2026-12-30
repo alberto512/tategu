@@ -1,0 +1,172 @@
+---
+/**
+ * A setting that is on or off, and changes at once.
+ *
+ * @also toggle
+ * @use In settings, one under another: the words at the left and the switch at the right. Save it on `change`.
+ * @avoid In a form with its own button to send it, use Checkbox.
+ * @example
+ * <Switch label="Messages by email" name="email-messages" checked hint="When a repair changes" />
+ * @example
+ * <Row title="Two people at the counter" detail="Only on Saturdays"><Switch slot="end" label="Two people at the counter" labelHidden name="two" /></Row>
+ * @script It sends `change`. When it could not be saved, put it back and say why: `setFieldError(input, message)` from `tategu/scripts/field.ts`.
+ */
+import '../styles/parts/choice.css';
+import '../styles/parts/field.css';
+import '../styles/parts/loading.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+import { describe } from './parts/frame';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'type' | 'size' | 'id' | 'class'> {
+    label: string;
+    name: string;
+    /** Only when the page has two controls with the same name. */
+    id?: string;
+    /** Only when the words are already beside it, such as in a Row. The label is still read. */
+    labelHidden?: boolean;
+    /** What changes with it. */
+    hint?: string;
+    /** That it could not be saved. */
+    error?: string;
+    /** Its value has not arrived. Draw it again without this when it does. */
+    loading?: boolean;
+    class?: string;
+}
+
+const { label, name, id = name, labelHidden, hint, error, loading, disabled, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-field', className]}>
+    <label class="tg-choice tg-switch" data-bare={labelHidden || undefined} data-tg-target data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined}>
+        <span class="tg-choice-text">
+            <span id={`${id}-label`}>{label}</span>
+            {hint && <span class="tg-choice-hint" id={`${id}-hint`}>{hint}</span>}
+        </span>
+        <span class="tg-mark">
+            <input
+                type="checkbox"
+                role="switch"
+                {...describe(id, hint, error)}
+                name={name}
+                aria-labelledby={`${id}-label`}
+                disabled={disabled || loading}
+                {...rest}
+            />
+            <span class="tg-knob" />
+            {loading && <span class="tg-bone" />}
+        </span>
+    </label>
+    <p class="tg-field-error" id={`${id}-error`} hidden={!error}>
+        <CircleAlert aria-hidden="true" />
+        <span data-tg-error-text>{error}</span>
+    </p>
+</div>
+
+<script>
+    import '../scripts/field';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-switch {
+        --tg-switch: 1.25rem;
+        --tg-forward: 1;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+        width: 100%;
+    }
+    .tg-switch:dir(rtl) {
+        --tg-forward: -1;
+    }
+    .tg-switch .tg-mark {
+        width: calc(var(--tg-switch) * 1.75);
+        height: var(--tg-switch);
+        margin-top: 0;
+        place-items: center start;
+    }
+    .tg-choice.tg-switch[data-bare] {
+        /* Its label takes no place: neither does the space before it. */
+        column-gap: 0;
+        width: auto;
+    }
+    /* It is narrower than a finger: it is pressed before it too, and still ends where its line does. */
+    @media (pointer: coarse) {
+        .tg-choice.tg-switch[data-bare] {
+            min-width: 2.75rem;
+            justify-items: end;
+        }
+    }
+    .tg-switch .tg-mark > input {
+        /* As square or as round as the rest of the controls. */
+        border-radius: min(var(--tg-radius-control) * 1.5, var(--tg-switch) / 2);
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* Off, its groove is seen too: the light piece alone would be white on white. */
+    .tg-switch .tg-mark > input:not(:checked) {
+        background: color-mix(in oklab, var(--tg-ink) 24%, var(--tg-surface));
+        box-shadow: none;
+    }
+    @media (prefers-contrast: more) {
+        .tg-switch .tg-mark > input:not(:checked) {
+            background: color-mix(in oklab, var(--tg-ink) 56%, var(--tg-surface));
+        }
+    }
+    .tg-switch[data-loading] > .tg-mark > .tg-bone {
+        border-radius: min(var(--tg-radius-control) * 1.5, var(--tg-switch) / 2);
+    }
+    .tg-choice.tg-switch:active .tg-mark > input:not(:disabled) {
+        scale: none;
+    }
+    /* A raised light piece that goes from one side to the other. */
+    .tg-knob {
+        --tg-knob: calc(var(--tg-switch) - 0.25rem);
+        position: relative;
+        width: var(--tg-knob);
+        height: var(--tg-knob);
+        margin-inline-start: 0.125rem;
+        border-radius: max(0px, min(var(--tg-radius-control) * 1.5, var(--tg-switch) / 2) - 0.125rem);
+        background: var(--tg-knob-color);
+        box-shadow:
+            0 0 0 1px color-mix(in oklab, var(--tg-shadow-color) 28%, transparent),
+            0 1px 3px color-mix(in oklab, var(--tg-shadow-color) 30%, transparent);
+        pointer-events: none;
+        transition:
+            translate var(--tg-motion-base) var(--tg-ease-spring),
+            width var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-mark > input:checked + .tg-knob {
+        translate: calc(var(--tg-switch) * 0.75 * var(--tg-forward)) 0;
+        background: var(--tg-knob-on);
+        box-shadow: 0 1px 3px color-mix(in oklab, var(--tg-shadow-color) 30%, transparent);
+    }
+    .tg-choice[data-loading] .tg-knob {
+        display: none;
+    }
+    /* Pressed, it stretches towards where it goes. */
+    .tg-switch:active .tg-mark > input:not(:disabled) + .tg-knob {
+        width: calc(var(--tg-knob) + 0.1875rem);
+    }
+    .tg-switch:active .tg-mark > input:checked:not(:disabled) + .tg-knob {
+        translate: calc((var(--tg-switch) * 0.75 - 0.1875rem) * var(--tg-forward)) 0;
+    }
+    @media (forced-colors: active) {
+        .tg-knob {
+            background: ButtonText;
+        }
+        .tg-mark > input:checked + .tg-knob {
+            background: HighlightText;
+            forced-color-adjust: none;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-knob {
+            transition: none;
+        }
+    }
+}
+</style>

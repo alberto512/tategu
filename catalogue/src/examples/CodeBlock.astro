@@ -1,0 +1,70 @@
+---
+import { Prism } from '@astrojs/prism';
+import CodeBlock from 'tategu/CodeBlock.astro';
+import Tabs from 'tategu/Tabs.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+
+const words = { copyLabel: 'Copy the code', doneLabel: 'Copied', failText: 'It was not copied' };
+const page = `---
+import Field from 'tategu/Field.astro';
+
+// How many coats each wood needs.
+const coats = { oak: 2, walnut: 3 };
+const { wood = 'oak' } = Astro.props;
+---
+
+<form method="post">
+    <Field label="Coats" name="coats" type="number" min={1} value={coats[wood]} />
+</form>`;
+const answer = `{
+    "number": "REP-2041",
+    "title": "Oak side table",
+    "price": 140,
+    "isPaid": false,
+    "photos": ["/pictures/table.svg"]
+}`;
+const style = `.board {
+    --grain: 0.5rem;
+    border-radius: var(--grain); /* as the others */
+    background: url('/oak.svg') center;
+}`;
+const changes = `  "coats": 2,
+- "hours": 8,
++ "hours": 12,
+  "oil": "hard"`;
+const prompt = `Read the photographs of this piece and write what has to be repaired, one thing on each line, from the most urgent to the least.
+
+For each one say the wood, how many hours it takes and what it needs. If something is not seen, write "not seen" and do not guess it.`;
+---
+
+<Example name="basic">
+    <CodeBlock title="src/pages/coats.astro" code={page} {...words}><Prism lang="astro" code={page} /></CodeBlock>
+</Example>
+<Example name="command" note="One line, without a name.">
+    <CodeBlock code="pnpm add tategu" {...words} copyLabel="Copy the command" />
+</Example>
+<Example name="languages">
+    <div class="grid gap-4">
+        <CodeBlock title="GET /repairs/2041" code={answer} {...words}><Prism lang="json" code={answer} /></CodeBlock>
+        <CodeBlock title="board.css" code={style} {...words}><Prism lang="css" code={style} /></CodeBlock>
+        <CodeBlock title="What changed" code={changes} {...words}><Prism lang="diff" code={changes} /></CodeBlock>
+    </div>
+</Example>
+<Example name="long" note="A long line moves sideways, with the keyboard too. The button stays.">
+    <div class="grid max-w-sm gap-4">
+        <CodeBlock code="docker run --rm --volume workshop:/data --publish 127.0.0.1:8080:80 example/workshop:2.4.0 migrate" {...words} copyLabel="Copy the command" />
+        <CodeBlock title="src/pages/customers/[customer]/repairs/[number]/index.astro" code={page} {...words}><Prism lang="astro" code={page} /></CodeBlock>
+    </div>
+</Example>
+<Example name="wrap" note="A text to paste in another place is read whole.">
+    <CodeBlock wrap title="What to ask" code={prompt} {...words} copyLabel="Copy the text" class="max-w-lg" />
+</Example>
+<Example name="in-tabs" note="One for each way to do it.">
+    <Tabs label="Install it with" tabs={[{ id: 'pnpm', label: 'pnpm' }, { id: 'docker', label: 'Docker' }]}>
+        <CodeBlock slot="pnpm" code="pnpm add tategu" {...words} copyLabel="Copy the command" />
+        <CodeBlock slot="docker" code="RUN pnpm install --frozen-lockfile" {...words} copyLabel="Copy the line" />
+    </Tabs>
+</Example>

@@ -1,0 +1,28 @@
+---
+import Card from 'tategu/Card.astro';
+import Heatmap from 'tategu/Heatmap.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Charts';
+
+const hours = Array.from({ length: 12 }, (_, index) => `${index + 8}:00`);
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const rows = days.map((label, day) => ({
+    label,
+    values: hours.map((_, hour) => (day === 5 && hour > 5 ? null : Math.max(0, Math.round(9 * Math.sin(((hour + 1) * Math.PI) / 7) ** 2 * (1 + (day % 3) / 3)) - (day === 2 ? 4 : 0)))),
+}));
+const weeks = Array.from({ length: 24 }, (_, index) => String(index + 1));
+const people = ['Ines', 'Nora', 'Pau'].map((label, person) => ({ label, values: weeks.map((_, week) => (week > 20 ? null : ((week * 7 + person * 5) % 9) * 5)) }));
+const words = { lessLabel: 'Less', moreLabel: 'More' };
+---
+
+<Example name="basic" note="Go over it to read each one.">
+    <Card title="When people come in"><Heatmap label="Visits by day and hour" columns={hours} rows={rows} format={(value) => `${value} visits`} {...words} /></Card>
+</Example>
+<Example name="many-columns">
+    <Heatmap label="Hours by week" columns={weeks} rows={people} max={40} format={(value) => `${value} h`} {...words} />
+</Example>
+<Example name="loading">
+    <Heatmap label="Hours by week" columns={weeks} rows={people} loading {...words} />
+</Example>

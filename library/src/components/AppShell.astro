@@ -1,0 +1,650 @@
+---
+/**
+ * The frame of an application: its navigation, always in the same place, and the page.
+ *
+ * @also sidebar
+ * @use Once, in the layout. With a wide window the navigation is at the side; on a phone it is behind a button, or with `phone="bar"` in a floating bar, for two to five places.
+ * @avoid For a site that is read, such as a blog or a landing page, use SiteHeader. For parts of one page use Tabs.
+ * @example
+ * <AppShell label="Main" skipLabel="Go to the content" menuLabel="Open the menu" closeLabel="Close" groups={[{ items: [{ label: 'Repairs', href: '/repairs', icon: Hammer, count: 12 }, { label: 'Customers', href: '/customers', icon: Users }] }]}>
+ *     <a slot="brand" href="/">Harbour workshop</a>
+ *     <PageHeader title="Repairs" />
+ * </AppShell>
+ * @slot brand - The name or the logo, with a link to the first page.
+ * @slot tools - Under the name: the button of a CommandPalette, or what creates something.
+ * @slot foot - At the end of the navigation: the account, or the settings. A link in it says that it is the present page with your own `aria-current="page"`.
+ * @slot default - The page. It is drawn inside a `<main>`: do not write another one.
+ * @script A page as high as the window, such as a conversation with its box at the foot: `<div class="tg-fill">` as the only thing in it. Inside, what scrolls has `min-h-0 flex-1 overflow-y-auto`.
+ * @script With `phone="bar"`, what you leave at the foot of the window goes over the bar with `bottom: var(--tg-bottom, 0px)`. SaveBar, ActionBar, SelectionBar and Toast already do. In a page that is one task, with a bar of its own, give that page `phone="menu"`. With a fixed bar of yours, say its height in `--tg-bottom` of `:root` (with 4.25rem more over the bar of the phone) and in `scroll-padding-bottom` of `:root`: they go over it, and it does not hide what has the focus.
+ * @script With `foldLabel` and `unfoldLabel`, a button leaves the side with only its icons, for screens that need the width. It is remembered in the cookie `tg-shell`, that the server reads too, so a page that is drawn when it is asked for starts right.
+ */
+import '../styles/parts/float.css';
+import MenuIcon from '@lucide/astro/icons/menu';
+import PanelLeft from '@lucide/astro/icons/panel-left';
+import X from '@lucide/astro/icons/x';
+import IconButton from './IconButton.astro';
+import { currentOf, saidOf } from './parts/here';
+
+export interface NavItem {
+    label: string;
+    href: string;
+    icon?: typeof X;
+    /** At the end and grey, such as how many are waiting. */
+    count?: number | string;
+    /** Without it, the one whose address is the nearest to the one of the page. */
+    current?: boolean;
+}
+
+export interface NavGroup {
+    label?: string;
+    items: NavItem[];
+}
+
+interface Props {
+    /** The name of the navigation, for screen readers, such as "Main". */
+    label: string;
+    groups: NavGroup[];
+    /** The first thing for the keyboard: it jumps over the navigation. */
+    skipLabel: string;
+    /** The name of the button that opens the navigation on a phone. */
+    menuLabel: string;
+    closeLabel: string;
+    /** `bar` shows the places at the foot of a phone, and leaves the button for `tools` and `foot`. */
+    phone?: 'menu' | 'bar';
+    /** The button that leaves the side with only its icons, such as "Make the menu narrow". Every item needs its `icon`, and each Button of `tools` and `foot` too. A ThemeSwitch does not fit there. */
+    foldLabel?: string;
+    /** Needed with `foldLabel`. The same button, to bring the words back. */
+    unfoldLabel?: string;
+    class?: string;
+}
+
+const { label, groups, skipLabel, menuLabel, closeLabel, phone = 'menu', foldLabel, unfoldLabel, class: className } = Astro.props;
+const items = groups.flatMap((group) => group.items);
+if (phone === 'bar' && items.length > 5) throw new Error('AppShell: a bar has room for five places. Use phone="menu".');
+
+if (foldLabel && !unfoldLabel) throw new Error('AppShell: `foldLabel` needs an `unfoldLabel`.');
+if (foldLabel && items.some(({ icon }) => !icon)) throw new Error('AppShell: with `foldLabel` every item needs an `icon`: it is what is left.');
+// A page that was drawn before does not know who asks for it: there, the script does it.
+const isFolded = Boolean(foldLabel) && !Astro.isPrerendered && Astro.cookies.get('tg-shell')?.value === 'folded';
+
+/** With the bar, only for what is not in it. */
+const hasMenu = phone === 'menu' || Astro.slots.has('foot') || Astro.slots.has('tools');
+
+const near = currentOf(items, Astro, true);
+const isCurrent = (item: NavItem) => item === near;
+---
+
+<div class:list={['tg-shell', className]} data-phone={phone} data-folded={isFolded || undefined} data-tg-shell={foldLabel ? '' : undefined}>
+    <a class="tg-shell-skip" href="#tg-content">{skipLabel}</a>
+    <header class="tg-shell-top">
+        <div class="tg-shell-brand"><slot name="brand" /></div>
+        {hasMenu && <IconButton label={menuLabel} tooltip={false} popovertarget="tg-shell-side"><MenuIcon aria-hidden="true" /></IconButton>}
+    </header>
+    {/* It is written once: at the side when there is room, and on a phone what the button opens. */}
+    <nav class="tg-shell-side" id="tg-shell-side" aria-label={label} popover={hasMenu ? 'auto' : undefined}>
+        <div class="tg-shell-head">
+            <div class="tg-shell-brand"><slot name="brand" /></div>
+            {foldLabel && <IconButton class="tg-shell-fold" label={isFolded ? (unfoldLabel ?? '') : foldLabel} data-tg-shell-fold={isFolded ? foldLabel : unfoldLabel} data-tg-tooltip-beside><PanelLeft aria-hidden="true" /></IconButton>}
+            {hasMenu && <IconButton class="tg-shell-close" label={closeLabel} tooltip={false} popovertarget="tg-shell-side" popovertargetaction="hide"><X aria-hidden="true" /></IconButton>}
+        </div>
+        {Astro.slots.has('tools') && <div class="tg-shell-tools"><slot name="tools" /></div>}
+        <div class="tg-nav">
+            {groups.map((group) => (
+                <div class="tg-nav-group">
+                    {group.label && <p class="tg-nav-title">{group.label}</p>}
+                    <ul role="list">
+                        {group.items.map((item) => (
+                            <li>
+                                <a class="tg-nav-item" href={item.href} data-tg-tooltip={foldLabel ? '' : undefined} data-tg-tooltip-cut data-tg-tooltip-beside aria-current={isCurrent(item) ? saidOf(item, Astro) : undefined}>
+                                    {item.icon && <item.icon aria-hidden="true" />}<span class="tg-nav-label">{item.label}</span>{' '}
+                                    {item.count !== undefined && <span class="tg-nav-count" data-tg-count>{item.count}</span>}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+        </div>
+        {Astro.slots.has('foot') && <div class="tg-shell-foot"><slot name="foot" /></div>}
+    </nav>
+    <main class="tg-shell-main tg-beside" id="tg-content" tabindex="-1"><slot /></main>
+    {
+        phone === 'bar' && (
+            <nav class="tg-shell-bar tg-float" aria-label={label}>
+                {items.map((item) => (
+                    <a href={item.href} aria-current={isCurrent(item) ? saidOf(item, Astro) : undefined}>
+                        {item.icon && <item.icon aria-hidden="true" />}<span>{item.label}</span>{' '}
+                        {item.count !== undefined && <span class="tg-shell-bar-count" data-tg-count>{item.count}</span>}
+                    </a>
+                ))}
+            </nav>
+        )
+    }
+</div>
+
+<script>
+    import '../scripts/shell';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-shell {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        min-height: 100dvh;
+        font-size: var(--tg-text-base);
+        line-height: 1.25rem;
+    }
+    .tg-shell-skip {
+        position: fixed;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 60;
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--tg-radius-box);
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .tg-shell-skip:not(:focus) {
+        clip-path: inset(50%);
+        pointer-events: none;
+    }
+    .tg-shell-side {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        box-sizing: border-box;
+        width: auto;
+        height: 100dvh;
+        margin: 0;
+        padding: 1rem 0.75rem;
+        border: 0;
+        border-inline-end: 1px solid var(--tg-edge);
+        color: inherit;
+        background: none;
+    }
+    .tg-shell-head {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.25rem 0.625rem 0;
+    }
+    .tg-shell-head .tg-shell-close {
+        display: none;
+    }
+    .tg-shell .tg-shell-head > .tg-shell-fold {
+        display: none;
+    }
+    .tg-shell-fold svg:dir(rtl) {
+        scale: -1 1;
+    }
+    .tg-shell-brand {
+        min-width: 0;
+        font-family: var(--tg-font-title);
+        /* The side is narrow: a name of two words goes in one line. */
+        font-size: min(var(--tg-text-title), 1.125rem);
+        font-weight: 600;
+        line-height: var(--tg-leading-title);
+    }
+    .tg-shell-brand > a {
+        color: inherit;
+        text-decoration: none;
+    }
+    @media (pointer: coarse) {
+        .tg-shell-brand > a {
+            position: relative;
+        }
+        .tg-shell-brand > a::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem 0;
+        }
+    }
+    .tg-shell-tools {
+        display: grid;
+        gap: 0.5rem;
+    }
+    /* Its words start where the ones of the navigation do. */
+    .tg-shell .tg-shell-side .tg-shell-tools > .tg-button {
+        width: 100%;
+        padding-inline: 0.625rem;
+    }
+    /* Sunk, as a field: raised, it would look like the place where one is. */
+    .tg-shell .tg-shell-side .tg-shell-tools > .tg-button[data-variant='secondary'] {
+        background: var(--tg-groove);
+        box-shadow: none;
+    }
+    /* The one that opens a search says what to write. */
+    .tg-shell .tg-shell-side .tg-shell-tools > .tg-button[data-variant='secondary']:has(.tg-kbd):not(:hover) {
+        color: var(--tg-muted);
+    }
+    @media (hover: hover) {
+        .tg-shell .tg-shell-side .tg-shell-tools > .tg-button[data-variant='secondary']:hover:not(:disabled) {
+            background: var(--tg-press);
+        }
+    }
+    .tg-shell .tg-shell-side .tg-shell-tools > .tg-button .tg-button-face {
+        justify-content: flex-start;
+        width: 100%;
+    }
+    .tg-shell-tools .tg-kbd {
+        margin-inline-start: auto;
+    }
+    .tg-shell-foot {
+        margin-top: auto;
+    }
+    /* In line with the icons of the navigation. */
+    .tg-shell-foot :is(.tg-menu-place > .tg-button, .tg-button:only-child) {
+        padding-inline: 0.625rem;
+    }
+    .tg-shell-main {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: var(--tg-shell-width, 76rem);
+        margin-inline: auto;
+        padding: 1.75rem clamp(1rem, 4vw, 2.5rem) 4rem;
+        outline: 0;
+    }
+
+    /* A page as high as the window: a conversation, a map. What scrolls is inside it. */
+    .tg-shell:has(> .tg-shell-main > .tg-fill) {
+        height: 100dvh;
+    }
+    .tg-shell-main:has(> .tg-fill) {
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+        padding-bottom: 1rem;
+    }
+    .tg-fill {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .tg-nav {
+        flex: 0 1 auto;
+        min-height: 0;
+        margin-inline: -0.75rem;
+        padding: 0.125rem 0.75rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--tg-ink) 25%, transparent) transparent;
+    }
+    .tg-nav-group ~ .tg-nav-group {
+        margin-top: 1.25rem;
+    }
+    .tg-nav-title {
+        margin: 0 0 0.25rem;
+        padding-inline: 0.625rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-nav ul {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        /* What lights up does not touch the raised one, nor its shadow. */
+        gap: 0.25rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-nav-item {
+        display: flex;
+        gap: 0.625rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: var(--tg-height);
+        padding: 0.25rem 0.625rem;
+        border-radius: var(--tg-radius-box);
+        color: var(--tg-muted);
+        font-weight: 500;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            color var(--tg-motion-fast) var(--tg-ease-out),
+            background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-nav-item > svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-nav-label {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-nav-count {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Where one is: a raised light piece, as in everything that is chosen. */
+    .tg-nav-item[aria-current] {
+        color: var(--tg-ink);
+        background: var(--tg-raised);
+        box-shadow: var(--tg-shadow-raised);
+    }
+    @media (hover: hover) {
+        .tg-nav-item:not([aria-current]):hover {
+            color: var(--tg-ink);
+            background: var(--tg-hover);
+        }
+    }
+    .tg-nav-item:not([aria-current]):active {
+        background: var(--tg-press);
+    }
+    .tg-shell a:focus-visible {
+        outline-offset: -2px;
+    }
+
+    /* Only the icons. Nothing changes its place or its height: the edge closes over the words. */
+    @media (width >= 64rem) {
+        /* Only when it is pressed, and not each time that a page arrives. */
+        .tg-shell[data-moves] {
+            transition: grid-template-columns var(--tg-motion-base) var(--tg-ease-out);
+        }
+        .tg-shell[data-tg-shell] > .tg-shell-side {
+            overflow: clip;
+        }
+        .tg-shell[data-folded] {
+            /* The icons, their inset and the one of the side. */
+            grid-template-columns: 3.8125rem minmax(0, 1fr);
+        }
+        .tg-shell[data-tg-shell] .tg-shell-head {
+            position: relative;
+            padding-inline-end: 0;
+        }
+        /* As wide as when all is seen, also while it closes. */
+        .tg-shell[data-tg-shell] .tg-shell-head > .tg-shell-brand {
+            flex: none;
+            width: 10.5rem;
+        }
+        /* It goes with the edge, and its icon ends in the middle of the others. */
+        .tg-shell .tg-shell-head > .tg-shell-fold {
+            position: absolute;
+            inset-block-start: calc(0.25rem + (var(--tg-leading-title) - var(--tg-height)) / 2);
+            inset-inline-end: calc(0.625rem + (1rem - var(--tg-height)) / 2);
+            display: inline-grid;
+            max-width: none;
+            color: var(--tg-muted);
+        }
+        .tg-shell[data-tg-shell] .tg-nav-item,
+        .tg-shell[data-tg-shell] .tg-shell-side > :is(.tg-shell-tools, .tg-shell-foot) .tg-button {
+            overflow: clip;
+        }
+        /* In one line: what does not fit is in its tooltip. */
+        .tg-shell[data-tg-shell] :is(.tg-nav-label, .tg-nav-title, .tg-shell-tools .tg-button-text):not(dialog *, .tg-float *) {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tg-shell[data-tg-shell] :is(.tg-shell-tools .tg-button-face, .tg-shell-foot .tg-button-text) {
+            min-width: 0;
+        }
+        .tg-shell[data-moves] :is(.tg-shell-brand, .tg-nav-title, .tg-nav-label, .tg-nav-count, .tg-shell-side .tg-button-text, .tg-shell-side .tg-kbd, .tg-menu-arrow):not(dialog *, .tg-float *) {
+            transition: opacity 160ms var(--tg-ease-out) 120ms;
+        }
+        .tg-shell[data-folded] :is(.tg-shell-side .tg-shell-brand, .tg-nav-title, .tg-nav-label, .tg-nav-count, .tg-shell-side .tg-button-text, .tg-shell-side .tg-kbd, .tg-menu-arrow):not(dialog *, .tg-float *) {
+            opacity: 0;
+        }
+        .tg-shell[data-moves][data-folded] :is(.tg-shell-side .tg-shell-brand, .tg-nav-title, .tg-nav-label, .tg-nav-count, .tg-shell-side .tg-button-text, .tg-shell-side .tg-kbd, .tg-menu-arrow):not(dialog *, .tg-float *) {
+            transition: opacity 100ms var(--tg-ease-exit);
+        }
+        /* Cut, and not with "…": it would eat the letters one by one. */
+        .tg-shell[data-folded][data-tg-shell] :is(.tg-nav-label, .tg-nav-title, .tg-shell-tools .tg-button-text):not(dialog *, .tg-float *) {
+            text-overflow: clip;
+        }
+        .tg-shell[data-folded] .tg-shell-side .tg-shell-brand {
+            visibility: hidden;
+        }
+        .tg-shell[data-moves][data-folded] .tg-shell-side .tg-shell-brand:not(dialog *, .tg-float *) {
+            transition:
+                opacity 100ms var(--tg-ease-exit),
+                visibility 0s 100ms;
+        }
+        .tg-shell[data-tg-shell] .tg-shell-foot .tg-menu-place > .tg-button .tg-button-face {
+            justify-content: flex-start;
+        }
+        /* The portrait in the middle of the icons, always. */
+        .tg-shell[data-tg-shell] .tg-shell-foot .tg-menu-place > .tg-button:has(.tg-avatar) {
+            padding-inline-start: 0.375rem;
+        }
+    }
+
+    .tg-shell-top,
+    .tg-shell-bar {
+        display: none;
+    }
+    @media (width < 64rem) {
+        .tg-shell {
+            display: block;
+        }
+        .tg-shell:has(> .tg-shell-main > .tg-fill) {
+            display: grid;
+            grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+        }
+        .tg-shell-side {
+            position: fixed;
+            /* From where its button is. */
+            inset-block: 0.5rem;
+            inset-inline: auto 0.5rem;
+            display: none;
+            width: min(19rem, calc(100vw - 3.5rem));
+            height: auto;
+            max-height: none;
+            padding: 0.75rem;
+            overflow: auto;
+            border: 0;
+            border-radius: var(--tg-radius-float);
+            color: var(--tg-ink);
+            background: var(--tg-surface);
+            box-shadow:
+                inset 0 1px 0 var(--tg-glass-edge),
+                0 0 0 1px var(--tg-glass-line),
+                var(--tg-shadow-float);
+            opacity: 0;
+            transition:
+                opacity 140ms var(--tg-ease-exit),
+                display 140ms allow-discrete,
+                overlay 140ms allow-discrete;
+        }
+        .tg-shell-side:popover-open {
+            display: flex;
+            opacity: 1;
+            transform: none;
+            transition:
+                opacity var(--tg-motion-fast) var(--tg-ease-out),
+                display var(--tg-motion-slow) allow-discrete,
+                overlay var(--tg-motion-slow) allow-discrete;
+        }
+        @starting-style {
+            .tg-shell-side:popover-open {
+                opacity: 0;
+            }
+        }
+        /* All of it slides: half seen, it would be read over the title of the page. */
+        @media (prefers-reduced-motion: no-preference) {
+            .tg-shell-side {
+                --tg-away: translateX(calc(100% + 1rem));
+                opacity: 1;
+                transform: var(--tg-away);
+                transition:
+                    transform 200ms var(--tg-ease-exit),
+                    display 200ms allow-discrete,
+                    overlay 200ms allow-discrete;
+            }
+            .tg-shell-side:dir(rtl) {
+                --tg-away: translateX(calc(-100% - 1rem));
+            }
+            .tg-shell-side:popover-open {
+                transition:
+                    transform var(--tg-motion-slow) var(--tg-ease-out),
+                    display var(--tg-motion-slow) allow-discrete,
+                    overlay var(--tg-motion-slow) allow-discrete;
+            }
+            @starting-style {
+                .tg-shell-side:popover-open {
+                    opacity: 1;
+                    transform: var(--tg-away);
+                }
+            }
+        }
+        .tg-shell-side::backdrop {
+            background: transparent;
+            transition: background-color 200ms var(--tg-ease-out);
+        }
+        .tg-shell-side:popover-open::backdrop {
+            background: color-mix(in oklab, var(--tg-shadow-color) 32%, transparent);
+        }
+        @starting-style {
+            .tg-shell-side:popover-open::backdrop {
+                background: transparent;
+            }
+        }
+        :root:has(.tg-shell-side:popover-open) {
+            overflow: hidden;
+        }
+        .tg-shell-head {
+            padding-block: 0;
+            padding-inline: 0.625rem 0;
+        }
+        .tg-shell-head .tg-shell-close {
+            display: inline-grid;
+        }
+        .tg-shell-main {
+            padding-top: 1rem;
+        }
+        .tg-shell-top {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 3.25rem;
+            padding-inline: clamp(1rem, 4vw, 2.5rem);
+        }
+        .tg-shell-top > .tg-button {
+            /* The icon, and not its invisible box, is on the edge. */
+            margin-inline-end: calc((1rem - var(--tg-height)) / 2);
+        }
+        /* What else floats at the bottom goes over it: SaveBar, ActionBar, a message. */
+        :root:has(.tg-shell[data-phone='bar']) {
+            --tg-bottom: 4.25rem;
+        }
+        /* What gets the focus does not stay behind it. Any other bar over it asks for more, and wins. */
+        :where(:root:has(.tg-shell[data-phone='bar'])) {
+            scroll-padding-bottom: calc(5rem + max(0.75rem, env(safe-area-inset-bottom)));
+        }
+        .tg-shell-bar {
+            position: fixed;
+            inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
+            z-index: 30;
+            display: flex;
+            box-sizing: border-box;
+            width: calc(100% - 1.5rem);
+            max-width: 26rem;
+            margin-inline: auto;
+            padding: 0.25rem;
+            border-radius: min(var(--tg-radius-box) + 0.375rem, var(--tg-radius-box) * 2);
+            background: color-mix(in oklab, var(--tg-raised) var(--tg-glass-menu), transparent);
+        }
+        .tg-shell-bar > a {
+            position: relative;
+            display: grid;
+            flex: 1 1 0;
+            gap: 0.125rem;
+            justify-items: center;
+            min-width: 0;
+            padding: 0.4375rem 0.125rem 0.3125rem;
+            border-radius: var(--tg-radius-box);
+            color: color-mix(in oklab, var(--tg-ink) 82%, transparent);
+            font-size: var(--tg-text-small);
+            line-height: 1rem;
+            text-decoration: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tg-shell-bar > a > svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            stroke-width: 1.75;
+            transition: scale var(--tg-motion-slow) var(--tg-ease-spring);
+        }
+        .tg-shell-bar > a > span {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* Beside its picture. */
+        .tg-shell-bar > a > .tg-shell-bar-count {
+            position: absolute;
+            top: 0.25rem;
+            inset-inline-start: calc(50% + 0.75rem);
+            max-width: none;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .tg-shell-bar > a:active > svg {
+            scale: 0.88;
+        }
+        /* On glass, with more weight and colour: a piece on it would be a box in a box. */
+        .tg-shell-bar > [aria-current] {
+            color: color-mix(in oklab, var(--tg-accent-ink), var(--tg-ink) 20%);
+            font-weight: 600;
+        }
+        .tg-shell-bar > [aria-current] > svg {
+            stroke-width: 2.25;
+        }
+        .tg-shell[data-phone='bar'] > .tg-shell-main {
+            padding-bottom: 7rem;
+        }
+        .tg-shell[data-phone='bar'] > .tg-shell-main:has(> .tg-fill) {
+            padding-bottom: calc(var(--tg-bottom) + max(0.75rem, env(safe-area-inset-bottom)));
+        }
+    }
+
+    @media (forced-colors: active) {
+        .tg-nav-item[aria-current],
+        .tg-shell-bar > [aria-current] {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-shell[data-moves] {
+            transition: none;
+        }
+        .tg-shell-bar > a > svg {
+            scale: none !important;
+        }
+        .tg-shell-side {
+            transform: none !important;
+        }
+    }
+    /* So low, as on a phone at 400 %, that nothing would be left for what scrolls: the page does. */
+    @media (height < 30rem) {
+        .tg-shell:has(> .tg-shell-main > .tg-fill) {
+            height: auto;
+        }
+        .tg-shell-main:has(> .tg-fill) {
+            display: block;
+            height: auto;
+        }
+        .tg-fill .tg-messages-view {
+            overflow: visible;
+        }
+    }
+}
+</style>

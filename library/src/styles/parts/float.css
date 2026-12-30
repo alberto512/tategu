@@ -1,0 +1,30 @@
+/* The glass of what floats over the page: menus, lists, calendars and panels. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-float {
+        /* In the dark, nearer than the cards that it may be over. */
+        --tg-float: light-dark(var(--tg-raised), color-mix(in oklab, var(--tg-raised), white 7%));
+        border: 0;
+        outline: 0;
+        color: var(--tg-ink);
+        background: color-mix(in oklab, var(--tg-float) var(--tg-glass-menu), transparent);
+        -webkit-backdrop-filter: var(--tg-glass-filter);
+        backdrop-filter: var(--tg-glass-filter);
+        box-shadow:
+            inset 0 1px 0 var(--tg-glass-edge),
+            0 0 0 1px var(--tg-glass-line),
+            var(--tg-shadow-float);
+    }
+    /* On glass the line of the page is not seen. */
+    @media not (prefers-contrast: more) {
+        .tg-float {
+            --tg-edge: color-mix(in oklab, var(--tg-ink) 14%, transparent);
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-float {
+            border: 1px solid CanvasText;
+        }
+    }
+}

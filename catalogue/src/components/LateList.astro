@@ -1,0 +1,28 @@
+---
+/** A list that takes its time, or fails, to look at what waits for it. */
+import { beLate } from '@/lib/late';
+import { repairs, showDate } from '@/screens/repairs';
+
+interface Props {
+    seconds: number;
+    /** Until this moment it fails. */
+    failsUntil?: number;
+}
+
+const { seconds, failsUntil = 0 } = Astro.props;
+await beLate({ seconds, failsUntil });
+---
+
+<ul class="max-w-md">
+    {
+        repairs.slice(0, 4).map((repair) => (
+            <li class="flex justify-between gap-6 border-t border-line py-2.5">
+                <span>
+                    <span class="block font-medium">{repair.piece}</span>
+                    <span class="block text-muted">{repair.job}</span>
+                </span>
+                <span class="tabular-nums">{showDate(repair.due)}</span>
+            </li>
+        ))
+    }
+</ul>

@@ -1,0 +1,17 @@
+---
+import List from 'tategu/List.astro';
+import Pick from 'tategu/Pick.astro';
+import Row from 'tategu/Row.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="basic" note="How it goes with its bar is in SelectionBar.">
+    <List label="Woods">
+        <Row title="Oak" detail="Four boards" pressable><Pick slot="start" name="woods" value="oak" label="Choose: Oak" checked /></Row>
+        <Row title="Walnut" detail="Two boards" pressable><Pick slot="start" name="woods" value="walnut" label="Choose: Walnut" /></Row>
+        <Row title="Cherry" detail="None left"><Pick slot="start" name="woods" value="cherry" label="Choose: Cherry" disabled /></Row>
+    </List>
+</Example>

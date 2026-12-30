@@ -1,0 +1,63 @@
+/* A dialog in the middle of the page. On a phone it comes from below, near the thumb. */
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-dialog-middle {
+        position: fixed;
+        inset: 0;
+        width: calc(100vw - 1.5rem);
+        max-width: 30rem;
+        height: fit-content;
+        max-height: min(44rem, calc(100dvh - 3rem));
+        margin: auto;
+        --tg-away: translateY(0.25rem) scale(0.97);
+    }
+    .tg-dialog-middle[data-size='large'] {
+        max-width: 46rem;
+    }
+    .tg-dialog-middle[data-size='small'] {
+        max-width: 26rem;
+    }
+    @starting-style {
+        .tg-dialog-middle[open] {
+            transform: translateY(0.75rem) scale(0.94);
+        }
+    }
+    @media (width < 36rem) {
+        .tg-dialog-middle {
+            inset: auto 0.5rem 0.5rem;
+            width: calc(100vw - 1rem);
+            max-height: calc(100dvh - 3.5rem);
+            margin: 0 auto;
+        }
+        /* All of it slides, as the sheets of a phone: half seen while it moves, what it says and
+         * the page would be read one over the other. */
+        @media (prefers-reduced-motion: no-preference) {
+            .tg-dialog-middle {
+                --tg-away: translateY(calc(100% + 1rem));
+                opacity: 1;
+                transition:
+                    transform 220ms var(--tg-ease-exit),
+                    display 220ms allow-discrete,
+                    overlay 220ms allow-discrete;
+            }
+            .tg-dialog-middle[open] {
+                transition:
+                    transform var(--tg-motion-slow) var(--tg-ease-out),
+                    display var(--tg-motion-slow) allow-discrete,
+                    overlay var(--tg-motion-slow) allow-discrete;
+            }
+            @starting-style {
+                .tg-dialog-middle[open] {
+                    opacity: 1;
+                    transform: translateY(calc(100% + 1rem));
+                }
+            }
+        }
+    }
+    @media (height < 24rem) {
+        .tg-dialog-middle {
+            max-height: calc(100dvh - 1rem);
+        }
+    }
+}

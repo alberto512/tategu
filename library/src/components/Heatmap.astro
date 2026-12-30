@@ -1,0 +1,219 @@
+---
+/**
+ * When there is more and when less: days by hours, weeks by people.
+ *
+ * @use To find a pattern in many figures with two sides: up to about 24 columns and 12 rows. The more there is, the darker.
+ * @avoid To read exact figures use Table. For one line in time use LineChart or BarChart.
+ * @example
+ * <Heatmap label="Hours by day" columns={['8', '9', '10']} rows={[{ label: 'Monday', values: [2, 4, null] }]} format={(value) => `${value} h`} lessLabel="Less" moreLabel="More" />
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/loading.css';
+import '../styles/parts/said.css';
+import '../styles/parts/tooltip.css';
+import type { HTMLAttributes } from 'astro/types';
+
+export interface HeatmapRow {
+    label: string;
+    /** One for each column. `null` when there is nothing to say. */
+    values: (number | null)[];
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What it measures, for screen readers. */
+    label: string;
+    /** Their names. When there are many, some are left out. */
+    columns: string[];
+    rows: HeatmapRow[];
+    /** How a figure is written. Without it, in the language of `i18n` in the project's `astro.config`, or in English: `lang` is not read. */
+    format?: (value: number) => string;
+    /** The figure that has all the colour. Without it, the largest. */
+    max?: number;
+    /** The words of the key: from this… */
+    lessLabel: string;
+    /** …to this. */
+    moreLabel: string;
+    /** The figures have not arrived. It has the same size. */
+    loading?: boolean;
+}
+
+const LEVELS = 5;
+const { label, columns, rows, format = (value: number) => value.toLocaleString(Astro.currentLocale ?? 'en'), max, lessLabel, moreLabel, loading, class: className, ...rest } = Astro.props;
+const top = max ?? Math.max(0, ...rows.flatMap(({ values }) => values.map((value) => value || 0)));
+const levelOf = (value: number | null | undefined) => {
+    if (value === null || value === undefined || Number.isNaN(value)) return undefined;
+    return value <= 0 || !top ? 0 : Math.min(LEVELS, Math.ceil((value / top) * LEVELS));
+};
+// A name over every one, or as many as can be read: in the width of a page, and of a phone.
+const nameWidth = Math.max(...columns.map((column) => column.length)) * 7 + 8;
+const stepFor = (width: number, times = 1) => [1, 2, 3, 4, 6, 12].map((step) => step * times).find((step) => (width / columns.length) * step >= nameWidth) ?? 12;
+const every = stepFor(450);
+const everyNarrow = stepFor(230, every);
+---
+
+<div class:list={['tg-heat', className]} data-tg-heat aria-busy={loading ? 'true' : undefined} {...rest}>
+    <table class="tg-heat-table" aria-label={label} tabindex={loading ? undefined : 0}>
+        <thead>
+            <tr>
+                <td />
+                {columns.map((column, index) => <th scope="col"><span class="tg-heat-column" data-quiet={index % every !== 0 || undefined} data-wide={index % everyNarrow !== 0 || undefined}>{column}</span></th>)}
+            </tr>
+        </thead>
+        <tbody>
+            {rows.map((row) => (
+                <tr>
+                    <th scope="row">{row.label}</th>
+                    {columns.map((column, index) => {
+                        const value = loading ? undefined : row.values[index];
+                        const said = levelOf(value) === undefined ? undefined : format(value as number);
+                        return <td><span class="tg-heat-cell" data-level={levelOf(value)} data-tg-tooltip={said && `${row.label}, ${column}: ${said}`}>{said && <span class="tg-said">{said}</span>}</span></td>;
+                    })}
+                </tr>
+            ))}
+        </tbody>
+    </table>
+    <div class="tg-heat-foot">
+        <p class="tg-heat-now" role="status" data-tg-heat-now />
+        <p class="tg-heat-key" aria-hidden="true">{lessLabel}{Array.from({ length: LEVELS + 1 }, (_, level) => <span class="tg-heat-cell" data-level={level} />)}{moreLabel}</p>
+    </div>
+</div>
+
+<script>
+    import '../scripts/heat';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-heat {
+        min-width: 0;
+        container-type: inline-size;
+        font-size: var(--tg-text-small);
+        font-variant-numeric: tabular-nums;
+        line-height: 1rem;
+    }
+    .tg-heat-table {
+        /* The space around its cells is not a margin. */
+        width: calc(100% + 4px);
+        margin: 0 -2px;
+        border-radius: 0.375rem;
+        border-collapse: separate;
+        border-spacing: 2px;
+        table-layout: fixed;
+    }
+    .tg-heat-table :is(th, td) {
+        padding: 0;
+        font-weight: 400;
+    }
+    .tg-heat-table thead > tr > td {
+        width: 5.5rem;
+    }
+    .tg-heat-table th {
+        color: var(--tg-muted);
+    }
+    .tg-heat-table th[scope='row'] {
+        padding-inline-end: 0.5rem;
+        overflow: hidden;
+        text-align: start;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-heat-column {
+        display: grid;
+        justify-content: center;
+        margin-bottom: 0.125rem;
+        white-space: nowrap;
+    }
+    @container (width < 34rem) {
+        .tg-heat-table thead > tr > td {
+            width: 4.5rem;
+        }
+        .tg-heat-column[data-wide] {
+            opacity: 0;
+        }
+    }
+    .tg-heat-column[data-quiet] {
+        opacity: 0;
+    }
+    .tg-heat-cell {
+        position: relative;
+        display: block;
+        height: 1.5rem;
+        border-radius: min(var(--tg-radius-control), 0.25rem);
+        background: color-mix(in oklab, var(--tg-accent-ink) var(--tg-heat, 0%), var(--tg-groove));
+    }
+    /* Nothing to say is not a zero: only its edge. */
+    .tg-heat-table .tg-heat-cell:not([data-level]) {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--tg-groove);
+    }
+    .tg-heat-cell[data-level='1'] {
+        --tg-heat: 10%;
+    }
+    .tg-heat-cell[data-level='2'] {
+        --tg-heat: 20%;
+    }
+    .tg-heat-cell[data-level='3'] {
+        --tg-heat: 31%;
+    }
+    .tg-heat-cell[data-level='4'] {
+        --tg-heat: 42%;
+    }
+    .tg-heat-cell[data-level='5'] {
+        --tg-heat: 54%;
+    }
+    .tg-heat-table .tg-heat-cell[data-now] {
+        outline: 1.5px solid var(--tg-ink);
+    }
+    @media (hover: hover) {
+        .tg-heat-table .tg-heat-cell[data-level]:hover {
+            outline: 1.5px solid var(--tg-ink);
+        }
+    }
+    .tg-heat[aria-busy] .tg-heat-table .tg-heat-cell {
+        background: var(--tg-groove);
+        box-shadow: none;
+    }
+    .tg-heat-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        justify-content: space-between;
+        margin-top: 0.625rem;
+    }
+    /* The one that was pressed, or that the arrows are on. */
+    .tg-heat-now {
+        min-width: 0;
+        margin: 0;
+        font-size: var(--tg-text-label);
+    }
+    .tg-heat-key {
+        display: flex;
+        flex: none;
+        gap: 2px;
+        align-items: center;
+        margin: 0;
+        color: var(--tg-muted);
+    }
+    .tg-heat-key > .tg-heat-cell {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+    .tg-heat-key > .tg-heat-cell:first-child {
+        margin-inline-start: 0.375rem;
+    }
+    .tg-heat-key > .tg-heat-cell:last-child {
+        margin-inline-end: 0.375rem;
+    }
+    .tg-heat[aria-busy] .tg-heat-cell {
+        animation: tg-appear 200ms var(--tg-ease-out) 200ms backwards;
+    }
+    @media (forced-colors: active) {
+        .tg-heat-cell {
+            background: color-mix(in oklab, CanvasText calc(var(--tg-heat, 0%) * 1.5), Canvas);
+            forced-color-adjust: none;
+        }
+    }
+}
+</style>

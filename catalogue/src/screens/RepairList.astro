@@ -1,0 +1,49 @@
+---
+/** The rows. They may arrive after the page. */
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import { beLate } from '@/lib/late';
+import { repairs, showDate } from './repairs';
+
+interface Props {
+    seconds?: number;
+    failsUntil?: number;
+}
+
+const { seconds = 0, failsUntil = 0 } = Astro.props;
+await beLate({ seconds, failsUntil });
+---
+
+<ul class="group/list mt-5" data-list data-order="due">
+    {
+        repairs.map((repair) => (
+            <li
+                class="border-t border-line py-0.5 first:border-t-0 has-[[aria-pressed=true]]:border-transparent [&:has([aria-pressed=true])+li]:border-transparent"
+                data-row={JSON.stringify(repair)}
+            >
+                {/* tategu-allow: hand-made a whole row is the button, and how it looks is of the project */}
+            <button
+                    type="button"
+                    class="-mx-3 grid min-h-14 w-[calc(100%+1.5rem)] cursor-pointer grid-cols-[1fr_auto] items-center gap-x-6 rounded-box px-3 py-2.5 text-start hover:bg-hover active:bg-press aria-pressed:bg-raised aria-pressed:shadow-raised @2xl:grid-cols-[1.4fr_1fr_5rem_4rem]"
+                    commandfor="repair"
+                    command="show-modal"
+                    aria-pressed="false"
+                >
+                    <span class="min-w-0">
+                        <span class="block truncate font-medium" data-cell="piece">{repair.piece}</span>
+                        <span class="block truncate text-[0.8125rem] text-muted">
+                            <span data-cell="job">{repair.job}</span><span class="@2xl:hidden not-group-data-[order=customer]/list:hidden">, <span data-cell="customer">{repair.customer}</span></span><span data-draft hidden>, not saved</span>
+                        </span>
+                    </span>
+                    <span class="truncate @max-2xl:hidden" data-cell="customer">{repair.customer}</span>
+                    <span class="flex items-center gap-1.5 tabular-nums @max-2xl:group-data-[order=price]/list:hidden data-late:text-label data-late:font-medium data-late:text-danger" data-late={repair.late || undefined} data-due>
+                        <CircleAlert class="size-3.5 shrink-0 not-in-data-late:hidden" aria-label="Late" />
+                        <span data-cell="due">{showDate(repair.due)}</span>
+                    </span>
+                    <span class="text-right whitespace-nowrap tabular-nums @max-2xl:not-group-data-[order=price]/list:hidden">
+                        <span class="peer empty:hidden" data-cell="price">{repair.price}</span> <span class="text-muted peer-empty:hidden">€</span>
+                    </span>
+                </button>
+            </li>
+        ))
+    }
+</ul>

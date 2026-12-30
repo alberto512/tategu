@@ -1,0 +1,71 @@
+---
+/**
+ * From one day to another: two DatePicker that know about each other.
+ *
+ * @use For a stay or a holiday, in a form. The second one cannot be before the first.
+ * @avoid Over a list use FilterDates. For a period that has a name, such as "This month" or "Last year", use FilterMenu with `single`. For only one day use DatePicker.
+ * @example
+ * <DateRange label="Holiday" from={{ label: 'First day', name: 'from', value: '2027-01-08' }} to={{ label: 'Last day', name: 'to' }} orderMessage="The last day is before the first one" openLabel="Choose a day" previousLabel="Previous month" nextLabel="Next month" invalidMessage="Write a day, such as 8/1" />
+ * @script The form gets two days, as `2027-01-08`. Each one sends its own `change`.
+ */
+import type { ComponentProps } from 'astro/types';
+import DatePicker from './DatePicker.astro';
+import type { FieldFrameProps } from './parts/FieldFrame.astro';
+import GroupFrame from './parts/GroupFrame.astro';
+
+type Day = ComponentProps<typeof DatePicker>;
+
+export interface RangeDay {
+    label: string;
+    name: string;
+    id?: string;
+    /** Always as `2027-01-08`. */
+    value?: string;
+    error?: string;
+}
+
+interface Props
+    extends Omit<FieldFrameProps, 'name' | 'id' | 'note'>,
+        Pick<Day, 'min' | 'max' | 'unavailable' | 'openLabel' | 'previousLabel' | 'nextLabel' | 'invalidMessage' | 'locale' | 'loading'> {
+    from: RangeDay;
+    to: RangeDay;
+    /** What it says when the second one is before the first. */
+    orderMessage: string;
+    /** The two are needed. */
+    required?: boolean;
+    disabled?: boolean;
+    /** The id of the form that they go with, when they are out of it. */
+    form?: string;
+}
+
+const { label, labelHidden, hint, error, from, to, orderMessage, class: className, ...shared } = Astro.props;
+const id = `${from.id ?? from.name}-${to.id ?? to.name}`;
+---
+
+<GroupFrame {...{ id, name: id, label, labelHidden, hint, error }} isMultiple class:list={['tg-range', className]} data-tg-range={orderMessage}>
+    <div class="tg-range-days">
+        <DatePicker {...shared} {...from} />
+        <DatePicker {...shared} {...to} />
+    </div>
+</GroupFrame>
+
+<script>
+    import '../scripts/range';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-range-days {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+        gap: 0.75rem;
+    }
+    /* The name of the two is heavier than the name of each one. */
+    .tg-range-days .tg-field-label {
+        color: var(--tg-muted);
+        font-weight: 400;
+    }
+}
+</style>

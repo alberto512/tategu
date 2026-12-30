@@ -1,0 +1,140 @@
+/* What floats with several things to choose: the items of a Menu and of a Combobox.
+ * The one with the focus, or with `data-active` when the focus stays in a field. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-menu-list {
+        --tg-menu-edge: 0.3125rem;
+        position: relative;
+        isolation: isolate;
+        box-sizing: border-box;
+        max-height: min(24rem, calc(100dvh - 1rem));
+        padding: var(--tg-menu-edge);
+        overflow: auto;
+        overscroll-behavior: contain;
+        /* Firefox holds on to the highlight, that moves, and takes the list with it to its start. */
+        overflow-anchor: none;
+        scrollbar-width: none;
+        scroll-padding-block: 1.75rem;
+        anchor-scope: --tg-item;
+    }
+    .tg-menu-group + .tg-menu-group {
+        margin-top: 0.3125rem;
+        padding-top: 0.3125rem;
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-menu-title {
+        margin: 0;
+        padding: 0.25rem 0.5rem 0.125rem;
+        color: color-mix(in oklab, var(--tg-ink) 82%, transparent);
+        font-size: var(--tg-text-small);
+        line-height: 1.25rem;
+    }
+    .tg-item {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: var(--tg-height);
+        margin: 0;
+        padding: 0.25rem 0.5rem;
+        border: 0;
+        border-radius: calc(var(--tg-radius-float) - var(--tg-menu-edge));
+        outline: 0;
+        color: inherit;
+        background: transparent;
+        font-family: inherit;
+        font-size: var(--tg-text-base);
+        line-height: 1.25rem;
+        text-align: start;
+        text-decoration: none;
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-item-label {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-item svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.75;
+    }
+    .tg-item-icon {
+        color: var(--tg-muted);
+    }
+    /* The chosen one: a tick and more weight. No box inside the box. */
+    .tg-item[aria-checked='true'],
+    .tg-item[aria-selected='true'] {
+        font-weight: 500;
+    }
+    .tg-item:is([aria-checked='false'], [aria-selected='false']) .tg-item-check {
+        visibility: hidden;
+    }
+    .tg-item[data-tone='danger'],
+    .tg-item[data-tone='danger'] .tg-item-icon {
+        /* Over glass, a red with more weight. */
+        color: color-mix(in oklab, var(--tg-danger), var(--tg-ink) 20%);
+    }
+    .tg-item:is([aria-disabled='true'], :disabled) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* One highlight that goes along with the pointer and the arrows. */
+    .tg-item:is(:focus, :focus-within, [data-active]) {
+        anchor-name: --tg-item;
+    }
+    .tg-menu-list::before {
+        content: '';
+        position: absolute;
+        position-anchor: --tg-item;
+        top: anchor(top, 0);
+        right: var(--tg-menu-edge);
+        left: var(--tg-menu-edge);
+        z-index: -1;
+        height: anchor-size(height, 0);
+        border-radius: calc(var(--tg-radius-float) - var(--tg-menu-edge));
+        opacity: 0;
+        background: var(--tg-hover);
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-menu-list:has(.tg-item:is(:focus, :focus-within, [data-active]))::before {
+        opacity: 1;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            top 200ms var(--tg-ease-out),
+            background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    /* A finger does not go through the others until it gets to one. */
+    @media (hover: none) {
+        .tg-menu-list:has(.tg-item:is(:focus, :focus-within, [data-active]))::before {
+            transition: none;
+        }
+    }
+    .tg-menu-list:has([data-tone='danger']:focus)::before {
+        background: var(--tg-danger-soft);
+    }
+
+    @supports not (anchor-name: --x) {
+        .tg-item:is(:focus, :focus-within, [data-active]) {
+            background: var(--tg-hover);
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-item:is(:focus, :focus-within, [data-active]) {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-menu-list:has(.tg-item:is(:focus, :focus-within, [data-active]))::before {
+            transition: none;
+        }
+    }
+}

@@ -1,0 +1,19 @@
+---
+/** The lines of one part of a Diff. */
+import type { Line, Side } from './diff';
+
+interface Props {
+    lines: Line[];
+    removedLabel: string;
+    addedLabel: string;
+}
+
+const { lines, removedLabel, addedLabel } = Astro.props;
+const wordsOf = (side?: Side) => side?.pieces.map(({ text }) => text).join('') ?? '';
+---
+
+{lines.map(({ same, before, after }) => same ? (
+    <div class="tg-diff-row"><div class="tg-diff-side" data-number={before?.number}>{wordsOf(before) || <br />}</div><div class="tg-diff-side" data-twin data-number={after?.number} aria-hidden="true">{wordsOf(after) || <br />}</div></div>
+) : (
+    <div class="tg-diff-row">{[{ side: before, Tag: 'del' as const, said: removedLabel }, { side: after, Tag: 'ins' as const, said: addedLabel }].map(({ side, Tag, said }) => side ? <Tag class="tg-diff-side" data-number={side.number}><span class="tg-diff-said tg-said">{said}: </span>{side.pieces.map(({ text, changed }) => changed ? <mark>{text}</mark> : text)}{!wordsOf(side) && <br />}</Tag> : <div class="tg-diff-side" data-none />)}</div>
+))}

@@ -1,0 +1,25 @@
+---
+/** One example. A preview draws only the one that it is asked for. */
+interface Props {
+    name: string;
+    /** What to look at or to try. Only the catalogue shows it. */
+    note?: string;
+    /** For what floats or fills the window. `menu` for what is short. */
+    tall?: boolean | 'menu';
+    /** Its frame has a line, because what it shows is at the edge of the window. */
+    edges?: boolean;
+    /** It takes the whole window, without space around. */
+    full?: boolean;
+}
+
+const { name, tall, full } = Astro.props;
+const only = Astro.locals.example;
+---
+
+{
+    (!only || only === name) && (
+        <section class:list={[!full && 'p-4 md:p-5', tall && (tall === 'menu' ? 'min-h-[19rem]' : 'min-h-[29rem]')]} data-example={name}>
+            <slot />
+        </section>
+    )
+}

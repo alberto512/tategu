@@ -1,0 +1,28 @@
+---
+import PageHeader from 'tategu/PageHeader.astro';
+import PageNav from 'tategu/PageNav.astro';
+import Example from '@/components/Example.astro';
+import { placeIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const state = placeIn(Astro.url, 'state', 'Open');
+const wood = placeIn(Astro.url, 'wood', 'Boards');
+const part = placeIn(Astro.url, 'part', 'Insurance');
+const woods = { Boards: 'Eleven kinds, and all of them are dry.', Suppliers: 'Three sawmills, and one of them is open on Saturdays.', Orders: 'Nothing is on its way.' };
+---
+
+<Example name="basic" note="They are links: press one, or open it in another tab.">
+    <PageNav label="Repairs" items={['Open', 'Late', 'Given back'].map((label, index) => ({ label, href: state.to(label), count: [12, 2, undefined][index], current: label === state.at }))} />
+</Example>
+<Example name="in-a-section" note="Under the title, the same in all of its pages.">
+    <PageHeader title="Wood" />
+    <PageNav class="mt-5" label="Wood" items={Object.keys(woods).map((label) => ({ label, href: wood.to(label), current: label === wood.at }))} />
+    <p class="mt-6 text-muted">{woods[wood.at as keyof typeof woods]}</p>
+</Example>
+<Example name="many" note="When there is no room it moves sideways, and starts where one is.">
+    <div class="max-w-sm">
+        <PageNav label="Workshop" items={['Summary', 'Tools and machines', 'People', 'Insurance', 'Opening hours', 'Rent'].map((label) => ({ label, href: part.to(label), current: label === part.at }))} />
+    </div>
+</Example>

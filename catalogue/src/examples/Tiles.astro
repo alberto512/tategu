@@ -1,0 +1,44 @@
+---
+import Star from '@lucide/astro/icons/star';
+import Badge from 'tategu/Badge.astro';
+import Tile from 'tategu/Tile.astro';
+import Tiles from 'tategu/Tiles.astro';
+import ToggleButton from 'tategu/ToggleButton.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const pieces = [
+    { title: 'Walnut dining chair', detail: 'Tomas Reuter', src: '/pictures/chair.svg', price: '95 €' },
+    { title: 'Oak side table', detail: 'Nora Lindqvist', src: '/pictures/table.svg', price: '140 €' },
+    { title: 'Pine chest of drawers', detail: 'Iris Okafor', src: '/pictures/drawer.svg', price: '210 €' },
+    { title: 'Beech stool', detail: 'Pau Serra', src: '/pictures/stool.svg', price: '45 €' },
+];
+---
+
+<Example name="basic">
+    <Tiles label="Pieces" shape="wide">
+        {pieces.map(({ price, ...one }, index) => (
+            <Tile {...one} href="#piece"><span slot="end">{price}</span><ToggleButton slot="actions" label={`Favourite: ${one.title}`} icon={Star} size="small" pressed={index === 1} /></Tile>
+        ))}
+    </Tiles>
+</Example>
+<Example name="small-and-square">
+    <Tiles label="Pieces of this month" size="small">
+        {pieces.map(({ title, src }) => <Tile title={title} src={src} pressable />)}
+    </Tiles>
+</Example>
+<Example name="large">
+    <Tiles label="Projects" size="large" shape="wide">
+        <Tile title="A kitchen in old oak" detail="Six months, from the drawing to the last handle" src="/pictures/drawer.svg" href="#kitchen"><Badge slot="end">New</Badge></Tile>
+        <Tile title="Chairs for a school" detail="Forty, all the same" src="/pictures/chair.svg" href="#school" />
+    </Tiles>
+</Example>
+<Example name="no-picture-long-name-and-loading">
+    <Tiles label="Pieces without a picture">
+        <Tile title="Extending dining table of the nineteenth century with six leaves" detail="Maximiliana Featherstonehaugh-Cholmondeley" href="#table"><span slot="end">12,480 €</span></Tile>
+        <Tile title="Beech stool" detail="Pau Serra" />
+        <Tile title="" detail=" " loading />
+    </Tiles>
+</Example>

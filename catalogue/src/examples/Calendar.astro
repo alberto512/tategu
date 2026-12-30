@@ -1,0 +1,35 @@
+---
+import Calendar from 'tategu/Calendar.astro';
+import PeriodNav from 'tategu/PeriodNav.astro';
+import Example from '@/components/Example.astro';
+import { monthIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const events = [
+    { date: '2026-12-03', time: '9:00', label: 'Wood from the sawmill' },
+    { date: '2026-12-08', label: 'Closed', to: '2026-12-08' },
+    { date: '2026-12-14', to: '2026-12-18', label: 'Kitchen in old oak', href: '#kitchen' },
+    { date: '2026-12-16', time: '10:30', label: 'Tomas collects', href: '#repair' },
+    { date: '2026-12-22', time: '10:30', label: 'Walnut dining chair', href: '#repair', tone: 'danger' as const, toneLabel: 'Late' },
+    { date: '2026-12-22', time: '12:00', label: 'Oak side table', href: '#repair' },
+    { date: '2026-12-22', time: '16:00', label: 'Photographs', value: 'photographs', current: true },
+    { date: '2026-12-22', time: '18:00', label: 'The van to the garage', value: 'van' },
+    { date: '2026-12-24', to: '2027-01-02', label: 'Holidays' },
+    { date: '2026-12-29', time: '11:00', label: 'Somebody for the heating', value: 'heating' },
+];
+const { month, text, previous, next } = monthIn(Astro.url);
+const common = { month: '2026-12', today: '2026-12-22', locale: 'en-GB', moreText: '{n} more', emptyText: 'Nothing this month' };
+---
+
+<Example name="basic" note="Press '2 more'. On a phone it is a list of days, that starts today.">
+    <PeriodNav class="mb-4" label="Month" {text} {previous} {next} />
+    <Calendar id="workshop" label={`${text.split(' ')[0]} in the workshop`} events={events} earlierText="Earlier days" {...common} {month} />
+</Example>
+<Example name="nothing">
+    <Calendar id="empty-calendar" label="January in the workshop" events={[]} {...common} month="2027-01" />
+</Example>
+<Example name="loading">
+    <Calendar id="late-calendar" label="December in the workshop" events={[]} {...common} loading />
+</Example>

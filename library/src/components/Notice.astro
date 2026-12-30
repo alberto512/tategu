@@ -1,0 +1,131 @@
+---
+/**
+ * A message that stays in the page: something to know, or that went wrong.
+ *
+ * @also callout, alert, banner
+ * @use Beside what it talks about. Say what happened and what can be done, with an action if there is one.
+ * @avoid For the result of an action use Toast. For the error of one field use its `error`. For one word use Badge.
+ * @example
+ * <Notice tone="danger" title="The receipt was not sent">The address does not exist.<Button slot="actions" size="small">Change the address</Button></Notice>
+ * @slot actions Buttons, small ones.
+ */
+
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import Info from '@lucide/astro/icons/info';
+import TriangleAlert from '@lucide/astro/icons/triangle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'div'>, 'title'> {
+    tone?: 'neutral' | 'ok' | 'warning' | 'danger';
+    /** The message in a few words. What is inside explains it. */
+    title?: string;
+}
+
+const { tone = 'neutral', title, class: className, ...rest } = Astro.props;
+const Icon = { neutral: Info, ok: CircleCheck, warning: TriangleAlert, danger: CircleAlert }[tone];
+const hasText = Astro.slots.has('default');
+const hasActions = Astro.slots.has('actions');
+---
+
+<div class:list={['tg-notice', className]} data-tone={tone} data-actions={hasActions || undefined} {...rest}>
+    <span class="tg-notice-icon"><Icon aria-hidden="true" /></span>
+    <div class="tg-notice-body">
+        <div class="tg-notice-text">
+            {title && <p class="tg-notice-title">{title}</p>}
+            {hasText && <div><slot /></div>}
+        </div>
+        {hasActions && <div class="tg-notice-actions"><slot name="actions" /></div>}
+    </div>
+</div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-notice {
+        --tg-tone: var(--tg-muted);
+        /* How much higher than a line of text its first row is. */
+        --tg-more: 0px;
+        display: flex;
+        gap: 0.625rem;
+        align-items: flex-start;
+        box-sizing: border-box;
+        padding: 0.625rem 0.75rem;
+        border-radius: var(--tg-radius-box);
+        color: var(--tg-ink);
+        background: var(--tg-groove);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-notice[hidden] {
+        display: none;
+    }
+    .tg-notice[data-tone='ok'] {
+        --tg-tone: var(--tg-ok);
+        background: var(--tg-ok-soft);
+    }
+    .tg-notice[data-tone='warning'] {
+        --tg-tone: var(--tg-warning);
+        background: var(--tg-warning-soft);
+    }
+    .tg-notice[data-tone='danger'] {
+        --tg-tone: var(--tg-danger);
+        background: var(--tg-danger-soft);
+    }
+    .tg-notice[data-actions] {
+        --tg-more: calc((var(--tg-height-small) - var(--tg-leading)) / 2);
+        padding-block: 0.5rem;
+    }
+    /* In the middle, as its button is. With more than two lines it goes with the first one. */
+    .tg-notice-icon {
+        --tg-top: calc((var(--tg-leading) - 1rem) / 2 + var(--tg-more));
+        --tg-two: calc(var(--tg-leading) * 2 + var(--tg-more) * 2 + 2px);
+        container-type: size;
+        flex: none;
+        align-self: stretch;
+        width: 1rem;
+    }
+    .tg-notice-icon > svg {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+        margin-top: min(
+            (100cqh - 1rem) / 2,
+            max(var(--tg-top), (var(--tg-two) - 100cqh) * 999)
+        );
+        color: var(--tg-tone);
+        stroke-width: 2;
+    }
+    /* What can be done is on the line of the text when there is room, and under it
+     * when there is not. */
+    .tg-notice-body {
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+        min-width: 0;
+    }
+    .tg-notice-text {
+        flex: 1 1 12rem;
+        padding-block: var(--tg-more);
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-notice-title {
+        margin: 0;
+        font-weight: 600;
+    }
+    .tg-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+    @media (forced-colors: active) {
+        .tg-notice {
+            border: 1px solid CanvasText;
+        }
+    }
+}
+</style>

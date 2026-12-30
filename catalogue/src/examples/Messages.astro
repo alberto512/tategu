@@ -1,0 +1,37 @@
+---
+import Avatar from 'tategu/Avatar.astro';
+import Message from 'tategu/Message.astro';
+import Messages from 'tategu/Messages.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const comments = [
+    { name: 'Nora Lindqvist', time: 'Yesterday, 9:15', text: 'The left leg is loose. I think that it is the joint, and not the wood.' },
+    { name: 'Tomas Reuter', time: 'Yesterday, 11:02', text: 'It is the joint. It was glued before, with something that is not wood glue: it has to be cleaned first.' },
+    { name: 'Iris Okafor', time: '8:40', text: 'There is hide glue in the second drawer.' },
+];
+---
+
+<Example name="comments" note="All are the same, and it is as long as they are.">
+    <Messages label="Comments" endLabel="Go to the last one">
+        {comments.map(({ name, time, text }) => <Message name={name} time={time}><Avatar slot="start" name={name} />{text}</Message>)}
+    </Messages>
+</Example>
+<Example name="conversation" note="Go up, and there is a way back to the last one.">
+    <Messages label="Conversation with Nora Lindqvist" endLabel="Go to the last one" class="h-96 max-w-xl">
+        <li>Monday</li>
+        <Message name="Nora Lindqvist" time="9:15">Hello! The table of my grandmother does not stand any more. One leg moves when somebody leans on it.</Message>
+        <Message name="Nora Lindqvist" time="9:16" continued>It is oak, and I think that it is from 1920.</Message>
+        <Message name="You" time="9:40" own>Good morning, Nora. It is the joint, and not the leg: it can be glued again.</Message>
+        <Message name="You" time="9:41" own continued>Bring it any morning, and we say the price before we start.</Message>
+        <Message name="Nora Lindqvist" time="10:05">How much could it be?</Message>
+        <Message name="You" time="10:20" own>About 140 €, if the wood inside is not broken. The varnish can stay as it is, with its marks, or we sand it and oil it for 180 € more.</Message>
+        <li>Tuesday</li>
+        <Message name="Nora Lindqvist" time="8:02">Then keep the old varnish. I bring it tomorrow.</Message>
+    </Messages>
+</Example>
+<Example name="nothing" note="A first one takes its place.">
+    <Messages label="Comments of the chair" endLabel="Go to the last one" emptyText="Nobody has written yet" />
+</Example>

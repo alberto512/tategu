@@ -1,0 +1,226 @@
+---
+/**
+ * A long text to be read: what comes from Markdown, from an editor or from a file.
+ *
+ * @use For an article, a help page, the terms, a recipe. It gives its place to titles, lists, quotes, code, tables and pictures, without a class in each one.
+ * @use In MDX a component may go among the words: a Notice, a Table, Tabs, a Gallery, a CodeBlock. The words have 1rem, or `--tg-text-base` when it is larger.
+ * @avoid Around a screen of an application, or for a sentence or two: a `<p>` is enough. It does not clean HTML: do that before with what somebody else wrote.
+ * @example
+ * <Prose><Content /></Prose>
+ */
+import '../styles/parts/code.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** `small` beside other things, as in a Panel. */
+    size?: 'small' | 'medium';
+}
+
+const { size = 'medium', class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['tg-prose', className]} data-size={size} {...rest}><slot /></div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* Without strength, and never over what is of a component: a Notice or a Table may be inside. */
+    .tg-prose {
+        --tg-prose-gap: 1rem;
+        max-width: 66ch;
+        font-size: max(1rem, var(--tg-text-base));
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+    .tg-prose[data-size='small'] {
+        --tg-prose-gap: 0.75rem;
+        font-size: var(--tg-text-base);
+        line-height: 1.6;
+    }
+    :where(.tg-prose :is(p, ul, ol, dl, blockquote, pre, table, figure, hr, img):not([class*='tg-'])) {
+        margin: var(--tg-prose-gap) 0 0;
+    }
+    :where(.tg-prose :is(h1, h2, h3, h4):not([class*='tg-'])) {
+        margin: 2em 0 0;
+        font-family: var(--tg-font-title);
+        font-size: 1.0625em;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+    }
+    :where(.tg-prose :is(h1):not([class*='tg-'])) {
+        font-size: 1.625em;
+    }
+    :where(.tg-prose :is(h2):not([class*='tg-'])) {
+        font-size: 1.1875em;
+    }
+    :where(.tg-prose :is(h4):not([class*='tg-'])) {
+        font-size: 1em;
+    }
+    /* A title goes with what comes after it. */
+    :where(.tg-prose :is(h1, h2, h3, h4) + *) {
+        margin-top: 0.5em;
+    }
+    :where(.tg-prose :is(a):not([class*='tg-'])) {
+        border-radius: 0.125rem;
+        color: var(--tg-accent-ink);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentcolor 35%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.1875em;
+    }
+    :where(.tg-prose :is(a:hover):not([class*='tg-'])) {
+        text-decoration-color: currentcolor;
+    }
+    :where(.tg-prose :is(strong, b, dt):not([class*='tg-'])) {
+        font-weight: 600;
+    }
+    :where(.tg-prose :is(ul, ol):not([class*='tg-'])) {
+        padding-inline-start: 1.375em;
+    }
+    :where(.tg-prose :is(ul):not([class*='tg-'])) {
+        list-style: disc;
+    }
+    :where(.tg-prose :is(ol):not([class*='tg-'])) {
+        list-style: decimal;
+    }
+    :where(.tg-prose :is(li):not([class*='tg-'], [class*='tg-'] > *, [role='list'] > *)) {
+        margin-top: 0.375em;
+        padding-inline-start: 0.25em;
+    }
+    :where(.tg-prose :is(li):not([class*='tg-']))::marker {
+        color: var(--tg-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    :where(.tg-prose :is(li > :is(ul, ol, p)):not([class*='tg-'])) {
+        margin-top: 0.375em;
+    }
+    /* The list of things to do of Markdown. */
+    :where(.tg-prose :is(li:has(> input[type='checkbox'])):not([class*='tg-'])) {
+        list-style: none;
+    }
+    :where(.tg-prose :is(li > input[type='checkbox']):not([class*='tg-'])) {
+        margin-block: 0;
+        margin-inline: -1.5em 0.5em;
+    }
+    :where(.tg-prose :is(dd):not([class*='tg-'])) {
+        margin: 0;
+        color: var(--tg-muted);
+    }
+    /* Another voice: further in, and quieter. */
+    :where(.tg-prose :is(blockquote):not([class*='tg-'])) {
+        padding-inline-start: 1.625em;
+        color: var(--tg-muted);
+    }
+    :where(.tg-prose :is(blockquote > :first-child):not([class*='tg-'])) {
+        margin-top: 0;
+    }
+    :where(.tg-prose :is(code, kbd, samp):not([class*='tg-'])) {
+        padding: 0.125em 0.3125em;
+        border-radius: min(var(--tg-radius-control), 0.3125rem);
+        background: var(--tg-groove);
+        font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+        font-size: 0.875em;
+    }
+    :where(.tg-prose :is(pre):not([class*='tg-'])) {
+        padding: 0.875rem 1rem;
+        direction: ltr;
+        overflow-x: auto;
+        text-align: start;
+        border-radius: var(--tg-radius-box);
+        background: var(--tg-groove);
+        font-size: 0.8125em;
+        line-height: 1.6;
+        tab-size: 4;
+    }
+    :where(.tg-prose :is(pre code):not([class*='tg-'])) {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+    }
+    :where(.tg-prose :is(table):not([class*='tg-'])) {
+        display: block;
+        width: max-content;
+        max-width: 100%;
+        overflow-x: auto;
+        border-collapse: collapse;
+        font-size: 0.875em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5;
+    }
+    :where(.tg-prose table:not([class*='tg-']) :is(th, td)) {
+        padding-block: 0.75rem;
+        padding-inline: 0 1.25rem;
+        border-bottom: 1px solid var(--tg-edge);
+        vertical-align: top;
+    }
+    :where(.tg-prose table:not([class*='tg-']) tbody > tr:last-child > *) {
+        border-bottom: 0;
+    }
+    /* Where there is space it is as wide as the words. */
+    @media (width >= 48rem) {
+        :where(.tg-prose :is(table):not([class*='tg-'])) {
+            display: table;
+            width: 100%;
+        }
+    }
+    :where(.tg-prose table:not([class*='tg-']) :is(th:not([align], [style]))) {
+        text-align: start;
+    }
+    /* Figures, for Markdown. Astro writes a style, that a strict CSP blocks: its words are still there. */
+    :where(.tg-prose table:not([class*='tg-']) :is([align='right'], [style*='align: right'], [style*='align:right'])) {
+        text-align: right;
+        white-space: nowrap;
+    }
+    :where(.tg-prose table:not([class*='tg-']) :is([align='center'], [style*='align: center'], [style*='align:center'])) {
+        text-align: center;
+    }
+    :where(.tg-prose table:not([class*='tg-']) :is(th, td):last-child) {
+        padding-inline-end: 0;
+    }
+    :where(.tg-prose table:not([class*='tg-']) :is(th)) {
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        font-weight: 500;
+    }
+    :where(.tg-prose :is(img, video):not([class*='tg-'])) {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border-radius: var(--tg-radius-box);
+    }
+    :where(.tg-prose :is(figure > img):not([class*='tg-'])) {
+        margin: 0;
+    }
+    :where(.tg-prose :is(figcaption):not([class*='tg-'])) {
+        margin-top: 0.5rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    :where(.tg-prose :is(hr):not([class*='tg-'])) {
+        margin-block: 2em;
+        border: 0;
+        border-top: 1px solid var(--tg-edge);
+    }
+
+    /* A component among the words has its place too, and is as it is everywhere. */
+    .tg-prose > [class*='tg-']:not(dialog, [popover]) {
+        margin-top: calc(var(--tg-prose-gap) * 1.5);
+    }
+    .tg-prose > :is(h1, h2, h3, h4) + [class*='tg-'] {
+        margin-top: 0.75rem;
+    }
+    /* Astro puts the script of a component after it. */
+    .tg-prose > :is([class*='tg-'], script) + :not(h1, h2, h3, h4, script, dialog, [popover]) {
+        margin-top: calc(var(--tg-prose-gap) * 1.5);
+    }
+    :where(.tg-prose [class*='tg-'] > :first-child) {
+        margin-top: 0;
+    }
+    .tg-prose > :first-child {
+        margin-top: 0;
+    }
+}
+</style>

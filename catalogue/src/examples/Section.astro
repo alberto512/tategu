@@ -1,0 +1,48 @@
+---
+import Badge from 'tategu/Badge.astro';
+import Button from 'tategu/Button.astro';
+import Link from 'tategu/Link.astro';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Section from 'tategu/Section.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Structure';
+---
+
+<Example name="basic">
+    <Section title="Payments" note="3" detail="The last three months">
+        <Button slot="actions" size="small">Add payment</Button>
+        <List label="Payments">
+            <Row title="Nora Lindqvist" detail="Oak side table"><span slot="end">140 €</span></Row>
+            <Row title="Tomas Reuter" detail="Walnut dining chair"><span slot="end">95 €</span></Row>
+            <Row title="Iris Okafor" detail="Beech stool"><span slot="end">60 €</span></Row>
+        </List>
+    </Section>
+</Example>
+<Example name="several" note="Side by side they start at the same height.">
+    <div class="grid gap-10 sm:grid-cols-2">
+        <Section title="Late">
+            <Link slot="actions" href="#late">All of them</Link>
+            <List label="Late"><Row title="Walnut dining chair" detail="Since 18 December" pressable><Badge slot="end" tone="danger">Late</Badge></Row></List>
+        </Section>
+        <Section title="Before you come">
+            <p class="text-muted">Bring one photograph, and the piece that is loose if you have it.</p>
+        </Section>
+    </div>
+</Example>
+<Example name="large" note="For a public site.">
+    <Section size="large" title="How it goes" detail="From the first photograph to your door, it takes about two weeks.">
+        <Link slot="actions" href="#prices">Prices</Link>
+        <p class="max-w-prose">You send a picture and we say what it costs. If you want it done, we collect it on a Thursday, and it comes back on another one.</p>
+    </Section>
+</Example>
+<Example name="long-text">
+    <div class="max-w-xs">
+        <Section title="Everything that has been changed in the extending dining table" note="1,204" detail="With the hour, and with who did it.">
+            <Button slot="actions" size="small">Export</Button>
+            <p class="text-muted">Nothing today.</p>
+        </Section>
+    </div>
+</Example>

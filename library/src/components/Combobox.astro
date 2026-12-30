@@ -1,0 +1,359 @@
+---
+/**
+ * One answer, or several, from a long list, found by writing a part of it.
+ *
+ * @also autocomplete, tags
+ * @use For more than about fifteen options, or for what is on the server: customers, products, cities. It finds without accents, and only accepts what is in the list.
+ * @avoid For a short list use Select, or CheckboxGroup for several answers. For a text that can be anything use Field.
+ * @example
+ * <Combobox label="Customer" name="customer" options={customers} emptyText="Nobody has that name" />
+ * @example
+ * <Combobox label="Customer" name="customer" src="/api/customers" options={current ? [current] : []} value={current?.value} emptyText="Nobody has that name" failText="The customers did not arrive. Write again to try." />
+ * @example
+ * <Combobox label="Woods" name="woods" multiple values={['oak']} options={woods} removeLabel="Take out" addLabel="Add" emptyText="No wood has that name" />
+ * @script `form.elements.city` is the native list, with its value. With the keyboard, Enter and Tab take the first one that was found. Two with the same label need a `hint`.
+ * @script With `src`, that address is asked with `?q=` and what was written, and it answers JSON: `[{ "value": "7", "label": "Nora Lindqvist", "hint": "nora@example.com" }]`. An address that ends in `.json` is a file with everything: it is asked once, without `?q=`, and searched in the page. Check in the server again that the value is one of them. With `multiple`, the form sends the name once for each one: `data.getAll('woods')`; what was added with `addLabel` arrives as it was written. It sends `input` and `change`, as a select does, and the text that is written sends nothing. To choose from a script, set the value of the select, or `option.selected` of each one with `multiple`, and send `change` from it. What is not in the list needs its `<option>` first.
+ */
+import '../styles/parts/busy.css';
+import '../styles/parts/fade.css';
+import '../styles/parts/float.css';
+import '../styles/parts/list.css';
+import '../styles/parts/loading.css';
+import Check from '@lucide/astro/icons/check';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import X from '@lucide/astro/icons/x';
+import type { HTMLAttributes } from 'astro/types';
+import FieldFrame, { type FieldFrameProps } from './parts/FieldFrame.astro';
+import { describe } from './parts/frame';
+
+export interface ComboboxOption {
+    value: string;
+    label: string;
+    /** A second line that tells apart two with the same name. It is searched too. */
+    hint?: string;
+    disabled?: boolean;
+}
+
+interface Props
+    extends FieldFrameProps,
+        Omit<HTMLAttributes<'select'>, 'class' | 'id' | 'name' | 'multiple' | 'size' | 'value'> {
+    /** All of them, or with `src` only the chosen one and some to start with. */
+    options: ComboboxOption[];
+    value?: string;
+    /** Several answers. Each one is seen in the field, and can be taken out. */
+    multiple?: boolean;
+    /** With `multiple`: the ones that are chosen. */
+    values?: string[];
+    /** With `multiple`: what the button of each one does, such as "Take out". */
+    removeLabel?: string;
+    /** What is not in the list can be added, when it is chosen there. The word before it, such as "Add". What is written and not chosen is lost when the field is left. */
+    addLabel?: string;
+    placeholder?: string;
+    /** What the list says when nothing has those words. */
+    emptyText: string;
+    /** An address of your own site that answers with the options. */
+    src?: string;
+    /** With `src`: what the list says when it does not answer. */
+    failText?: string;
+    /** What it says when it is required and nothing is chosen. */
+    invalidMessage?: string;
+    /** Its value has not arrived. It keeps its size. Draw it again without this when it does. */
+    loading?: boolean;
+}
+
+const {
+    label,
+    name,
+    id = name,
+    labelHidden,
+    note,
+    hint,
+    error,
+    options,
+    value,
+    multiple = false,
+    values: given,
+    removeLabel,
+    addLabel,
+    placeholder,
+    emptyText,
+    src,
+    failText = emptyText,
+    invalidMessage,
+    loading = false,
+    disabled,
+    class: className,
+    ...rest
+} = Astro.props;
+
+if (multiple && !removeLabel) throw new Error(`Combobox "${name}": multiple needs removeLabel.`);
+if (multiple ? value !== undefined : given) throw new Error(`Combobox "${name}": what is chosen goes in \`values\` with \`multiple\`, and in \`value\` without it.`);
+const values = given ?? [];
+const chosen = multiple ? values : value ? [value] : [];
+// What was added by somebody is not in the list of options.
+const all = [...options, ...values.filter((one) => !options.some((option) => option.value === one)).map((one): ComboboxOption => ({ value: one, label: one }))];
+
+const frame = { id, name, label, labelHidden, note, hint, error, class: className };
+---
+
+<FieldFrame {...frame}>
+    <div class="tg-combobox" data-tg-combobox data-src={src} data-empty={emptyText} data-fail={failText} data-many={multiple || undefined} data-new={addLabel}>
+        <div class="tg-box" data-loading={loading || undefined} aria-busy={loading ? 'true' : undefined}>
+            {loading && <span class="tg-bone" />}
+            {multiple && (
+                <Fragment>
+                    <ul class="tg-chips" role="list" aria-label={label} data-tg-chips>
+                        {!loading && all.filter((option) => chosen.includes(option.value)).map((option) => <li class="tg-chip" data-value={option.value}><span>{option.label}</span></li>)}
+                    </ul>
+                    <template data-tg-chip><li class="tg-chip"><span /><button type="button" aria-label={removeLabel}><X aria-hidden="true" /></button></li></template>
+                </Fragment>
+            )}
+            <input
+                type="text"
+                class="tg-control"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls={`${id}-list`}
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder={placeholder}
+                data-tg-face
+                hidden
+                disabled
+            />
+            <select
+                {...rest}
+                {...describe(id, hint, error, rest['aria-describedby'])}
+                name={name}
+                multiple={multiple || undefined}
+                class="tg-control"
+                data-tg-invalid={invalidMessage}
+                disabled={disabled || loading}
+            >
+                {!multiple && <option value="" selected={!value || loading}>{placeholder}</option>}
+                {
+                    all.map((option) => (
+                        <option value={option.value} disabled={option.disabled} selected={chosen.includes(option.value) && !loading} data-hint={option.hint}>{option.label}</option>
+                    ))
+                }
+            </select>
+            <span class="tg-spinner" aria-hidden="true" />
+            <ChevronDown class="tg-box-icon" aria-hidden="true" />
+        </div>
+        <div class="tg-options tg-float" popover="manual" data-tg-options>
+            <div class="tg-menu-list tg-fade" id={`${id}-list`} role="listbox" aria-multiselectable={multiple ? 'true' : undefined} tabindex="-1" />
+            <p class="tg-options-note" />
+        </div>
+        <template data-tg-option>
+            <div class="tg-item" role="option">
+                <span class="tg-item-label"><span data-label /><span class="tg-item-hint" data-hint /></span>
+                <Check class="tg-item-check" aria-hidden="true" />
+            </div>
+        </template>
+    </div>
+</FieldFrame>
+
+<script>
+    import '../scripts/combobox';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-combobox {
+        anchor-scope: --tg-combobox;
+    }
+    .tg-combobox > .tg-box {
+        anchor-name: --tg-combobox;
+    }
+    .tg-combobox .tg-box-icon {
+        margin-inline-end: -0.125rem;
+        pointer-events: none;
+    }
+    .tg-combobox .tg-spinner {
+        display: none;
+        color: var(--tg-muted);
+    }
+    .tg-combobox[data-busy] .tg-spinner {
+        display: block;
+    }
+    .tg-combobox[data-busy] .tg-box-icon {
+        display: none;
+    }
+    /* Several: the box grows with them, and what is written goes after the last one. */
+    .tg-combobox[data-many] > .tg-box {
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        height: auto;
+        min-height: var(--tg-height);
+        padding-block: 0.25rem;
+        border-radius: min(var(--tg-radius-control), var(--tg-height) / 2);
+    }
+    .tg-combobox[data-many] > .tg-box:has(.tg-chip) {
+        padding-inline-start: 0.25rem;
+    }
+    .tg-combobox[data-many] > .tg-box > .tg-control {
+        flex: 1 1 5rem;
+        width: auto;
+        margin-block: calc((var(--tg-height) - 0.5rem - 1.375rem - 1px) / 2);
+    }
+    .tg-combobox[data-many] > .tg-box:has(.tg-chip) > .tg-control {
+        padding-inline-start: 0.375rem;
+    }
+    .tg-chips {
+        display: contents;
+        list-style: none;
+    }
+    .tg-chip {
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+        height: calc(var(--tg-height) - 0.5rem);
+        padding-inline: 0.5rem;
+        border-radius: calc(min(var(--tg-radius-control), var(--tg-height) / 2) - 0.25rem);
+        background: var(--tg-press);
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+        cursor: default;
+    }
+    .tg-chip > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-chip > button {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-block: 0;
+        margin-inline: 0.125rem -0.25rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0.25rem;
+        color: var(--tg-muted);
+        background: transparent;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-chip svg {
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 2;
+    }
+    .tg-chip:has(button:focus-visible) {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -1px;
+    }
+    .tg-chip > button:focus-visible {
+        outline: 0;
+    }
+    @media (hover: hover) {
+        .tg-chip > button:hover {
+            color: var(--tg-ink);
+            background: var(--tg-hover);
+        }
+    }
+    @media (pointer: coarse) {
+        .tg-chip > button::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem;
+        }
+    }
+    .tg-options {
+        position: fixed;
+        position-anchor: --tg-combobox;
+        position-try-fallbacks: flip-inline;
+        inset: auto;
+        top: calc(anchor(bottom) + 0.3125rem);
+        inset-inline-start: anchor(start);
+        box-sizing: border-box;
+        width: max-content;
+        min-width: anchor-size(width);
+        max-width: max(anchor-size(width), min(24rem, 100vw - 2rem));
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        border-radius: var(--tg-radius-float);
+        outline: 0;
+        opacity: 0;
+        translate: var(--tg-shift, 0) 0;
+        transform: scaleY(0.9);
+        transform-origin: top;
+        transition:
+            opacity 120ms var(--tg-ease-exit),
+            transform 120ms var(--tg-ease-exit),
+            display 120ms allow-discrete,
+            overlay 120ms allow-discrete;
+    }
+    .tg-options[data-side='top'] {
+        top: auto;
+        bottom: calc(anchor(top) + 0.3125rem);
+        transform-origin: bottom;
+    }
+    .tg-options:popover-open {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity var(--tg-motion-fast) var(--tg-ease-out),
+            transform var(--tg-motion-slow) var(--tg-ease-spring),
+            display var(--tg-motion-slow) allow-discrete,
+            overlay var(--tg-motion-slow) allow-discrete;
+    }
+    @starting-style {
+        .tg-options:popover-open {
+            opacity: 0;
+            transform: scaleY(0.6);
+        }
+    }
+    /* What is left between the field and the edge, or the keyboard of a phone. */
+    .tg-options > .tg-menu-list {
+        max-height: min(20rem, var(--tg-room, 20rem));
+    }
+    .tg-options .tg-item {
+        padding-inline: calc(var(--tg-inset) - var(--tg-menu-edge));
+        font-size: var(--tg-text-base);
+    }
+    /* The server has not answered yet, and there is nothing to say. */
+    .tg-options:has(> .tg-menu-list:empty + .tg-options-note:empty) {
+        visibility: hidden;
+    }
+    .tg-options > .tg-menu-list[data-old] {
+        opacity: 0.6;
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out) 200ms;
+    }
+    .tg-options > .tg-menu-list:empty,
+    .tg-options-note:empty {
+        display: none;
+    }
+    .tg-item-hint {
+        display: block;
+        color: color-mix(in oklab, var(--tg-ink) 76%, transparent);
+        font-size: var(--tg-text-label);
+        font-weight: 400;
+    }
+    .tg-item-hint:empty {
+        display: none;
+    }
+    .tg-options-note {
+        margin: 0;
+        padding: 0.625rem var(--tg-inset);
+        color: color-mix(in oklab, var(--tg-ink) 82%, transparent);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-options {
+            transform: none !important;
+        }
+    }
+}
+</style>

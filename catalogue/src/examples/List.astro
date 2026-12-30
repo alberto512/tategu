@@ -1,0 +1,49 @@
+---
+import Avatar from 'tategu/Avatar.astro';
+import Badge from 'tategu/Badge.astro';
+import Button from 'tategu/Button.astro';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const people = [
+    { name: 'Nora Lindqvist', email: 'nora@example.com', price: '140 €' },
+    { name: 'Tomas Reuter', email: 'tomas@example.com', price: '95 €' },
+    { name: 'Amara Okafor', email: 'amara@example.com', price: '1,210 €' },
+];
+---
+
+<Example name="basic" note="Press a row, or go through them with Tab.">
+    <List label="Customers">
+        {people.map((one) => <Row title={one.name} detail={one.email} pressable><Avatar slot="start" name={one.name} /><span slot="end">{one.price}</span></Row>)}
+    </List>
+</Example>
+<Example name="only-read" note="Nothing to press, so nothing lights up.">
+    <List label="Tools">
+        <Row title="Plane" detail="Sharpened on 2 December" />
+        <Row title="Bow saw"><Badge slot="end" tone="warning">Needs a new blade</Badge></Row>
+        <Row title="Clamps"><span slot="end">12</span></Row>
+    </List>
+</Example>
+<Example name="removed" note="Take one out: it fades, and then the gap closes.">
+    <List label="Drafts" data-removable>
+        {['Oak side table', 'Walnut dining chair', 'Beech stool', 'Pine wardrobe'].map((name) => <Row title={name}><Button slot="actions" variant="ghost" size="small" data-remove>Delete</Button></Row>)}
+    </List>
+</Example>
+<Example name="in-order" note="Take one by its handle, or press the arrows on it.">
+    <List label="Steps" moveLabel="Move" upLabel="Up" downLabel="Down">
+        {['Take the old glue away', 'Glue the joint', 'Leave it a day with clamps', 'Sand along the grain', 'Give the first coat'].map((title, index) => <Row title={title} detail={index === 2 ? 'Not near the stove' : undefined} value={String(index)} />)}
+    </List>
+</Example>
+
+<script>
+    import { removeRow } from 'tategu/scripts/list.ts';
+
+    document.addEventListener('click', (event) => {
+        const row = event.target instanceof Element && event.target.closest('[data-remove]')?.closest('li');
+        if (row) void removeRow(row);
+    });
+</script>

@@ -1,0 +1,97 @@
+---
+/**
+ * Chooses a file and sends it at once, with one press.
+ *
+ * @use To import a list, or to change a portrait or a price list: the file is all there is to say. In its own form, with `enctype="multipart/form-data"`. What was wrong is said under it.
+ * @avoid When something else goes with the files, or they are looked at before they are sent, use FileUpload.
+ * @example
+ * <form method="post" action="/prices/import" enctype="multipart/form-data">
+ *     <FileButton label="Import prices" name="prices" busyLabel="Importing" accept=".csv" typeMessage="it is not a CSV file" maxSize={5} sizeMessage="it is more than 5 MB" />
+ * </form>
+ * @slot icon - Instead of the arrow.
+ * @script It sends its form, so listen to `submit` if a script takes it, and end with `setButtonState(event.submitter, 'idle')`. Without scripts the file is chosen first, and the button sends it. Check its type and size again in the server, and give what it says in `error`.
+ */
+import '../styles/parts/field.css';
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import Upload from '@lucide/astro/icons/upload';
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+
+interface Props extends Omit<HTMLAttributes<'div'>, 'id'> {
+    /** What it does, such as "Import prices". */
+    label: string;
+    /** The name with which the file is sent. It is also its id, unless `id` is given. */
+    name: string;
+    id?: string;
+    /** What the button says while it is sent, such as "Importing". */
+    busyLabel: string;
+    /** Which files, such as `.csv` or `image/*`. */
+    accept?: string;
+    /** Needed with `accept`. What it says of a file that is not of those: its name and a colon go before. */
+    typeMessage?: string;
+    /** The most that each one weighs, in MB. */
+    maxSize?: number;
+    /** Needed with `maxSize`. What it says of a file that weighs more: its name and a colon go before. */
+    sizeMessage?: string;
+    /** Several at once. */
+    multiple?: boolean;
+    /** What the server said of the last one. */
+    error?: string;
+    variant?: 'primary' | 'secondary' | 'ghost';
+    size?: 'small' | 'medium' | 'large';
+    disabled?: boolean;
+}
+
+const { label, name, id = name, busyLabel, accept, typeMessage, maxSize, sizeMessage, multiple, error, variant, size, disabled, class: className, ...rest } = Astro.props;
+if (accept && !typeMessage) throw new Error('FileButton: `accept` needs a `typeMessage`.');
+if (maxSize && !sizeMessage) throw new Error('FileButton: `maxSize` needs a `sizeMessage`.');
+---
+
+<div class:list={['tg-file-button', className]} data-tg-file-button data-max={maxSize} data-size-message={sizeMessage} data-type-message={typeMessage} {...rest}>
+    <!-- Only seen when there is no script to open it. -->
+    <input type="file" class="tg-file-native" id={id} name={name} accept={accept} multiple={multiple} disabled={disabled} required aria-label={label} />
+    <Button type="submit" variant={variant} size={size} disabled={disabled} busyLabel={busyLabel} aria-describedby={`${id}-error`}><slot name="icon" slot="icon"><Upload aria-hidden="true" /></slot>{label}</Button>
+    <p class="tg-field-error" id={`${id}-error`} hidden={!error}>
+        <CircleAlert aria-hidden="true" />
+        <span data-tg-error-text>{error}</span>
+    </p>
+</div>
+
+<script>
+    import '../scripts/file-button';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-file-button {
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: top;
+    }
+    /* The script opens it. If there is none, or it does not arrive, the file is chosen here. */
+    .tg-file-native {
+        display: block;
+        max-width: 100%;
+        min-height: var(--tg-height);
+        margin-bottom: 0.5rem;
+        font: inherit;
+        font-size: var(--tg-text-base);
+    }
+    .tg-file-button[data-ready] > .tg-file-native {
+        display: none;
+    }
+    @media (scripting: enabled) {
+        .tg-file-native {
+            animation: tg-file-late 1ms 3s backwards;
+        }
+    }
+    @keyframes tg-file-late {
+        from {
+            position: absolute;
+            visibility: hidden;
+        }
+    }
+}
+</style>

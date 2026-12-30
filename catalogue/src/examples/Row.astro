@@ -1,0 +1,61 @@
+---
+import Ellipsis from '@lucide/astro/icons/ellipsis';
+import FileText from '@lucide/astro/icons/file-text';
+import Avatar from 'tategu/Avatar.astro';
+import Button from 'tategu/Button.astro';
+import List from 'tategu/List.astro';
+import Loading from 'tategu/Loading.astro';
+import Menu from 'tategu/Menu.astro';
+import Row from 'tategu/Row.astro';
+import Skeleton from 'tategu/Skeleton.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+
+const groups = [{ items: [{ label: 'Duplicate' }, { label: 'Delete', tone: 'danger' as const }] }];
+---
+
+<Example name="states" note="Open, quiet, and one that cannot be pressed.">
+    <List label="Repairs">
+        <Row title="Oak side table" detail="Nora Lindqvist, loose leg" pressable current><span slot="end">140 €</span></Row>
+        <Row title="Walnut dining chair" detail="Tomas Reuter, new seat" pressable><span slot="end">95 €</span></Row>
+        <Row title="Beech stool" detail="Waiting for wood" pressable disabled><span slot="end">60 €</span></Row>
+    </List>
+</Example>
+<Example name="with-a-menu" note="The menu is pressed apart from the row.">
+    <List label="Documents">
+        {['Quote for the wardrobe', 'Receipt of December'].map((title, index) => (
+            <Row title={title} detail="PDF, 120 KB" href="#document">
+                <FileText slot="start" aria-hidden="true" />
+                <Menu slot="actions" id={`document-${index}`} label={`Actions of ${title}`} icon={Ellipsis} align="end" groups={groups} />
+            </Row>
+        ))}
+    </List>
+</Example>
+<Example name="with-a-button" note="With very large letters, the button goes under the words.">
+    <List label="Today">
+        <Row title="Maximiliana Featherstonehaugh" detail="Reupholstery"><span slot="start">10:00</span><Button slot="actions" size="small">Has arrived</Button></Row>
+        <Row title="Tomas Reuter" detail="Collection"><span slot="start">11:30</span><Button slot="actions" size="small">Has arrived</Button></Row>
+    </List>
+</Example>
+<Example name="pictures" note="Small and square, whatever the picture is.">
+    <List label="Pieces">
+        <Row title="Oak side table" detail="1920" pressable><img slot="start" src="/pictures/table.svg" alt="" /><span slot="end">140 €</span></Row>
+        <Row title="Walnut dining chair" detail="1960" pressable><img slot="start" src="/pictures/chair.svg" alt="" /><span slot="end">95 €</span></Row>
+    </List>
+</Example>
+<Example name="long-text">
+    <List label="Repairs">
+        <Row title="Extending dining table of the nineteenth century with six leaves and its original brass fittings" detail="Maximiliana Featherstonehaugh-Cholmondeley, all of the old varnish has to be taken off by hand" pressable>
+            <Avatar slot="start" name="Maximiliana Featherstonehaugh" /><span slot="end">12,480 €</span>
+        </Row>
+    </List>
+</Example>
+<Example name="loading" note="The same size as the ones that come.">
+    <Loading label="Loading the customers" failText="The customers did not arrive." retryLabel="Try again">
+        <List>
+            {[1, 2, 3].map(() => <Row title="Name" detail="Email" loading><Skeleton slot="start" shape="circle" class="size-8" /></Row>)}
+        </List>
+    </Loading>
+</Example>

@@ -1,0 +1,273 @@
+---
+/**
+ * How much there is of something that has an end.
+ *
+ * @also progress
+ * @use For a budget, a goal, a storage or the progress of something that takes long. The words say the figure, and the bar only helps to see it.
+ * @avoid Without an end there is no bar: use Stat. To compare several, put one under another with the same `max`, or one in each row of a Table with `bare`.
+ * @example
+ * <Meter label="Protein" value={86} max={120} text="86 / 120 g" goal={{ value: 100, label: 'Recommended: 100 g' }} />
+ * @example
+ * <Meter label="Sleep" value={7.5} max={12} text="7 h 30 min" zone={{ from: 7, to: 9, label: 'Between 7 and 9 h' }} />
+ * @example
+ * <Meter label="Difficulty" value={3} max={5} text="3 of 5" pieces />
+ * @script `setMeter(meter, value, text)` from `tategu/scripts/meter.ts`, such as while something is uploaded.
+ */
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+import { fill } from '../scripts/meter';
+
+interface Props extends HTMLAttributes<'div'> {
+    label: string;
+    value: number;
+    /** The end. */
+    max?: number;
+    /** The figure as it is read, such as "86 / 120 g". */
+    text: string;
+    /** Only when it means something: `danger` when it has gone too far. */
+    tone?: 'neutral' | 'ok' | 'warning' | 'danger';
+    /** `ring` for one that a page or a Card is about. It is 9rem wide, and less when its place is: in a grid, a column of `minmax(0, 1fr)`. */
+    shape?: 'bar' | 'ring';
+    /** A limit or an objective, with its name. Only in a `bar`. */
+    goal?: { value: number; label: string };
+    /** From where to where is good, with its name, such as "Between 90 and 130 g". The value is then a point, and not a length. Only in a `bar`. */
+    zone?: { from: number; to: number; label: string };
+    /** One piece for each unit of `max`, up to ten, for what is counted: 3 of 5. With 2.5 the third is half full. */
+    pieces?: boolean;
+    /** Only the bar: its words are already beside it, as in a Table. It still says them aloud. */
+    bare?: boolean;
+    /** Something is being done, and this is how far it is. */
+    progress?: boolean;
+}
+
+const { label, value, max = 100, text, tone = 'neutral', shape = 'bar', goal, zone, pieces, bare, progress, class: className, ...rest } = Astro.props;
+if (pieces && (max > 10 || !Number.isInteger(max))) throw new Error(`Meter "${label}": \`pieces\` are for a \`max\` of up to ten.`);
+if (pieces && (shape === 'ring' || zone || goal)) throw new Error(`Meter "${label}": \`pieces\` go alone, without a ring, a zone or a goal.`);
+if (shape === 'ring' && (zone || goal)) throw new Error(`Meter "${label}": a ring has no place for a goal or a zone. Say it beside it.`);
+const part = (one: number) => Math.min(100, Math.max(0, (one / max) * 100)) || 0;
+const said = {
+    role: progress ? ('progressbar' as const) : ('meter' as const),
+    'aria-label': label,
+    'aria-valuenow': Math.min(max, Math.max(0, value || 0)),
+    'aria-valuemin': 0,
+    'aria-valuemax': max,
+    'aria-valuetext': [text, goal?.label, zone?.label].filter(Boolean).join('. '),
+};
+---
+
+<div class:list={['tg-meter', className]} data-tone={tone} data-shape={shape} data-bare={bare || undefined} {...rest}>
+    <div class="tg-meter-words" aria-hidden="true">
+        <span class="tg-meter-label">{label}</span>
+        <span class="tg-meter-text">{(tone === 'warning' || tone === 'danger') && <CircleAlert />}<span data-tg-meter-text>{text}</span></span>
+    </div>
+    {
+        shape === 'ring' ? (
+            <svg class="tg-meter-ring" viewBox="0 0 100 100" {...said}>
+                <circle class="tg-meter-under" cx="50" cy="50" r="45" />
+                <circle class="tg-meter-value" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray={`${part(value)} 100`} data-none={part(value) === 0 || undefined} data-tg-meter-value />
+            </svg>
+        ) : pieces ? (
+            <div class="tg-meter-pieces" {...said}>{Array.from({ length: max }, (_, index) => <svg height="6"><rect width={`${fill(value, index)}%`} height="6" rx="3" /></svg>)}</div>
+        ) : (
+            <svg class="tg-meter-bar" width="100%" height="6" {...said}>
+                <rect class="tg-meter-under" width="100%" height="6" rx="3" />
+                {zone ? (
+                    <Fragment>
+                        <rect class="tg-meter-zone" x={`${part(zone.from)}%`} width={`${part(zone.to) - part(zone.from)}%`} height="6" rx="3"><title>{zone.label}</title></rect>
+                        <circle class="tg-meter-value" cx={`${part(value)}%`} cy="3" r="6" data-tg-meter-value />
+                    </Fragment>
+                ) : (
+                    <rect class="tg-meter-value" width={`${part(value)}%`} height="6" rx="3" data-tg-meter-value />
+                )}
+                {goal && (
+                    <line class="tg-meter-mark" x1={`${part(goal.value)}%`} x2={`${part(goal.value)}%`} y1="-3" y2="9">
+                        <title>{goal.label}</title>
+                    </line>
+                )}
+            </svg>
+        )
+    }
+    {(goal || zone) && <p class="tg-meter-note" aria-hidden="true">{[goal?.label, zone?.label].filter(Boolean).join('. ')}</p>}
+</div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-meter {
+        --tg-meter-color: var(--tg-accent-ink);
+        min-width: 0;
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-meter[data-tone='ok'] {
+        --tg-meter-color: var(--tg-ok);
+    }
+    .tg-meter[data-tone='warning'] {
+        --tg-meter-color: var(--tg-warning);
+    }
+    .tg-meter[data-tone='danger'] {
+        --tg-meter-color: var(--tg-danger);
+    }
+    .tg-meter-words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+        justify-content: space-between;
+        margin-bottom: 0.375rem;
+    }
+    .tg-meter-label {
+        font-weight: 500;
+    }
+    .tg-meter-text {
+        display: inline-flex;
+        gap: 0.25rem;
+        align-items: center;
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-meter-text > svg {
+        flex: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 2;
+    }
+    .tg-meter:is([data-tone='warning'], [data-tone='danger']) .tg-meter-text {
+        color: var(--tg-meter-color);
+    }
+    .tg-meter-note {
+        margin: 0.375rem 0 0;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        line-height: 1rem;
+    }
+    .tg-meter-bar {
+        display: block;
+        overflow: visible;
+    }
+    .tg-meter-bar:dir(rtl) {
+        scale: -1 1;
+    }
+    .tg-meter-under {
+        fill: var(--tg-press);
+    }
+    .tg-meter-zone {
+        fill: color-mix(in oklab, var(--tg-ok) 38%, transparent);
+    }
+    .tg-meter-value {
+        fill: var(--tg-meter-color);
+        transition:
+            cx var(--tg-motion-slow) var(--tg-ease-out),
+            width var(--tg-motion-slow) var(--tg-ease-out),
+            stroke-dasharray var(--tg-motion-slow) var(--tg-ease-out);
+    }
+    /* Longer than the bar is high, so that it is seen over it. */
+    .tg-meter-mark {
+        stroke: var(--tg-ink);
+        stroke-width: 2;
+        /* A gap at each side, or on the bar it would be dark on dark. */
+        filter: drop-shadow(2px 0 0 var(--tg-card-color, var(--tg-page))) drop-shadow(-2px 0 0 var(--tg-card-color, var(--tg-page)));
+    }
+
+    .tg-meter-pieces {
+        display: flex;
+        gap: 0.1875rem;
+        height: 0.375rem;
+    }
+    .tg-meter-pieces > svg {
+        flex: 1;
+        width: 0;
+        height: 100%;
+        border-radius: 99rem;
+        background: var(--tg-press);
+    }
+    .tg-meter-pieces > svg:dir(rtl) {
+        scale: -1 1;
+    }
+    .tg-meter-pieces rect {
+        fill: var(--tg-meter-color);
+        transition: width var(--tg-motion-slow) var(--tg-ease-out);
+    }
+
+    /* Beside its words, and as long as its place. */
+    .tg-meter[data-bare] {
+        min-width: 4rem;
+    }
+    .tg-meter[data-bare] > :is(.tg-meter-words, .tg-meter-note) {
+        display: none;
+    }
+
+    .tg-meter[data-shape='ring'] {
+        display: inline-grid;
+        place-items: center;
+        width: 9rem;
+        max-width: 100%;
+        container-type: inline-size;
+    }
+    .tg-meter[data-shape='ring'] > * {
+        grid-area: 1 / 1;
+    }
+    .tg-meter[data-shape='ring'] > .tg-meter-words {
+        flex-direction: column-reverse;
+        align-items: center;
+        max-width: 74cqi;
+        margin: 0;
+        text-align: center;
+    }
+    .tg-meter[data-shape='ring'] .tg-meter-label {
+        color: var(--tg-muted);
+        font-weight: 400;
+        text-wrap: balance;
+    }
+    .tg-meter[data-shape='ring'] .tg-meter-text {
+        font-family: var(--tg-font-title);
+        font-size: clamp(0.9375rem, 14cqi, 1.25rem);
+        font-weight: 600;
+        line-height: 1.2;
+    }
+    .tg-meter-ring {
+        display: block;
+        width: 100%;
+        rotate: -90deg;
+    }
+    .tg-meter-ring > * {
+        fill: none;
+        stroke: var(--tg-press);
+        stroke-width: 7;
+    }
+    .tg-meter-ring > .tg-meter-value {
+        stroke: var(--tg-meter-color);
+        stroke-linecap: round;
+    }
+    .tg-meter-ring > [data-none] {
+        stroke: none;
+    }
+    @media (forced-colors: active) {
+        .tg-meter-bar > .tg-meter-under {
+            fill: ButtonFace;
+            stroke: CanvasText;
+        }
+        .tg-meter-bar > .tg-meter-value {
+            fill: Highlight;
+        }
+        .tg-meter-pieces > svg {
+            box-sizing: border-box;
+            border: 1px solid CanvasText;
+        }
+        .tg-meter-pieces rect {
+            fill: Highlight;
+        }
+        .tg-meter-ring > .tg-meter-under {
+            stroke: GrayText;
+        }
+        .tg-meter-ring > .tg-meter-value:not([data-none]) {
+            stroke: Highlight;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-meter-value,
+        .tg-meter-pieces rect {
+            transition: none;
+        }
+    }
+}
+</style>

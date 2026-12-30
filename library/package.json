@@ -1,0 +1,64 @@
+{
+    "name": "tategu",
+    "version": "1.0.0",
+    "description": "A small set of Astro UI components. The craft is shared; each project keeps its own look.",
+    "type": "module",
+    "license": "Apache-2.0",
+    "exports": {
+        "./styles.css": "./src/styles/styles.css",
+        "./mode.js": "./src/scripts/mode.js",
+        "./scripts/button.ts": "./src/scripts/button.ts",
+        "./scripts/copy.ts": "./src/scripts/copy.ts",
+        "./scripts/dialog.ts": "./src/scripts/dialog.ts",
+        "./scripts/field.ts": "./src/scripts/field.ts",
+        "./scripts/filters.ts": "./src/scripts/filters.ts",
+        "./scripts/form.ts": "./src/scripts/form.ts",
+        "./scripts/list.ts": "./src/scripts/list.ts",
+        "./scripts/loading.ts": "./src/scripts/loading.ts",
+        "./scripts/log.ts": "./src/scripts/log.ts",
+        "./scripts/menu.ts": "./src/scripts/menu.ts",
+        "./scripts/meter.ts": "./src/scripts/meter.ts",
+        "./scripts/mode.ts": "./src/scripts/mode.ts",
+        "./scripts/number.ts": "./src/scripts/number.ts",
+        "./scripts/order.ts": "./src/scripts/order.ts",
+        "./scripts/period.ts": "./src/scripts/period.ts",
+        "./scripts/refresh.ts": "./src/scripts/refresh.ts",
+        "./scripts/repeater.ts": "./src/scripts/repeater.ts",
+        "./scripts/saving.ts": "./src/scripts/saving.ts",
+        "./scripts/selection.ts": "./src/scripts/selection.ts",
+        "./scripts/toast.ts": "./src/scripts/toast.ts",
+        "./scripts/upload.ts": "./src/scripts/upload.ts",
+        "./scripts/watch.ts": "./src/scripts/watch.ts",
+        "./parts/*": null,
+        "./*.astro": "./src/components/*.astro"
+    },
+    "bin": {
+        "tategu": "bin/tategu.js"
+    },
+    "files": [
+        "bin",
+        "docs",
+        "index.md",
+        "recipes.md",
+        "src"
+    ],
+    "peerDependencies": {
+        "astro": "^7.4.14",
+        "tailwindcss": "^4.3.0"
+    },
+    "dependencies": {
+        "@lucide/astro": "1.96.0"
+    },
+    "devDependencies": {
+        "astro": "7.5.4",
+        "tailwindcss": "4.3.5"
+    },
+    "keywords": [
+        "astro-component",
+        "astro",
+        "ui"
+    ],
+    "scripts": {
+        "design": "node bin/tategu.js check"
+    }
+}

@@ -1,0 +1,44 @@
+---
+/**
+ * A button that opens something small beside it: what a word means, a few fields.
+ *
+ * @use For what is seldom needed and does not deserve a page: an explanation, a summary, one or two settings. It is as wide as what it has, up to 20rem. It closes by pressing outside.
+ * @avoid For actions use Menu. To choose what is seen in a list use FilterMenu or FilterDates. For something that has to be finished use Dialog. For a few words about an icon use Tooltip.
+ * @example
+ * <Popover id="why" label="Why this price?"><p>The wood went up in November.</p></Popover>
+ * @example
+ * <Popover id="share" label="Share" variant="primary" align="end"><CopyButton label="Copy the address" value={address} doneLabel="Copied" failText="It was not copied" /></Popover>
+ * @slot icon - Before the words of the button. With the prop `icon` there are no words.
+ * @script A button inside closes it with `popovertarget={id} popovertargetaction="hide"`. From a script: `popover.hidePopover()`.
+ */
+import '../styles/parts/float.css';
+import '../styles/parts/menu.css';
+import '../styles/parts/popover.css';
+import type Check from '@lucide/astro/icons/check';
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+import IconButton from './IconButton.astro';
+
+interface Props extends Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'class' | 'disabled' | 'aria-label'> {
+    /** Of what it opens, and not of its button. */
+    id: string;
+    /** The words of the button, and the name of what it opens. */
+    label: string;
+    /** Only an icon, without words. */
+    icon?: typeof Check;
+    /** The side of the button from which it grows. */
+    align?: 'start' | 'end';
+}
+
+const { id, label, icon: Icon, align = 'start', variant = Icon ? 'ghost' : 'secondary', class: className, ...rest } = Astro.props;
+const trigger = { variant, 'aria-haspopup': 'dialog' as const, popovertarget: id, ...rest };
+---
+
+<div class:list={['tg-menu-place', className]}>
+    {Icon ? <IconButton label={label} {...trigger}><Icon aria-hidden="true" /></IconButton> : <Button {...trigger}><slot name="icon" slot="icon" />{label}</Button>}
+    <div class="tg-menu tg-popover tg-float" id={id} popover role="dialog" aria-label={rest['aria-label'] ?? label} tabindex="-1" data-align={align} data-place={align} data-tg-popover><slot /></div>
+</div>
+
+<script>
+    import '../scripts/popover';
+</script>

@@ -1,0 +1,247 @@
+/* What is ticked or switched: its mark, its words and its help, all of it pressable. */
+@layer theme, base, components, utilities;
+
+@layer components.parts {
+    .tg-choice {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 0.625rem;
+        width: fit-content;
+        max-width: 100%;
+        padding-block: calc((var(--tg-height) - var(--tg-leading)) / 2);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    /* Each option already has room above and below, to be pressed. */
+    .tg-choices {
+        /* Over the label of the group, that is a little under the first one. */
+        position: relative;
+        margin-block: calc((var(--tg-leading) - var(--tg-height)) / 2 + 0.25rem);
+    }
+    /* `boxes`: each one in its place, to choose at a glance. Short ones go in a line. */
+    .tg-choices[data-variant='boxes'] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block: 0;
+    }
+    .tg-choices[data-variant='boxes'][data-hints] {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    }
+    /* Four are four in a row, or two and two: never one alone. */
+    .tg-choices[data-variant='boxes'][data-hints]:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(
+                auto-fit,
+                minmax(min(100%, max(11rem, clamp(22%, (46rem - 100%) * 999, 40%))), 1fr)
+            );
+    }
+    /* Three are in a row, or one under another. */
+    .tg-choices[data-variant='boxes'][data-hints]:not([data-pictures]):has(
+        > :nth-child(3):last-child
+    ) {
+        grid-template-columns: repeat(
+                auto-fit,
+                minmax(min(100%, max(30%, (40rem - 100%) * 999)), 1fr)
+            );
+    }
+    .tg-choices[data-variant='boxes'] > .tg-choice {
+        box-sizing: border-box;
+        min-height: var(--tg-height);
+        padding-block: calc((var(--tg-height) - var(--tg-leading)) / 2);
+        padding-inline: var(--tg-inset) calc(var(--tg-inset) + 0.125rem);
+        border-radius: var(--tg-radius-control);
+        box-shadow: inset 0 0 0 1px var(--tg-line);
+        /* Hours are in columns. */
+        font-variant-numeric: tabular-nums;
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-choices[data-variant='boxes'][data-hints] > .tg-choice {
+        width: auto;
+        padding: 0.75rem;
+        border-radius: var(--tg-radius-box);
+    }
+    .tg-choices[data-variant='boxes'] > .tg-choice:has(:checked) {
+        background: light-dark(var(--tg-raised), color-mix(in oklab, var(--tg-raised), white 3%));
+        box-shadow:
+            inset 0 0 0 1.5px var(--tg-accent),
+            var(--tg-shadow-raised);
+    }
+    /* The box is what is pressed: the ring goes around it. */
+    .tg-choices[data-variant='boxes'] > .tg-choice:has(:focus-visible) {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: 2px;
+    }
+    .tg-choices[data-variant='boxes'] input:focus-visible {
+        outline: 0;
+    }
+    @media (hover: hover) {
+        .tg-choices[data-variant='boxes'] > .tg-choice:hover:not(:has(:checked, :disabled)) {
+            background: var(--tg-hover);
+        }
+    }
+
+    .tg-choice:has(:disabled) {
+        cursor: not-allowed;
+    }
+    /* Only one of them. When all are, the whole field says it. */
+    .tg-field:has(input:enabled) .tg-choice:has(:disabled) {
+        opacity: 0.5;
+    }
+    .tg-choice-text {
+        min-width: 0;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+        overflow-wrap: anywhere;
+    }
+    /* Its words are only heard. */
+    .tg-choice[data-bare] {
+        display: grid;
+        place-items: center start;
+        grid-template-columns: auto;
+        width: var(--tg-height);
+        height: var(--tg-height);
+        padding: 0;
+    }
+    .tg-choice[data-bare] > .tg-mark {
+        margin: 0;
+    }
+    .tg-choice[data-bare] > .tg-choice-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tg-choice-hint {
+        display: block;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-choice + .tg-field-error {
+        margin: 0;
+    }
+    /* Its icon under the box, and its words under the label. */
+    .tg-choice + .tg-field-error,
+    .tg-choices:not([data-variant='boxes']) ~ .tg-field-error {
+        gap: 0.75rem;
+        padding-inline-start: 0.125rem;
+    }
+
+    /* A Switch has its label at the start. */
+    .tg-choice.tg-switch + .tg-field-error {
+        gap: 0.375rem;
+        padding-inline-start: 0;
+    }
+
+    /* What is chosen fills it. */
+    .tg-mark {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        --tg-mark-size: max(1.125rem, var(--tg-text-base) * 1.125);
+        width: var(--tg-mark-size);
+        height: var(--tg-mark-size);
+        margin-top: calc((var(--tg-leading) - var(--tg-mark-size)) / 2);
+        color: var(--tg-on-accent);
+    }
+    .tg-mark > input {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border-radius: min(var(--tg-radius-control), 0.34rem);
+        background: var(--tg-sunken);
+        /* Its light, its line, how deep it is, and its shadow. */
+        box-shadow:
+            inset 0 1px 0 transparent,
+            inset 0 0 0 1px var(--tg-field-line),
+            inset 0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 12%, transparent),
+            0 0 0 transparent;
+        appearance: none;
+        cursor: inherit;
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-fast) var(--tg-ease-out),
+            scale var(--tg-motion-slow) var(--tg-ease-spring);
+    }
+    .tg-mark > input[type='radio'] {
+        border-radius: 50%;
+    }
+    /* A thin ring and its dot: only the dot is full. */
+    .tg-mark > input[type='radio']:checked {
+        background: var(--tg-sunken);
+        box-shadow: inset 0 0 0 1.5px var(--tg-accent);
+    }
+    /* Its line grows until it is full, and then the tick is drawn. */
+    .tg-mark > input:checked:not([type='radio']) {
+        --tg-mark-color: var(--tg-accent);
+        background: var(--tg-sunken);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 24%, transparent),
+            inset 0 0 0 calc(var(--tg-mark-size) / 2 + 1px) var(--tg-mark-color),
+            inset 0 0 0 transparent,
+            0 1px 2px color-mix(in oklab, var(--tg-shadow-color) 32%, transparent);
+    }
+    .tg-choice:active .tg-mark > input:not(:disabled) {
+        scale: 0.88;
+        transition-duration: 60ms, 60ms, 100ms;
+    }
+    @media (hover: hover) {
+        .tg-choice:hover .tg-mark > input:not(:checked, :disabled) {
+            background: var(--tg-raised);
+            box-shadow:
+                inset 0 1px 0 transparent,
+                inset 0 0 0 1px var(--tg-ink);
+        }
+        .tg-choice:hover .tg-mark > input:checked:not(:disabled, [type='radio']) {
+            --tg-mark-color: var(--tg-accent-hover);
+        }
+    }
+    .tg-field[aria-invalid='true'] .tg-mark > input:not(:checked),
+    .tg-mark > input[aria-invalid='true']:not(:checked) {
+        box-shadow:
+            inset 0 1px 0 transparent,
+            inset 0 0 0 1px var(--tg-danger);
+    }
+    /* Not known yet: a shape in its place. */
+    .tg-choice[data-loading] .tg-mark > input {
+        opacity: 0;
+    }
+    .tg-choice[data-loading] > .tg-mark > .tg-bone {
+        position: absolute;
+        inset: 0;
+        border-radius: min(var(--tg-radius-control), 0.3125rem);
+    }
+    .tg-choice[data-loading] > .tg-mark > .tg-bone[data-round] {
+        border-radius: 99rem;
+    }
+
+    @media (forced-colors: active) {
+        .tg-mark > input {
+            border: 1px solid ButtonBorder;
+        }
+        .tg-mark > input:checked:not([type='radio']) {
+            background: Highlight;
+            box-shadow: none;
+            forced-color-adjust: none;
+        }
+        .tg-mark > input[type='radio']:checked {
+            border-color: Highlight;
+        }
+        .tg-mark > input + * {
+            color: HighlightText;
+            forced-color-adjust: none;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-mark > input {
+            scale: none !important;
+        }
+    }
+}

@@ -1,0 +1,532 @@
+---
+/**
+ * A month with the plans of each day: appointments, deliveries, meals. On a phone, the days that have something, one under another.
+ *
+ * @also month view
+ * @use For appointments, deliveries, meals, holidays: when the day matters more than the order. Put a PeriodNav over it to change the month.
+ * @avoid To choose a day in a form use DatePicker. For what has happened use Timeline. For a quantity for each day use Heatmap or BarChart.
+ * @example
+ * <Calendar id="deliveries" label="Deliveries" month="2026-12" locale="en-GB" events={[{ date: '2026-12-22', time: '10:30', label: 'Walnut dining chair', href: '/repairs/2038' }]} moreText="{n} more" emptyText="Nothing this month" />
+ * @script An event without `href` and with `value` is a button: listen to `click`, and read `event.target.closest('[data-value]').dataset.value`.
+ */
+import '../styles/parts/loading.css';
+import '../styles/parts/said.css';
+import type { HTMLAttributes } from 'astro/types';
+import { day, format, fromIso, toIso } from '../scripts/day';
+import Button from './Button.astro';
+import Popover from './Popover.astro';
+import DayEvent from './parts/DayEvent.astro';
+
+export interface CalendarEvent {
+    /** As `2026-12-22`. */
+    date: string;
+    /** The last day, when it lasts several. */
+    to?: string;
+    /** As it is read: `10:30`. */
+    time?: string;
+    label: string;
+    href?: string;
+    /** It is a button, and this is what your script reads. */
+    value?: string;
+    /** It is the one that is open, such as in a Panel. */
+    current?: boolean;
+    /** Only for what is wrong, such as a day that has passed. */
+    tone?: 'danger';
+    /** Always with `tone`: what is wrong, for who does not see the colour. "Late". */
+    toneLabel?: string;
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    id: string;
+    /** What it has, for screen readers. */
+    label: string;
+    /** As `2026-12`. */
+    month: string;
+    /** The ones of a day, in the order in which they are given. */
+    events: CalendarEvent[];
+    /** How the days are written, such as `en-GB`. */
+    locale: string;
+    /** As `2026-12-27`. Without it, the day of the server in its own time zone, or in a static site the day of who looks at it. */
+    today?: string;
+    /** 1 is Monday, and 0 is Sunday. */
+    weekStart?: 0 | 1 | 6;
+    /** When they do not fit in their day: `{n}` is how many more there are. */
+    moreText: string;
+    /** What a phone says when the month has nothing. */
+    emptyText: string;
+    /** On a phone the list starts today, and a button with this text shows the days before it: "Earlier days". Without it, all of them are there. */
+    earlierText?: string;
+    /** The events have not arrived. It has the same size. */
+    loading?: boolean;
+}
+
+/** How many are seen in a day before "2 more". */
+const LINES = 3;
+const DAY_MS = 86_400_000;
+const now = new Date();
+const { id, label, month, events, locale, today: given, weekStart = 1, moreText, emptyText, earlierText, loading, class: className, ...rest } = Astro.props;
+const figures = new Intl.NumberFormat(locale);
+const isStatic = !given && Astro.isPrerendered;
+// In a static page the script says it: the day when it was built is not today.
+const today = isStatic ? '' : given ?? toIso(day(now.getFullYear(), now.getMonth(), now.getDate()));
+const first = fromIso(`${month}-01`);
+if (!first) throw new Error(`Calendar "${id}": month is "${month}", and has to be as 2026-12.`);
+
+for (const { date, to, label: own } of events)
+    for (const one of [date, to])
+        if (one && !fromIso(one)) throw new Error(`Calendar "${id}": the day of "${own}" is "${one}", and has to be as 2026-12-22.`);
+
+const start = new Date(first.getTime() - ((first.getUTCDay() - weekStart + 7) % 7) * DAY_MS);
+const last = day(first.getUTCFullYear(), first.getUTCMonth() + 1, 0);
+const weeks = Math.ceil((last.getTime() - start.getTime() + DAY_MS) / DAY_MS / 7);
+const plus = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
+const endOf = (event: CalendarEvent) => (event.to && event.to > event.date ? event.to : event.date);
+// The long ones first, so that they are a line that nothing cuts.
+const sorted = loading
+    ? []
+    : [...events].sort((a, b) => a.date.localeCompare(b.date) || endOf(b).localeCompare(endOf(a)));
+
+/** Each event keeps the same line during its week. */
+const calendar = Array.from({ length: weeks }, (_, week) => {
+    const days = Array.from({ length: 7 }, (_, index) => toIso(plus(start, week * 7 + index)));
+    const lines: (CalendarEvent | undefined)[][] = days.map(() => []);
+    for (const event of sorted) {
+        const covered = days.flatMap((iso, index) => (iso >= event.date && iso <= endOf(event) ? [index] : []));
+        if (!covered.length) continue;
+        let line = 0;
+        while (covered.some((index) => lines[index]?.[line])) line++;
+        for (const index of covered) {
+            const own = lines[index];
+            if (own) own[line] = event;
+        }
+    }
+    // One line is of "2 more", when they are too many.
+    const seen = lines.map(({ length }) => (length > LINES ? LINES - 1 : LINES));
+    return days.map((iso, index) => ({
+        iso,
+        lines: Array.from(lines[index] ?? [], (event, line) => {
+            if (!event) return undefined;
+            const covers = days.flatMap((other, at) => (other >= event.date && other <= endOf(event) ? [at] : []));
+            // One that lasts several days is seen whole, or not at all.
+            return { event, isOver: covers.some((at) => line >= (seen[at] ?? LINES)), isFirst: covers[0] === index, span: covers.length };
+        }),
+    }));
+});
+const names = Array.from({ length: 7 }, (_, index) => plus(start, index));
+/** What a phone leaves for later. */
+const isPast = (iso: string) => iso < today && iso.startsWith(month);
+const hasPast = today.startsWith(month) && today > `${month}-01` && sorted.some((event) => event.date < today && endOf(event) >= `${month}-01`);
+const isEmpty = !loading && !events.some((event) => event.date.slice(0, 7) <= month && endOf(event).slice(0, 7) >= month);
+---
+
+<div class:list={['tg-month', className]} id={id} data-none={isEmpty || undefined} aria-busy={loading ? 'true' : undefined} data-tg-today={isStatic || undefined} data-earlier={(earlierText && hasPast) || undefined} {...rest}>
+    <div class="tg-month-names" aria-hidden="true">{names.map((date) => <span>{format(locale, date, { weekday: 'short' })}</span>)}</div>
+    {earlierText && <div class="tg-month-earlier"><Button variant="ghost" data-tg-month-earlier>{earlierText}</Button></div>}
+    <ol class="tg-month-days" role="list" aria-label={label}>
+        {calendar.flat().map(({ iso, lines }) => {
+            const date = fromIso(iso) as Date;
+            const all = lines.flatMap((one) => (one ? [one.event] : []));
+            // On a phone, what lasts several days is said once, and again today.
+            const isSaid = (event: CalendarEvent) => event.date === iso || iso === `${month}-01` || iso === today;
+            const over = lines.filter((one) => one?.isOver).length;
+            return (
+                <li data-day={isStatic ? iso : undefined} data-other={!iso.startsWith(month) || undefined} data-none={!all.some(isSaid) || undefined} data-past={isPast(iso) || undefined} aria-current={iso === today ? 'date' : undefined}>
+                    <time class="tg-month-day" datetime={iso}>
+                        <span class="tg-month-name" aria-hidden="true">{format(locale, date, { weekday: 'short' })}</span>
+                        <span class="tg-month-number">{figures.format(date.getUTCDate())}</span>
+                        <span class="tg-said">{format(locale, date, { month: 'long' })}, {format(locale, date, { weekday: 'long' })}</span>
+                    </time>
+                    <ul role="list">
+                        {lines.map((one, line) => {
+                            if (!one) return <li class="tg-month-gap" data-over={line >= LINES || (over > 0 && line >= LINES - 1) || undefined} aria-hidden="true" />;
+                            const { event, isOver, isFirst, span } = one;
+                            const isLong = endOf(event) !== event.date;
+                            return (
+                                <li data-over={isOver || undefined} data-said={!isSaid(event) || undefined}>
+                                    {!isFirst && <span class="tg-said tg-month-on">{event.label}</span>}
+                                    <DayEvent event={event} data-span={isLong ? span : undefined} data-on={(isLong && isFirst && event.date !== iso) || undefined} data-goes={(isLong && endOf(event) > toIso(plus(date, span - 1))) || undefined} data-quiet={!isFirst || undefined} data-tg-tooltip={event.label} data-tg-tooltip-cut>
+                                        {isLong && <span class="tg-event-until">{`– ${format(locale, fromIso(endOf(event)) as Date, { day: 'numeric', month: 'short' })}`}</span>}
+                                    </DayEvent>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {over > 0 && (
+                        <Popover id={`${id}-${iso}`} label={moreText.replace('{n}', String(over))} aria-label={`${moreText.replace('{n}', String(over))}, ${format(locale, date, { day: 'numeric', month: 'long' })}`} variant="ghost" size="small" class="tg-month-more">
+                            <p class="tg-month-title">{format(locale, date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                            <ul class="tg-month-all" role="list">
+                                {all.map((event) => <li><DayEvent event={event} /></li>)}
+                            </ul>
+                        </Popover>
+                    )}
+                </li>
+            );
+        })}
+    </ol>
+    {isEmpty && <p class="tg-month-empty">{emptyText}</p>}
+</div>
+
+<script>
+    import '../scripts/calendar';
+    import '../scripts/tooltip';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-month {
+        --tg-event: 1.375rem;
+        container-type: inline-size;
+        min-width: 0;
+        font-size: var(--tg-text-label);
+        line-height: 1.25rem;
+    }
+    .tg-month ul,
+    .tg-month ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-month-names,
+    .tg-month-days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .tg-month-names > span {
+        padding: 0 0.375rem 0.375rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+    }
+    .tg-month-days > li {
+        position: relative;
+        box-sizing: border-box;
+        /* The number, three things and what is between them. */
+        min-height: calc(var(--tg-event) * 3 + 2.9375rem);
+        padding: 0.375rem 0;
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-month-day {
+        display: block;
+        /* The circle of today is a little higher than its line. */
+        margin-bottom: 0.375rem;
+        padding-inline: 0.375rem;
+        color: var(--tg-ink);
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-month-days > [data-other] .tg-month-day,
+    .tg-month-name {
+        color: var(--tg-muted);
+    }
+    .tg-month-number {
+        display: inline-grid;
+        place-items: center;
+    }
+    /* Today, as in the calendar of a DatePicker: a solid day. */
+    .tg-month-days > [aria-current] .tg-month-number {
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-block: -0.125rem;
+        margin-inline-start: -0.3125rem;
+        border-radius: 99rem;
+        color: var(--tg-on-accent);
+        background: var(--tg-accent);
+        font-weight: 600;
+    }
+    .tg-month-earlier {
+        display: none;
+    }
+    .tg-month-days > li > ul {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.25rem;
+    }
+    .tg-month-gap {
+        height: var(--tg-event);
+    }
+    .tg-event {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        box-sizing: border-box;
+        width: calc(100% - 4px);
+        height: var(--tg-event);
+        margin: 0;
+        padding: 0 0.375rem;
+        border: 0;
+        border-radius: min(var(--tg-radius-control), 0.3125rem);
+        color: var(--tg-ink);
+        background: var(--tg-groove);
+        font: inherit;
+        font-size: var(--tg-text-small);
+        text-align: start;
+        text-decoration: none;
+    }
+    button.tg-event {
+        cursor: pointer;
+    }
+    .tg-event-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-event-until {
+        flex: none;
+        margin-inline-start: auto;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+    }
+    .tg-event-time {
+        flex: none;
+        color: var(--tg-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-event > svg {
+        flex: none;
+        width: 0.75rem;
+        height: 0.75rem;
+        stroke-width: 2.25;
+    }
+    /* Raised, as what is chosen anywhere. */
+    .tg-event[aria-current='true'] {
+        background: light-dark(var(--tg-raised), color-mix(in oklab, var(--tg-raised), white 14%));
+        box-shadow:
+            inset 0 0 0 1px var(--tg-line),
+            var(--tg-shadow-raised);
+        font-weight: 500;
+    }
+    .tg-event[data-tone='danger'] {
+        color: var(--tg-danger);
+        background: var(--tg-danger-soft);
+    }
+    .tg-event[data-tone='danger'] > .tg-event-time {
+        color: inherit;
+    }
+    @media (hover: hover) {
+        :is(a, button).tg-event:hover {
+            background: var(--tg-press);
+        }
+    }
+    :is(a, button).tg-event:active {
+        background: var(--tg-press);
+    }
+    .tg-month .tg-month-more {
+        margin-top: 0.25rem;
+        width: calc(100% - 4px);
+    }
+    .tg-month .tg-month-more > .tg-button {
+        justify-items: start;
+        height: var(--tg-event);
+        padding-inline: 0.375rem;
+        border-radius: min(var(--tg-radius-control), 0.3125rem);
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        font-weight: 400;
+    }
+    .tg-month .tg-month-more > .tg-button::after {
+        inset-block: -0.25rem;
+    }
+    .tg-month-title {
+        margin: 0 0 0.5rem;
+        font-weight: 600;
+    }
+    .tg-month .tg-month-all {
+        display: grid;
+        gap: 0.25rem;
+        margin-inline: -0.5rem;
+    }
+    .tg-month-all .tg-event {
+        width: 100%;
+        height: auto;
+        min-height: var(--tg-height);
+        padding-inline: 0.5rem;
+        font-size: var(--tg-text-label);
+    }
+    /* It is already in a box. */
+    /* What opens is a box already: another one inside would be too much. */
+    .tg-month-all .tg-event[aria-current='true'] {
+        background: var(--tg-press);
+        box-shadow: none;
+    }
+    .tg-month-all .tg-event:not([aria-current], :hover, :active) {
+        background: none;
+    }
+    .tg-month[aria-busy] .tg-month-days > li:nth-child(3n + 1) > ul::before {
+        content: '';
+        width: 70%;
+        height: 0.625rem;
+        margin: 0.25rem 0.375rem;
+        border-radius: 0.25rem;
+        background: var(--tg-press);
+        animation: tg-appear 200ms var(--tg-ease-out) 200ms backwards;
+    }
+
+    .tg-month-empty {
+        margin: 0;
+        padding-block: 1rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-base);
+    }
+
+    @container (width >= 44rem) {
+        .tg-month-name,
+        .tg-month-empty,
+        .tg-month [data-over] {
+            display: none;
+        }
+        /* It is seen in its length. */
+        .tg-event-until {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        /* What lasts several days is one piece in each week, over the days that it covers. */
+        .tg-event[data-span] {
+            position: relative;
+            z-index: 1;
+            width: calc(100% * var(--tg-span) - 4px);
+        }
+        .tg-event[data-span='2'] {
+            --tg-span: 2;
+        }
+        .tg-event[data-span='3'] {
+            --tg-span: 3;
+        }
+        .tg-event[data-span='4'] {
+            --tg-span: 4;
+        }
+        .tg-event[data-span='5'] {
+            --tg-span: 5;
+        }
+        .tg-event[data-span='6'] {
+            --tg-span: 6;
+        }
+        .tg-event[data-span='7'] {
+            --tg-span: 7;
+        }
+        .tg-event[data-goes] {
+            width: calc(100% * var(--tg-span));
+            border-start-end-radius: 0;
+            border-end-end-radius: 0;
+        }
+        .tg-event[data-on] {
+            border-start-start-radius: 0;
+            border-end-start-radius: 0;
+        }
+        .tg-event[data-quiet] {
+            width: calc(100% - 4px);
+            visibility: hidden;
+        }
+    }
+    /* Seven columns do not fit: only the days that have something, and all of it. */
+    @container (width < 44rem) {
+        .tg-month-names,
+        .tg-month-days > [data-other],
+        .tg-month:not([aria-busy]) .tg-month-days > [data-none]:not([aria-current]),
+        .tg-month[data-none] > .tg-month-days,
+        .tg-month[aria-busy] .tg-month-days > li:not(:nth-child(6n + 1)),
+        .tg-month-days [data-said],
+        .tg-month-on,
+        .tg-month .tg-month-more,
+        .tg-month-gap {
+            display: none;
+        }
+        .tg-month-days {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .tg-month-days > li {
+            display: grid;
+            grid-template-columns: minmax(4rem, max-content) minmax(0, 1fr);
+            min-height: 0;
+            padding-block: 0.125rem;
+        }
+        .tg-month-days > li:first-of-type {
+            border-top: 0;
+        }
+        .tg-month-day {
+            display: flex;
+            gap: 0.375rem;
+            align-items: center;
+            height: var(--tg-height);
+            margin: 0;
+            padding: 0;
+        }
+        .tg-month-name {
+            flex: 1;
+        }
+        .tg-month-number {
+            flex: none;
+            margin-inline-end: 0.75rem;
+            font-weight: 500;
+        }
+        .tg-month-days > [aria-current] .tg-month-number {
+            margin-block: 0;
+            margin-inline: 0 0.625rem;
+        }
+        .tg-month[aria-busy] .tg-month-days > li:nth-child(6n + 1) > ul::before {
+            content: '';
+            width: 70%;
+            height: 0.625rem;
+            margin: calc((var(--tg-height) - 0.625rem) / 2) 0;
+            border-radius: 0.25rem;
+            background: var(--tg-press);
+            animation: tg-appear 200ms var(--tg-ease-out) 200ms backwards;
+        }
+        .tg-month-days .tg-event {
+            width: calc(100% + 0.5rem);
+            height: auto;
+            min-height: var(--tg-height);
+            margin-inline-start: -0.5rem;
+            padding-block: 0.25rem;
+            padding-inline: 0.5rem 0;
+            border-radius: min(var(--tg-radius-box), 0.5rem);
+            font-size: var(--tg-text-base);
+        }
+        /* The line of the day is enough: a box in each one would weigh the same. */
+        .tg-month-days .tg-event:not([aria-current], :hover, :active) {
+            background: none;
+        }
+        /* Not over the circle of today. */
+        .tg-month-days .tg-event:focus-visible {
+            outline-offset: -2px;
+        }
+        /* There is no mouse to read the rest. */
+        .tg-month-days .tg-event-label {
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+    }
+    /* Without a script nobody could bring them back, and on paper everything is there. */
+    @media screen and (scripting: enabled) {
+        @container (width < 44rem) {
+            .tg-month[data-earlier] .tg-month-earlier {
+                color: var(--tg-muted);
+                display: flex;
+                margin-inline-start: calc((var(--tg-inset) + 0.125rem) * -1);
+                padding-bottom: 0.25rem;
+            }
+            .tg-month[data-earlier] .tg-month-days > [data-past] {
+                display: none;
+            }
+        }
+    }
+    @media (pointer: coarse) {
+        .tg-month {
+            --tg-event: 1.75rem;
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-event {
+            border: 1px solid CanvasText;
+        }
+        .tg-month-days > [aria-current] .tg-month-number {
+            color: HighlightText;
+            background: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+}
+</style>

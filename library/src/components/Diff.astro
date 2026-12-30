@@ -1,0 +1,235 @@
+---
+/**
+ * Two texts, line by line, with what was taken out and what was added.
+ *
+ * @also compare versions, changes of a file
+ * @use For two versions of something long: the clauses of an estimate, a template, a configuration before it is saved. Two columns when there is room, and one when there is not. What is the same and far from a change is folded.
+ * @avoid For one short value, such as a price, use BeforeAfter. For the list of versions use Timeline.
+ * @example
+ * <Diff label="Changes of the estimate" before={saved.text} after={now.text} beforeLabel="Version 2" afterLabel="Version 3" removedLabel="Taken out" addedLabel="Added" sameLabel="Lines without changes: {n}" emptyText="The two versions are the same" />
+ * @script Nothing to write: the server compares them, and nothing of it goes to the browser. Thousands of lines are compared in a moment. How a line ends (Windows or not) is not a difference.
+ */
+
+import '../styles/parts/said.css';
+import ChevronsUpDown from '@lucide/astro/icons/chevrons-up-down';
+import type { HTMLAttributes } from 'astro/types';
+import DiffLines from './parts/DiffLines.astro';
+import { partsOf } from './parts/diff';
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What is compared, for screen readers. */
+    label: string;
+    before: string;
+    after: string;
+    /** The name of each one: "Version 2", or "Saved". */
+    beforeLabel: string;
+    afterLabel: string;
+    /** Only read aloud, before each line that went, as "Taken out". */
+    removedLabel: string;
+    /** Only read aloud, before each line that came, as "Added". */
+    addedLabel: string;
+    /** What opens the lines that are the same: `{n}` is how many. */
+    sameLabel: string;
+    /** What it says when nothing has changed. */
+    emptyText: string;
+    /** The letters of a program, all of the same width. */
+    code?: boolean;
+}
+
+const { label, before, after, beforeLabel, afterLabel, removedLabel, addedLabel, sameLabel, emptyText, code, class: className, ...rest } = Astro.props;
+const parts = partsOf(before, after);
+const words = { removedLabel, addedLabel };
+const isEqual = parts.every(({ lines }) => lines.every(({ same }) => same));
+---
+
+<div class:list={['tg-diff', className]} role="group" aria-label={label} data-code={code || undefined} {...rest}>
+    {isEqual && <p class="tg-diff-empty">{emptyText}</p>}
+    {!isEqual && <div class="tg-diff-row tg-diff-names"><span class="tg-diff-name">{beforeLabel}</span><span class="tg-diff-name">{afterLabel}</span></div>}
+    {!isEqual && parts.map(({ folded, lines }) => folded ? (
+        <details class="tg-diff-fold"><summary><ChevronsUpDown aria-hidden="true" />{sameLabel.replace('{n}', String(lines.length))}</summary><DiffLines lines={lines} {...words} /></details>
+    ) : <DiffLines lines={lines} {...words} />)}
+</div>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-diff {
+        --tg-diff-number: 2.75rem;
+        container-type: inline-size;
+        overflow: clip;
+        border: 1px solid var(--tg-line);
+        border-radius: var(--tg-radius-box);
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-diff-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tg-diff-side {
+        position: relative;
+        display: block;
+        box-sizing: border-box;
+        min-width: 0;
+        /* A line without words is as high as the others. */
+        min-height: calc(var(--tg-leading) + 0.25rem);
+        padding-block: 0.125rem;
+        padding-inline: calc(var(--tg-diff-number) + 1.5rem) 0.75rem;
+        overflow-wrap: anywhere;
+        text-decoration: none;
+        white-space: pre-wrap;
+        tab-size: 4;
+    }
+    .tg-diff[data-code] .tg-diff-side {
+        direction: ltr;
+        font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+        font-size: 0.8125rem;
+    }
+    .tg-diff-row > :last-child {
+        border-inline-start: 1px solid var(--tg-line);
+    }
+    /* Neither read nor copied. */
+    .tg-diff-side[data-number]::before {
+        content: attr(data-number) / '';
+        position: absolute;
+        inset-inline-start: 0;
+        width: var(--tg-diff-number);
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+    /* A sign, and not only a colour. */
+    .tg-diff-side:is(del, ins)::after {
+        position: absolute;
+        inset-block-start: 0.125rem;
+        inset-inline-start: calc(var(--tg-diff-number) + 0.5rem);
+        font-weight: 600;
+    }
+    del.tg-diff-side {
+        background: var(--tg-danger-soft);
+    }
+    del.tg-diff-side::after {
+        content: '−' / '';
+        color: var(--tg-danger);
+    }
+    ins.tg-diff-side {
+        background: var(--tg-ok-soft);
+    }
+    ins.tg-diff-side::after {
+        content: '+' / '';
+        color: var(--tg-ok);
+    }
+    .tg-diff-side[data-none] {
+        background: color-mix(in oklab, var(--tg-ink) 3%, transparent);
+    }
+    .tg-diff-side[data-twin] {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .tg-diff-side mark {
+        border-radius: 0.1875rem;
+        color: inherit;
+    }
+    del.tg-diff-side mark {
+        background: color-mix(in oklab, var(--tg-danger) 20%, transparent);
+    }
+    ins.tg-diff-side mark {
+        background: color-mix(in oklab, var(--tg-ok) 22%, transparent);
+    }
+    .tg-diff-said {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .tg-diff-names {
+        border-block-end: 1px solid var(--tg-line);
+        font-size: var(--tg-text-label);
+        font-weight: 500;
+    }
+    .tg-diff-name {
+        min-width: 0;
+        padding: 0.5rem 0.75rem;
+        overflow-wrap: anywhere;
+    }
+    .tg-diff-empty {
+        margin: 0;
+        padding: 0.75rem;
+        color: var(--tg-muted);
+    }
+    .tg-diff-fold > summary {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: var(--tg-height);
+        padding-inline: calc(var(--tg-diff-number) + 0.375rem) 0.75rem;
+        background: color-mix(in oklab, var(--tg-ink) 3%, transparent);
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        list-style: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-diff-fold > summary::-webkit-details-marker {
+        display: none;
+    }
+    .tg-diff-fold > summary > svg {
+        flex: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 1.75;
+    }
+    .tg-diff-fold > summary:active {
+        background: var(--tg-press);
+    }
+    .tg-diff-fold > summary:focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    @media (hover: hover) {
+        .tg-diff-fold > summary:hover:not(:active) {
+            background: var(--tg-hover);
+            color: var(--tg-ink);
+        }
+    }
+    /* With little room, one under the other. */
+    @container (width < 44rem) {
+        .tg-diff-row:not(.tg-diff-names) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .tg-diff-row:not(.tg-diff-names) > :last-child {
+            border-inline-start: 0;
+        }
+        .tg-diff-side:is([data-twin], [data-none]) {
+            display: none;
+        }
+        .tg-diff-side,
+        .tg-diff-fold > summary {
+            --tg-diff-number: 2rem;
+        }
+        /* The names are beside, and what they name is not. */
+        .tg-diff-name::before {
+            content: '− ' / '';
+            color: var(--tg-danger);
+            font-weight: 600;
+        }
+        .tg-diff-name:last-child::before {
+            content: '+ ' / '';
+            color: var(--tg-ok);
+        }
+    }
+    @media (forced-colors: active) {
+        .tg-diff-side:is(del, ins) mark {
+            background: Mark;
+            color: MarkText;
+        }
+    }
+    @media print {
+        .tg-diff-side {
+            break-inside: avoid;
+            print-color-adjust: exact;
+        }
+    }
+}
+</style>

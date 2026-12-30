@@ -1,0 +1,17 @@
+---
+/** One event of a Calendar: a link, a button or only words. Only for the library's own components. */
+import CircleAlert from '@lucide/astro/icons/circle-exclamation-point';
+import type { HTMLAttributes } from 'astro/types';
+import type { CalendarEvent } from '../Calendar.astro';
+
+interface Props extends HTMLAttributes<'span'> {
+    event: CalendarEvent;
+}
+
+const { event, ...rest } = Astro.props;
+if (event.tone && !event.toneLabel) throw new Error(`"${event.label}" has a tone: it needs toneLabel, that says what is wrong.`);
+const Tag = event.href ? 'a' : event.value ? 'button' : 'span';
+const own = event.href ? { href: event.href } : event.value ? { type: 'button' as const, 'data-value': event.value } : {};
+---
+
+<Tag class="tg-event" data-tone={event.tone} aria-current={event.current ? 'true' : undefined} {...rest} {...own}>{event.tone && <CircleAlert aria-hidden="true" />}{event.tone && <span class="tg-said">{event.toneLabel}: </span>}{event.time && <span class="tg-event-time">{event.time}</span>}<span class="tg-event-label">{event.label}</span><slot /></Tag>

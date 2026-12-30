@@ -1,0 +1,32 @@
+---
+import Bell from '@lucide/astro/icons/bell';
+import Pin from '@lucide/astro/icons/pin';
+import Star from '@lucide/astro/icons/star';
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import ToggleButton from 'tategu/ToggleButton.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Actions';
+---
+
+<Example name="basic" note="Press it: the label is the same, and the icon fills.">
+    <div class="flex flex-wrap items-center gap-2">
+        <ToggleButton label="Favourite" icon={Star} />
+        <ToggleButton label="Favourite" icon={Star} pressed />
+        <ToggleButton label="Always first" icon={Pin} size="small" />
+        <ToggleButton label="Not for you" icon={Star} disabled />
+    </div>
+</Example>
+<Example name="with-words">
+    <div class="flex flex-wrap items-center gap-2">
+        <ToggleButton label="Follow this repair" icon={Bell} iconOnly={false} />
+        <ToggleButton label="Follow this repair" icon={Bell} iconOnly={false} pressed />
+    </div>
+</Example>
+<Example name="in-a-list">
+    <List label="Woods">
+        {['Oak', 'Walnut', 'Cherry'].map((name, index) => <Row title={name} detail="Four boards"><ToggleButton slot="actions" label={`Favourite: ${name}`} icon={Star} pressed={index === 1} /></Row>)}
+    </List>
+</Example>

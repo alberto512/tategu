@@ -1,0 +1,152 @@
+---
+/**
+ * A short code that arrives by email, by message or in an app, one figure in each box.
+ *
+ * @also one-time code
+ * @use To confirm who somebody is. It is one field: the phone offers the code that has just arrived, and pasting "123 456" works.
+ * @avoid For a password, a postcode or a reference that is known by heart, use Field.
+ * @example
+ * <CodeField label="Code" name="code" length={6} hint="We sent it to your email" required invalidMessage="Write the six figures of the code" />
+ * @script `tg-complete` is sent from the field when the last figure is written: then the form can be sent, with `event.target.form.requestSubmit()`. After changing its value from a script, send `input` from it.
+ */
+import type { HTMLAttributes } from 'astro/types';
+import FieldFrame, { type FieldFrameProps } from './parts/FieldFrame.astro';
+import { describe } from './parts/frame';
+
+interface Props
+    extends FieldFrameProps,
+        Omit<HTMLAttributes<'input'>, 'class' | 'id' | 'name' | 'type' | 'value' | 'size' | 'pattern' | 'maxlength' | 'placeholder'> {
+    /** How many figures it has. */
+    length?: 4 | 5 | 6 | 8;
+    /** It has letters too, which are written as capitals. */
+    letters?: boolean;
+    /** Only to show again what was sent, with its error. */
+    value?: string;
+    /** What it says when some are missing. */
+    invalidMessage: string;
+}
+
+const { label, name, id = name, labelHidden, note, hint, error, length = 6, letters = false, invalidMessage, class: className, ...rest } = Astro.props;
+const frame = { id, name, label, labelHidden, note, hint, error, class: className };
+---
+
+<FieldFrame {...frame}>
+    <div class="tg-code" data-length={length}>
+        <div class="tg-code-cells" data-tg-code>
+            {Array.from({ length }, () => <span class="tg-code-cell" aria-hidden="true" />)}
+            <input
+                autocomplete="one-time-code"
+                autocapitalize={letters ? 'characters' : 'off'}
+                spellcheck="false"
+                inputmode={letters ? 'text' : 'numeric'}
+                {...rest}
+                {...describe(id, hint, error, rest['aria-describedby'])}
+                name={name}
+                class="tg-control"
+                type="text"
+                pattern={`${letters ? '[A-Za-z0-9]' : '[0-9]'}{${length}}`}
+                maxlength={length}
+                data-letters={letters || undefined}
+                data-tg-invalid={invalidMessage}
+            />
+        </div>
+    </div>
+</FieldFrame>
+
+<script>
+    import '../scripts/code';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-code {
+        --tg-code-length: 6;
+        --tg-code-gap: 0.5rem;
+        max-width: 24rem;
+        container-type: inline-size;
+    }
+    .tg-code[data-length='4'] {
+        --tg-code-length: 4;
+    }
+    .tg-code[data-length='5'] {
+        --tg-code-length: 5;
+    }
+    .tg-code[data-length='8'] {
+        --tg-code-length: 8;
+        --tg-code-gap: 0.25rem;
+    }
+    .tg-code-cells {
+        --tg-code-cell: min(
+            2.5rem,
+            (100cqi - (var(--tg-code-length) - 1) * var(--tg-code-gap)) / var(--tg-code-length)
+        );
+        /* A code is read from the left in every language. */
+        direction: ltr;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(var(--tg-code-length), var(--tg-code-cell));
+        gap: var(--tg-code-gap);
+        width: fit-content;
+        height: max(2.75rem, var(--tg-height));
+        /* Not `hidden`: the browser would move what is inside to show the end of the field. */
+        overflow: clip;
+        cursor: text;
+    }
+    .tg-code-cell {
+        border-radius: min(var(--tg-radius-control), var(--tg-radius-box));
+        background: var(--tg-sunken);
+        box-shadow: inset 0 0 0 1px var(--tg-field-line);
+        transition:
+            background-color var(--tg-motion-fast) var(--tg-ease-out),
+            box-shadow var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-code-cell[data-full] {
+        background: light-dark(var(--tg-raised), var(--tg-sunken));
+    }
+    .tg-field:has([aria-invalid='true']) .tg-code-cell {
+        box-shadow: inset 0 0 0 1px var(--tg-danger);
+    }
+    /* The one that is written next. The ring is inside: nothing is cut. */
+    .tg-code-cells:focus-within > .tg-code-cell[data-active] {
+        background: light-dark(var(--tg-raised), var(--tg-sunken));
+        box-shadow: inset 0 0 0 2px var(--tg-focus);
+    }
+    /* Chosen, to write over it: the boxes say it, because the one of the browser would light up
+     * the space between them too. */
+    .tg-code-cells:focus-within > .tg-code-cell[data-chosen] {
+        background: color-mix(in oklab, var(--tg-focus) 16%, light-dark(var(--tg-raised), var(--tg-sunken)));
+    }
+    .tg-code-cells > .tg-control::selection {
+        color: inherit;
+        background: transparent;
+    }
+    /* One field over all the boxes, with the space between letters that puts each in its own. */
+    .tg-code-cells > .tg-control {
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: calc((var(--tg-code-length) + 1) * (var(--tg-code-cell) + var(--tg-code-gap)));
+        padding-inline-start: calc((var(--tg-code-cell) - 1ch) / 2);
+        font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+        font-size: 1.125rem;
+        font-weight: 500;
+        letter-spacing: calc(var(--tg-code-cell) + var(--tg-code-gap) - 1ch);
+        text-overflow: clip;
+        direction: ltr;
+    }
+    .tg-code-cells > .tg-control[data-letters] {
+        text-transform: uppercase;
+    }
+    @media (forced-colors: active) {
+        .tg-code-cell {
+            border: 1px solid ButtonBorder;
+        }
+        .tg-code-cells:focus-within > .tg-code-cell:is([data-active], [data-chosen]) {
+            border: 2px solid Highlight;
+        }
+    }
+}
+</style>

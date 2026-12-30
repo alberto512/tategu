@@ -1,0 +1,88 @@
+---
+/**
+ * Things of the same kind, one under another, and in the order that a person gives them if it matters. Each one is a Row, or a Task.
+ *
+ * @also reorder, sortable
+ * @use For what is looked for by its name: people, places, documents, messages. Straight on the page, or in a Card with `flush`.
+ * @avoid When several figures of each one are compared, use Table. For the facts of one thing use Facts.
+ * @example
+ * <List label="Repairs">
+ *     <Row title="Oak side table" detail="Nora Lindqvist" commandfor="repair"><span slot="end">140 €</span></Row>
+ *     <Row title="Walnut chair" detail="Tomas Reuter" href="/repairs/2038"><Badge slot="end" tone="danger">Late</Badge></Row>
+ * </List>
+ * @example
+ * <List label="Steps" moveLabel="Move" upLabel="Up" downLabel="Down">
+ *     {steps.map((step) => <Row title={step.title} value={step.id} />)}
+ * </List>
+ * @script Inside something of yours that scrolls, give that `px-3 -mx-3`: the background of a Row goes a little out of its words, and would be cut.
+ * @script `await removeRow(row)` from `tategu/scripts/list.ts` takes one out: it fades, the gap closes, and the focus goes to the next one. `row` is the `<li>`: `button.closest('li')`. It answers with a function that puts it back in its place, for the undo of a toast. After you add one, `showRow(row)` opens its place.
+ * @script With `moveLabel`, the `<ul>` keeps in it what draws the handles: to draw all again take out its `<li>`, and not its content. Each time that one is moved it sends `tg-move`: in `event.detail`, `value` is the one of its row, `index` its new place from 0, and `restore()` puts it back if it could not be saved. In TypeScript, `(event as CustomEvent<MoveDetail>).detail`, from `tategu/scripts/order.ts`.
+ */
+import GripVertical from '@lucide/astro/icons/grip-vertical';
+import type { HTMLAttributes } from 'astro/types';
+import IconButton from './IconButton.astro';
+import Mover from './parts/Mover.astro';
+
+interface Props extends HTMLAttributes<'ul'> {
+    /** What they are, for screen readers. Without it, the title that is before it has to say it. */
+    label?: string;
+    /** They can be put in order: the name of the handle of each one, such as "Move". */
+    moveLabel?: string;
+    /** Always with `moveLabel`: what its handle offers when it is pressed, for who does not drag. */
+    upLabel?: string;
+    downLabel?: string;
+}
+
+const { label, moveLabel, upLabel, downLabel, class: className, ...rest } = Astro.props;
+---
+
+<ul class:list={['tg-list', className]} role="list" aria-label={label} data-tg-order={moveLabel ? '' : undefined} {...rest}><slot />{moveLabel && <template data-tg-handle><span class="tg-row-actions tg-row-move"><IconButton label={moveLabel} tooltip={false} data-tg-move><GripVertical aria-hidden="true" /></IconButton></span></template>}{moveLabel && <Mover moveLabel={moveLabel} upLabel={upLabel} downLabel={downLabel} />}</ul>
+
+{moveLabel && <script>
+    import '../scripts/list-order';
+</script>}
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* The words are on the edge of the page, and what lights up goes a little out of it. */
+    .tg-list {
+        --tg-row-inset: 0.75rem;
+        margin: 0;
+        margin-inline: calc(var(--tg-row-inset) * -1);
+        padding: 0;
+        list-style: none;
+    }
+    /* What is chosen touches neither another one nor the lines, that are always there: they go in
+     * the middle, with 4 px at each side. */
+    .tg-list > .tg-row ~ .tg-row {
+        margin-top: 0.5rem;
+    }
+    .tg-list > .tg-row::before {
+        top: -0.28125rem;
+    }
+    .tg-card[data-flush] .tg-list {
+        margin-inline: calc(var(--tg-card-inset) - var(--tg-row-inset));
+    }
+    .tg-row-move > .tg-button {
+        color: var(--tg-muted);
+        cursor: grab;
+        touch-action: none;
+    }
+    /* While one is moved, it is nearer than the rest. */
+    .tg-list > .tg-row[data-moving] {
+        z-index: 1;
+        background: var(--tg-held);
+        box-shadow: var(--tg-shadow-float);
+    }
+    .tg-list > .tg-row[data-moving]::before,
+    .tg-list > .tg-row[data-moving] + .tg-row::before {
+        opacity: 0;
+    }
+    .tg-row[data-moving] > .tg-row-move > .tg-button {
+        color: var(--tg-ink);
+        cursor: grabbing;
+    }
+}
+</style>

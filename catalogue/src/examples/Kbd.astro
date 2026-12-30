@@ -1,0 +1,16 @@
+---
+import Button from 'tategu/Button.astro';
+import Kbd from 'tategu/Kbd.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="basic">
+    <div class="flex flex-wrap items-center gap-4">
+        <Kbd keys={['mod', 'K']} />
+        <Kbd keys={['Shift', 'P']} />
+        <Button>Search<Kbd slot="end" keys={['mod', 'K']} /></Button>
+    </div>
+</Example>

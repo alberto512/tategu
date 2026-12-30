@@ -1,0 +1,62 @@
+---
+import Text from '@/components/Text.astro';
+import Shell from '@/layouts/Shell.astro';
+import { components, docOf, groups } from '@/lib/examples';
+import { screens } from '@/lib/screens';
+
+/** What it looks like when it is all together. The first one is larger. */
+const first = ['overview', 'repairs', 'work'].flatMap((slug) => screens.find((one) => one.slug === slug) ?? []);
+/** With the window that they are made for, or they would be seen folded. */
+const wide = ['AppShell', 'Contents', 'SiteHeader', 'SiteFooter', 'Steps', 'SplitView'];
+const half = ['ConfirmDialog', 'Dialog', 'Panel', 'CommandPalette', 'PageHeader'];
+const others = screens.filter((one) => !first.includes(one));
+const approved = components.filter(({ status }) => status === 'approved').length;
+---
+
+<Shell title="Components" themed>
+    <h1 class="font-title text-3xl font-semibold tracking-tight">Components</h1>
+    <p class="mt-2 max-w-prose text-pretty text-muted">
+        From the simplest to whole screens. The craft is shared, and each project keeps its own look: change the theme above to see it.
+    </p>
+    <p class="mt-1 text-muted">{`${approved} of ${components.length} are approved.`}</p>
+    {groups.map((group) => {
+        const list = components.filter((one) => one.group === group);
+        return list.length > 0 && (
+            <section class="mt-14 max-w-6xl first-of-type:mt-10">
+                <h2 class="mb-4 font-title text-lg font-semibold">{group}</h2>
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-5 gap-y-7">
+                    {list.map((one) => (
+                        <a href={`/components/${one.slug}`} class="group block">
+                            <span class="seen peek border border-line" data-room={wide.includes(one.name) ? 'wide' : half.includes(one.name) ? 'half' : undefined} data-still={`/preview/${one.slug}/${one.examples[0]?.name}`} aria-hidden="true" />
+                            <span class="mt-2 block font-medium group-hover:underline">{one.name}{one.status === 'approved' && <span class="ms-2 font-normal text-muted">Approved</span>}</span>
+                            <span class="block text-[0.8125rem] leading-5 text-pretty text-muted"><Text text={docOf(one.name).text} /></span>
+                        </a>
+                    ))}
+                </div>
+            </section>
+        );
+    })}
+    <section class="mt-14 max-w-6xl">
+        <h2 class="mb-4 font-title text-lg font-semibold">Screens</h2>
+        <div class="grid gap-5 lg:grid-cols-[2.08fr_1fr]">
+            {first.map((screen, index) => (
+                <a href={`/screens/${screen.slug}`} class:list={['group block', index === 0 && 'lg:row-span-2']}>
+                    <span class="seen border border-line" data-still={`/preview/screens/${screen.slug}`} aria-hidden="true" />
+                    <span class="mt-2 block font-medium group-hover:underline">{screen.title}</span>
+                </a>
+            ))}
+        </div>
+        <div class="mt-7 grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((screen) => (
+                <a href={`/screens/${screen.slug}`} class="group block">
+                    <span class="seen border border-line" data-still={`/preview/screens/${screen.slug}`} aria-hidden="true" />
+                    <span class="mt-2 block font-medium group-hover:underline">{screen.title}</span>
+                </a>
+            ))}
+        </div>
+    </section>
+</Shell>
+
+<script>
+    import '@/scripts/stills';
+</script>

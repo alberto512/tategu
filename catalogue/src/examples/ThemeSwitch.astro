@@ -1,0 +1,16 @@
+---
+import ThemeSwitch from 'tategu/ThemeSwitch.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const said = { label: 'Appearance', systemLabel: 'System', lightLabel: 'Light', darkLabel: 'Dark' };
+---
+
+<Example name="basic" note="It changes this page, and is remembered.">
+    <ThemeSwitch {...said} />
+</Example>
+<Example name="only-icons">
+    <ThemeSwitch {...said} iconOnly labelHidden />
+</Example>

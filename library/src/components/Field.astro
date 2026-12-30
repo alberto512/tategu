@@ -1,0 +1,204 @@
+---
+/**
+ * Something to write: a text, an email, a password, a number, an hour, a search, several lines.
+ *
+ * @also input, textarea
+ * @use With a label that says what is asked. Mark what is optional with `note`, not what is required. Figures that are compared from one line to the next end at the same side: in a column of a Table with `align: 'end'` they already do, and in a Repeater with `class="text-end"`.
+ * @avoid For a date use DatePicker. For one of a few known answers use RadioGroup or Select.
+ * @example
+ * <Field label="Email" name="email" type="email" autocomplete="email" required invalidMessage="Write an email like name@example.com" />
+ * @slot end - After what is written, inside the box: an IconButton or a short text. With `multiline` it is at the foot: a box to write messages has `rows={1}` and an IconButton that sends. Enter writes a new line: to send with it, see the recipe "A conversation".
+ * @script A number is a text with the keyboard of numbers, so that the mouse wheel does not change it: it accepts "12,5" and "12.5" and arrives as it was written. `readNumber(text, 'es')`, with the language of the page so that "1.500" is not one and a half, from `tategu/scripts/number.ts` reads it, also in the server: `null` when it is not a number.
+ * @script `setFieldError(control, message)` from `tategu/scripts/field.ts`, for an error found later. An empty message takes it away.
+ */
+import '../styles/parts/loading.css';
+import Eye from '@lucide/astro/icons/eye';
+import EyeOff from '@lucide/astro/icons/eye-off';
+import Search from '@lucide/astro/icons/search';
+import X from '@lucide/astro/icons/x';
+import type { HTMLAttributes } from 'astro/types';
+import FieldFrame, { type FieldFrameProps } from './parts/FieldFrame.astro';
+import { describe, NUMBER } from './parts/frame';
+
+interface Props
+    extends FieldFrameProps,
+        Omit<HTMLAttributes<'input'>, 'class' | 'id' | 'name' | 'type' | 'value' | 'size' | 'min' | 'max' | 'step'> {
+    type?: 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'url' | 'time';
+    value?: string | number;
+    /** Several lines. It grows with what is written. */
+    multiline?: boolean;
+    /** How many lines it starts with. */
+    rows?: 1 | 2 | 3 | 5 | 8;
+    /** What goes after the value, such as "€" or "kg". */
+    suffix?: string;
+    /** With `type="number"`: the smallest one. `invalidMessage` says it. */
+    min?: number;
+    /** With `type="number"`: the largest one. */
+    max?: number;
+    /** What it says when the value is not valid. Without it, the browser's own words. */
+    invalidMessage?: string;
+    /** With `type="search"`: the name of the button that empties it, such as "Clear the search". */
+    clearLabel?: string;
+    /** With `type="password"`: the name of the button that shows it. */
+    showLabel?: string;
+    /** With `type="password"`: the name of the button that hides it. */
+    hideLabel?: string;
+    /** Its value has not arrived. It keeps its size. */
+    loading?: boolean;
+}
+
+const {
+    label,
+    name,
+    id = name,
+    labelHidden,
+    note,
+    hint,
+    error,
+    type = 'text',
+    value,
+    multiline = false,
+    rows = 3,
+    suffix,
+    min,
+    max,
+    invalidMessage,
+    clearLabel,
+    showLabel,
+    hideLabel,
+    loading = false,
+    disabled,
+    class: className,
+    ...rest
+} = Astro.props;
+
+const frame = { id, name, label, labelHidden, note, hint, error, class: className };
+if (!multiline && Astro.props.rows) throw new Error(`Field "${label}": rows is for several lines. Add multiline.`);
+const isNumber = type === 'number';
+const control = {
+    ...rest,
+    ...describe(id, hint, error, rest['aria-describedby'], suffix),
+    name,
+    class: 'tg-control',
+    'data-tg-invalid': invalidMessage,
+    'data-tg-min': isNumber ? min : undefined,
+    'data-tg-max': isNumber ? max : undefined,
+    disabled: disabled || loading,
+    'data-clears': clearLabel ? '' : undefined,
+};
+const number = isNumber
+    ? { inputmode: 'decimal' as const, pattern: NUMBER }
+    : {};
+---
+
+<FieldFrame {...frame}>
+    <div
+        class="tg-box"
+        data-tall={multiline || undefined}
+        data-loading={loading || undefined}
+        aria-busy={loading ? 'true' : undefined}
+    >
+        {loading && <span class="tg-bone" />}
+        {type === 'search' && <Search class="tg-box-icon" aria-hidden="true" />}
+        {
+            multiline ? (
+                <textarea {...(control as HTMLAttributes<'textarea'>)} rows={rows}>{value}</textarea>
+            ) : (
+                <input {...number} {...control} type={isNumber ? 'text' : type} value={type === 'password' ? undefined : value} placeholder={rest.placeholder ?? (clearLabel && ' ')} />
+            )
+        }
+        {suffix && <span class="tg-box-suffix" id={`${id}-unit`}>{suffix}</span>}
+        <slot name="end" />
+        {
+            clearLabel && (
+                <button type="button" class="tg-box-button tg-clear" aria-label={clearLabel} data-tg-clear>
+                    <X aria-hidden="true" />
+                </button>
+            )
+        }
+        {
+            type === 'password' && showLabel && hideLabel && (
+                <button
+                    type="button"
+                    class="tg-box-button tg-password"
+                    aria-label={showLabel}
+                    aria-controls={id}
+                    data-tg-password={hideLabel}
+                >
+                    <Eye aria-hidden="true" />
+                    <EyeOff aria-hidden="true" />
+                </button>
+            )
+        }
+    </div>
+</FieldFrame>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    textarea.tg-control {
+        display: block;
+        box-sizing: border-box;
+        field-sizing: content;
+        height: auto;
+        min-height: calc(var(--tg-height) + 2 * 1.375rem);
+        max-height: 20rem;
+        /* With one line it is as high as any other field. */
+        padding: calc((var(--tg-height) - 1.375rem) / 2) var(--tg-inset);
+        resize: vertical;
+    }
+    /* It already grows with what is written. */
+    @supports (field-sizing: content) {
+        textarea.tg-control {
+            resize: none;
+        }
+    }
+    textarea.tg-control[rows='1'] {
+        min-height: var(--tg-height);
+    }
+    textarea.tg-control[rows='2'] {
+        min-height: calc(var(--tg-height) + 1.375rem);
+    }
+    textarea.tg-control[rows='5'] {
+        min-height: calc(var(--tg-height) + 4 * 1.375rem);
+    }
+    textarea.tg-control[rows='8'] {
+        min-height: calc(var(--tg-height) + 7 * 1.375rem);
+    }
+    /* What sends a message is at its foot, with the same space around it. */
+    .tg-box[data-tall] > .tg-button {
+        align-self: flex-end;
+        height: calc(var(--tg-height) - 0.5rem);
+        margin: 0.25rem;
+    }
+    .tg-box[data-tall] > .tg-button[data-icon-only] {
+        width: calc(var(--tg-height) - 0.5rem);
+    }
+    @media (pointer: coarse) {
+        .tg-box[data-tall] > .tg-button {
+            position: relative;
+        }
+        .tg-box[data-tall] > .tg-button::after {
+            content: '';
+            position: absolute;
+            inset: -0.25rem;
+        }
+    }
+    .tg-control[type='time']::-webkit-calendar-picker-indicator {
+        margin: 0;
+        opacity: 0.6;
+        cursor: pointer;
+    }
+    .tg-control[data-clears]::-webkit-search-cancel-button {
+        display: none;
+    }
+    .tg-box:has(.tg-control:placeholder-shown) .tg-clear {
+        visibility: hidden;
+    }
+    .tg-password:not([data-shown]) > :last-child,
+    .tg-password[data-shown] > :first-child {
+        display: none;
+    }
+}
+</style>

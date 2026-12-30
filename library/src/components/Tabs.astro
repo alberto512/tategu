@@ -1,0 +1,108 @@
+---
+/**
+ * Parts of the same thing, one at a time and in the same place.
+ *
+ * @use For two to five parts that are read separately, such as "Details" and "History" of a repair, straight on the page. Each part goes in the slot with its id, which is unique in the page.
+ * @avoid To go from one page to another use PageNav. To choose a way to see the same list use SegmentedControl. For steps in order use Steps. Inside a Panel, a Dialog or a Menu: it would be a box in a box, so use titles. More than six, or long names on a phone: they are cut, so use PageNav.
+ * @example
+ * <Tabs label="Repair" tabs={[{ id: 'details', label: 'Details' }, { id: 'history', label: 'History' }]}>
+ *     <div slot="details">…</div>
+ *     <div slot="history">…</div>
+ * </Tabs>
+ * @script `tg-tab` is sent when another one is opened, with its id in `event.detail.id`. An address that ends in `#history` opens that one, also without scripts: after a form inside it, the server goes back to the page with `#history`.
+ * @script When one form has fields in several parts, put the form around the Tabs and SaveBar after them: what is not saved is said in all of them.
+ */
+import '../styles/parts/segments.css';
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Tab {
+    /** The name of its slot, and its id in the page. */
+    id: string;
+    label: string;
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What they are parts of, for screen readers. */
+    label: string;
+    tabs: Tab[];
+    /** The id of the one that is open. Without it, or when it is not one of them, the first. */
+    selected?: string;
+    /** As wide as its place, for a phone. */
+    wide?: boolean;
+}
+
+const { label, tabs, selected: wanted, wide, class: className, ...rest } = Astro.props;
+const lost = tabs.find(({ id }) => !Astro.slots.has(id));
+if (lost) throw new Error(`Tabs "${label}": the part "${lost.id}" needs what goes in it: slot="${lost.id}".`);
+const selected = (tabs.find(({ id }) => id === wanted) ?? tabs[0])?.id;
+const parts = await Promise.all(
+    tabs.map(async (tab) => ({ ...tab, html: await Astro.slots.render(tab.id) })),
+);
+---
+
+<div class:list={['tg-tabs', className]} data-tg-tabs {...rest}>
+    <div class="tg-segments" role="tablist" aria-label={label} data-wide={wide || undefined}>
+        {
+            tabs.map((tab) => (
+                <a
+                    href={`#${tab.id}`}
+                    draggable="false"
+                    class="tg-segment"
+                    role="tab"
+                    id={`${tab.id}-tab`}
+                    aria-controls={tab.id}
+                    aria-selected={tab.id === selected ? 'true' : 'false'}
+                    tabindex={tab.id === selected ? 0 : -1}
+                ><span>{tab.label}</span></a>
+            ))
+        }
+        <span class="tg-segments-piece" aria-hidden="true" />
+        <span class="tg-segments-over" aria-hidden="true">
+            {tabs.map((tab) => <span class="tg-segment"><span>{tab.label}</span></span>)}
+        </span>
+    </div>
+    {
+        parts.map((part) => (
+            <div
+                class="tg-tab-panel"
+                role="tabpanel"
+                id={part.id}
+                aria-labelledby={`${part.id}-tab`}
+                tabindex={part.id === selected ? 0 : undefined}
+                aria-hidden={part.id === selected ? undefined : 'true'}
+                hidden={part.id === selected ? undefined : 'until-found'}
+                set:html={part.html}
+            />
+        ))
+    }
+</div>
+
+<script>
+    import '../scripts/tabs';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-tab-panel {
+        margin-top: 1.25rem;
+        /* An address that goes to it shows its tabs too. */
+        scroll-margin-top: 7rem;
+        border-radius: 0.125rem;
+        outline-offset: 0.25rem;
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-tab-panel[hidden] {
+        margin-top: 0;
+    }
+    .tg-tab-panel[data-coming] {
+        animation: tg-tab var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    @keyframes tg-tab {
+        from {
+            opacity: 0.35;
+        }
+    }
+}
+</style>

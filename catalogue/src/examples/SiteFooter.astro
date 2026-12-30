@@ -1,0 +1,24 @@
+---
+import SiteFooter from 'tategu/SiteFooter.astro';
+import ThemeSwitch from 'tategu/ThemeSwitch.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const groups = [
+    { label: 'The workshop', items: [{ label: 'What we repair', href: '#what' }, { label: 'Prices', href: '#prices' }, { label: 'Before and after', href: '#work' }] },
+    { label: 'Reach us', items: [{ label: '+46 31 555 01 20', href: 'tel:+46315550120' }, { label: 'hello@example.com', href: 'mailto:hello@example.com' }] },
+];
+---
+
+<Example name="basic" full>
+    <SiteFooter label="More pages" groups={groups} note="© 2026 Lindqvist & Holm" links={[{ label: 'Privacy', href: '#privacy' }, { label: 'Terms', href: '#terms' }]}>
+        <p class="font-medium text-ink">Lindqvist & Holm</p>
+        <p>Kaserntorget 4, Gothenburg. Monday to Friday, 9 to 17.</p>
+        <ThemeSwitch slot="end" label="Colours" labelHidden iconOnly lightLabel="Light" darkLabel="Dark" systemLabel="As the system" />
+    </SiteFooter>
+</Example>
+<Example name="short" full>
+    <SiteFooter label="More pages" note="© 2026 Ines Duarte" links={[{ label: 'Email', href: 'mailto:hello@example.com' }]} />
+</Example>

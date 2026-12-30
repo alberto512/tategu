@@ -1,0 +1,25 @@
+---
+import List from 'tategu/List.astro';
+import Row from 'tategu/Row.astro';
+import Sparkline from 'tategu/Sparkline.astro';
+import Stat from 'tategu/Stat.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Charts';
+
+const woods = [
+    { name: 'Oak', price: '4.10 €', text: 'Going up for eight weeks', values: [3.2, 3.3, 3.2, 3.5, 3.6, 3.8, 3.9, 4.1] },
+    { name: 'Walnut', price: '9.80 €', text: 'Going down for eight weeks', values: [11, 10.8, 10.9, 10.4, 10.1, 10.2, 9.9, 9.8] },
+    { name: 'Pine', price: '1.20 €', text: 'The same for eight weeks', values: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2] },
+];
+---
+
+<Example name="in-a-list" note="It says how it goes; the figure is written beside it.">
+    <List label="Wood">
+        {woods.map((wood) => <Row title={wood.name}><span slot="end" class="flex flex-wrap items-center justify-end gap-x-4"><Sparkline label={wood.text} values={wood.values} /><span class="whitespace-nowrap">{wood.price}</span></span></Row>)}
+    </List>
+</Example>
+<Example name="with-a-figure">
+    <div class="flex items-end gap-6"><Stat label="Repairs this month" value={28} /><Sparkline class="mb-1.5" label="Going up since August" values={[9, 21, 24, 23, 28]} /></div>
+</Example>

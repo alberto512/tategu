@@ -1,0 +1,20 @@
+---
+import Badge from 'tategu/Badge.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+---
+
+<Example name="tones">
+    <div class="flex flex-wrap items-center gap-4">
+        <Badge>Draft</Badge>
+        <Badge tone="ok">Paid</Badge>
+        <Badge tone="warning">Waiting for wood</Badge>
+        <Badge tone="danger">Late</Badge>
+    </div>
+</Example>
+<Example name="beside-a-title" note="It lines up with the text beside it.">
+    <h2 class="flex items-baseline gap-2 font-title text-lg font-semibold">Oak side table <Badge>Draft</Badge></h2>
+    <p class="mt-2">Walnut dining chair, 22 December <Badge tone="danger">Late</Badge></p>
+</Example>

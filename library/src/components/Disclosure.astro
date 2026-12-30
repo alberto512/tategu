@@ -1,0 +1,185 @@
+---
+/**
+ * Something that most people do not need, one press away.
+ *
+ * @also accordion
+ * @use For details, advanced options or frequent questions: two or more in a row draw a line between them. With the same `name`, only one is open.
+ * @avoid For what everybody has to read. For parts of the same weight use Tabs. Inside a menu.
+ * @example
+ * <Disclosure label="How is it packed?">In felt, and in a wooden box made for it.</Disclosure>
+ * @example
+ * <Disclosure label="Oak side table" detail="Nora Lindqvist, 3 h">
+ *     <span slot="end">140 €</span>
+ *     …
+ * </Disclosure>
+ * @slot start - Before the words: an Avatar, or an icon. Nothing that is pressed.
+ * @slot end - After them: a figure, or a Badge. Nothing that is pressed.
+ */
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'details'> {
+    /** What it opens, always in sight. */
+    label: string;
+    /** Under it and grey, to tell one from another. */
+    detail?: string;
+    /** At the end and grey: what is inside in a few words, such as the present value. */
+    note?: string;
+}
+
+const { label, detail, note, class: className, ...rest } = Astro.props;
+---
+
+<details class:list={['tg-disclosure', className]} data-start={Astro.slots.has('start') || undefined} data-tg-details {...rest}>
+    <summary class="tg-disclosure-label">{Astro.slots.has('start') && <span class="tg-disclosure-start"><slot name="start" /></span>}<span class="tg-disclosure-words">{label}{detail && <span class="tg-disclosure-detail">{detail}</span>}</span>{Astro.slots.has('end') && <span class="tg-disclosure-end"><slot name="end" /></span>}{note && <span class="tg-disclosure-note">{note}</span>}<ChevronDown aria-hidden="true" /></summary>
+    <div class="tg-disclosure-body"><slot /></div>
+</details>
+
+<script>
+    import '../scripts/details';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-disclosure {
+        font-size: var(--tg-text-base);
+        line-height: calc(var(--tg-leading) * 1.1);
+    }
+    /* Astro puts the script of the first one after it. */
+    .tg-disclosure + .tg-disclosure,
+    .tg-disclosure + script + .tg-disclosure {
+        border-top: 1px solid var(--tg-edge);
+    }
+    .tg-disclosure-label {
+        position: relative;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: calc(var(--tg-height) + 1rem);
+        padding-block: 0.625rem;
+        border-radius: min(var(--tg-radius-control), 0.5rem);
+        font-weight: 500;
+        list-style: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tg-disclosure-label::-webkit-details-marker {
+        display: none;
+    }
+    .tg-disclosure-words {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tg-disclosure-detail {
+        display: block;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-label);
+        font-weight: 400;
+        line-height: 1.25rem;
+    }
+    .tg-disclosure-start,
+    .tg-disclosure-end {
+        display: flex;
+        flex: none;
+        align-items: center;
+    }
+    /* As wide as an Avatar, also with an icon: all of the words start in the same place. */
+    .tg-disclosure-start {
+        width: 2rem;
+        margin-inline-end: -0.25rem;
+    }
+    .tg-disclosure[data-start] > .tg-disclosure-body {
+        padding-inline-start: 2.75rem;
+    }
+    .tg-disclosure-start > svg {
+        width: 1.125rem;
+        height: 1.125rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+    }
+    .tg-disclosure-end {
+        font-variant-numeric: tabular-nums;
+    }
+    .tg-disclosure-note {
+        flex: 0 1 auto;
+        overflow: hidden;
+        color: var(--tg-muted);
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tg-disclosure-label > svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+        transition:
+            rotate var(--tg-motion-fold) var(--tg-ease-in-out),
+            color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-disclosure[open]:not([data-tg-closing]) > .tg-disclosure-label > svg {
+        rotate: 180deg;
+    }
+    .tg-disclosure-body {
+        max-width: 42rem;
+        min-height: 0;
+        overflow: var(--tg-cut);
+    }
+    /* Inside, or it would never close whole. */
+    .tg-disclosure-body::after {
+        content: '';
+        display: block;
+        height: 1.25rem;
+    }
+    .tg-disclosure-body > :is(p, ul, ol) {
+        margin-block: 0 0.5rem;
+    }
+    .tg-disclosure-body > :nth-last-child(1 of :not(script)) {
+        margin-bottom: 0;
+    }
+    /* As a row of a grid it moves in every browser. */
+    .tg-disclosure::details-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 0fr;
+        opacity: 0;
+        /* The same in both ways. */
+        transition:
+            grid-template-rows var(--tg-motion-fold) var(--tg-ease-in-out),
+            opacity calc(var(--tg-motion-fold) * 0.6) var(--tg-ease-in-out)
+                calc(var(--tg-motion-fold) * 0.2),
+            content-visibility var(--tg-motion-fold) allow-discrete;
+    }
+    .tg-disclosure[open]:not([data-tg-closing])::details-content {
+        grid-template-rows: 1fr;
+        opacity: 1;
+    }
+    .tg-disclosure {
+        --tg-cut: clip;
+    }
+    /* The ring of what is inside is not cut. */
+    .tg-disclosure[open]:has(> .tg-disclosure-body :focus-visible) {
+        --tg-cut: visible;
+    }
+    /* No box lights up: it would be cut by the lines, and leave out what it opens. */
+    .tg-disclosure-label:active > .tg-disclosure-words {
+        opacity: 0.6;
+    }
+    @media (hover: hover) {
+        .tg-disclosure-label:hover > svg {
+            color: var(--tg-ink);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-disclosure::details-content,
+        .tg-disclosure-label > svg {
+            transition: none !important;
+        }
+    }
+}
+</style>

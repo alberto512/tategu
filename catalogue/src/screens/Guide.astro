@@ -1,0 +1,78 @@
+---
+/** Documentation: three columns with room, and one on a phone. */
+import { Prism } from '@astrojs/prism';
+import Button from 'tategu/Button.astro';
+import CodeBlock from 'tategu/CodeBlock.astro';
+import Contents from 'tategu/Contents.astro';
+import Notice from 'tategu/Notice.astro';
+import PageHeader from 'tategu/PageHeader.astro';
+import Prose from 'tategu/Prose.astro';
+import SectionNav from 'tategu/SectionNav.astro';
+import SiteHeader from 'tategu/SiteHeader.astro';
+
+const pages = [
+    { label: 'Start here', href: '#start' },
+    { label: 'Repairs', items: [{ label: 'Read them', href: '#read' }, { label: 'Send one', href: '#send', current: true }, { label: 'Change one', href: '#change' }] },
+    { label: 'Customers', items: [{ label: 'Read them', href: '#customers' }, { label: 'Join two', href: '#join' }] },
+    { label: 'Limits', href: '#limits' },
+];
+const contents = [
+    { label: 'What it needs', href: '#needs', level: 2 },
+    { label: 'Send it', href: '#send-it', level: 2 },
+    { label: 'With photographs', href: '#photographs', level: 3 },
+    { label: 'What it answers', href: '#answer', level: 2 },
+    { label: 'When it goes wrong', href: '#wrong', level: 2 },
+];
+const words = { copyLabel: 'Copy the code', doneLabel: 'Copied', failText: 'It was not copied' };
+const send = `const answer = await fetch('https://api.example.com/repairs', {
+    method: 'POST',
+    headers: { authorization: \`Bearer \${key}\` },
+    // Only what is known: the rest is asked in the workshop.
+    body: JSON.stringify({ title: 'Oak side table', wood: 'oak' }),
+});`;
+const photo = 'curl -X POST https://api.example.com/repairs/2041/photos --form photo=@table.jpg';
+const answer = `{
+    "number": "REP-2041",
+    "title": "Oak side table",
+    "state": "received",
+    "photos": []
+}`;
+---
+
+<SiteHeader label="Main" skipLabel="Go to the content" menuLabel="Pages" items={[{ label: 'Guides', href: '#guides', current: true }, { label: 'Changes', href: '#changes' }]} sticky>
+    <a slot="brand" href="#content">Harbour workshop</a>
+    <Button slot="actions" href="#key">Get a key</Button>
+</SiteHeader>
+<div class="mx-auto grid w-[min(72rem,100%-2.5rem)] grid-cols-2 gap-x-2 gap-y-3 py-6 lg:grid-cols-[13rem_minmax(0,1fr)_12rem] lg:gap-x-12 lg:py-10">
+    <SectionNav class="open:col-span-full lg:col-span-1" label="Guides" items={pages} />
+    <Contents class="open:col-span-full lg:order-last lg:col-span-1" label="On this page" items={contents} />
+    <main id="content" class="col-span-full mt-4 min-w-0 lg:col-span-1 lg:mt-0" tabindex="-1">
+        <PageHeader title="Send a repair" detail="From your shop or your site, without writing it twice." />
+        <Prose class="mt-6">
+            <h2 id="needs">What it needs</h2>
+            <p>A key, which is made in <a href="#key">Settings</a>, and the title of the piece. Everything else can come later, and most of the time it does.</p>
+            <h2 id="send-it">Send it</h2>
+            <p>The same piece sent twice in a minute is only one: the second answer is the first one again.</p>
+        </Prose>
+        <CodeBlock class="mt-4" title="send.js" code={send} {...words}><Prism lang="js" code={send} /></CodeBlock>
+        <Prose class="mt-10">
+            <h3 id="photographs">With photographs</h3>
+            <p>Up to eight, of 10 MB each. They go one by one, so that a bad connection does not lose the others.</p>
+        </Prose>
+        <CodeBlock class="mt-4" code={photo} {...words} copyLabel="Copy the command" />
+        <Prose class="mt-10">
+            <h2 id="answer">What it answers</h2>
+            <p>The number is the one that the customer gets. Keep it: with it you can ask how it goes.</p>
+        </Prose>
+        <CodeBlock class="mt-4" title="201 Created" code={answer} {...words}><Prism lang="json" code={answer} /></CodeBlock>
+        <Prose class="mt-10">
+            <h2 id="wrong">When it goes wrong</h2>
+            <table>
+                <thead><tr><th>Code</th><th>What happened</th></tr></thead>
+                <tbody><tr><td><code>401</code></td><td>The key is not right, or it was taken out</td></tr><tr><td><code>422</code></td><td>It has no title</td></tr><tr><td><code>429</code></td><td>More than sixty in a minute</td></tr></tbody>
+            </table>
+        </Prose>
+        <Notice class="mt-6" tone="warning" title="Do not send again after a 422">It will be the same until its title is written.</Notice>
+        <nav class="mt-14 flex flex-wrap justify-between gap-3" aria-label="More guides"><Button href="#read">Read the repairs</Button><Button href="#change">Change one</Button></nav>
+    </main>
+</div>

@@ -1,0 +1,63 @@
+---
+/**
+ * A link inside a text or on its own.
+ *
+ * @use To go to another page or place.
+ * @avoid To do something on this page: use Button. For a link that is the main action, use Button with `href`. An address that a person wrote, here or in any other `href`, is checked in the server first: only `https:` or `http:`, because the browser runs a `javascript:` one.
+ * @example
+ * <Link href="/repairs/2041">Repair 2041</Link>
+ */
+import '../styles/parts/said.css';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+    href: string;
+    /** `quiet` has the colour of its text and only a line under it, for lists and footers. */
+    variant?: 'plain' | 'quiet';
+    /** Opens in a new tab, and says so to who cannot see the icon, such as "opens in a new tab". */
+    newTabLabel?: string;
+}
+
+const { variant = 'plain', newTabLabel, class: className, ...rest } = Astro.props;
+---
+
+<a
+    class:list={['tg-link', className]}
+    data-variant={variant}
+    target={newTabLabel ? '_blank' : undefined}
+    rel={newTabLabel ? 'noopener' : undefined}
+    {...rest}
+><slot />{newTabLabel && <><ArrowUpRight class="tg-link-icon" aria-hidden="true" /><span class="tg-said">, {newTabLabel}</span></>}</a>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-link {
+        border-radius: 0.125rem;
+        color: var(--tg-accent-ink);
+        font-weight: 500;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentcolor 35%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.1875em;
+        transition: text-decoration-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-link[data-variant='quiet'] {
+        color: inherit;
+        font-weight: inherit;
+    }
+    .tg-link:hover {
+        text-decoration-color: currentcolor;
+    }
+    .tg-link-icon {
+        display: inline-block;
+        width: 0.875em;
+        height: 0.875em;
+        margin-inline-start: 0.125em;
+        vertical-align: -0.0625em;
+        stroke-width: 2;
+    }
+}
+</style>

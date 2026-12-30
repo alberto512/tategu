@@ -1,0 +1,35 @@
+---
+/** What the workshop says about itself. It is saved with its button. */
+import Combobox from 'tategu/Combobox.astro';
+import Field from 'tategu/Field.astro';
+import Fields from 'tategu/Fields.astro';
+import FileUpload from 'tategu/FileUpload.astro';
+import RadioGroup from 'tategu/RadioGroup.astro';
+import Select from 'tategu/Select.astro';
+import { beLate } from '@/lib/late';
+
+interface Props {
+    seconds?: number;
+    failsUntil?: number;
+    /** Only its shape, while the values arrive. */
+    loading?: boolean;
+}
+
+const { seconds = 0, failsUntil = 0, loading } = Astro.props;
+await beLate({ seconds, failsUntil });
+
+const cities = ['Aarhus', 'Bergen', 'Bilbao', 'Bologna', 'Bordeaux', 'Brno', 'Ghent', 'Girona', 'Gothenburg', 'Graz', 'Leipzig', 'Lyon', 'Málaga', 'Porto', 'Tampere', 'Turin', 'Utrecht', 'Vigo'].map((label) => ({ value: label, label }));
+---
+
+<Fields legend="Workshop" columns={2}>
+    <Field label="Name" name="workshop" value="Lindqvist & Holm" required invalidMessage="Write the name of the workshop" loading={loading} />
+    <Combobox label="City" name="city" value="Gothenburg" options={cities} emptyText="No city has that name" loading={loading} />
+    <Field label="Email" name="email" type="email" value="hello@example.com" required hint="Customers answer to it" invalidMessage="Write an email like name@example.com" loading={loading} />
+    <Field label="Phone" name="phone" type="tel" value="+46 31 555 01 20" note="Optional" loading={loading} />
+</Fields>
+<Fields legend="Repairs">
+    <Select label="Days until a piece is late" name="days" value="14" options={[{ value: '7', label: 'One week' }, { value: '14', label: 'Two weeks' }, { value: '30', label: 'One month' }]} loading={loading} />
+    <RadioGroup label="The deposit" name="deposit" value="half" options={[{ value: 'none', label: 'No deposit' }, { value: 'half', label: 'Half of the price', hint: 'It is given back if the work does not start.' }, { value: 'all', label: 'All of it' }]} loading={loading} />
+    <Field label="What the receipt says at the end" name="receipt" multiline value="Two years of guarantee on what was glued." loading={loading} />
+    <FileUpload label="Logo of the receipts" name="logo" note="Optional" accept=".svg,.png" maxSize={2} hint="SVG or PNG, up to 2 MB" chooseLabel="Choose a file" dropText="or drop it here" removeLabel="Take out" typeMessage="it is not SVG or PNG" sizeMessage="it is more than 2 MB" loading={loading} />
+</Fields>

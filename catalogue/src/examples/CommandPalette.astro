@@ -1,0 +1,43 @@
+---
+import Hammer from '@lucide/astro/icons/hammer';
+import Plus from '@lucide/astro/icons/plus';
+import ReceiptText from '@lucide/astro/icons/receipt-text';
+import Users from '@lucide/astro/icons/users';
+import Button from 'tategu/Button.astro';
+import CommandPalette from 'tategu/CommandPalette.astro';
+import Kbd from 'tategu/Kbd.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const groups = [
+    {
+        label: 'Go to',
+        items: [
+            { label: 'Repairs', href: '#repairs', icon: Hammer, keywords: 'jobs work' },
+            { label: 'Customers', href: '#customers', icon: Users, keywords: 'people' },
+            { label: 'Invoices', href: '#invoices', icon: ReceiptText, keywords: 'money bills' },
+        ],
+    },
+    { label: 'Do', items: [{ label: 'New repair', value: 'new', icon: Plus }] },
+];
+---
+
+<Example name="open" note="Drawn in its place, only to look at it.">
+    <div class="pinned" inert>
+        <CommandPalette id="palette-seen" label="Search" placeholder="Go to a page, or do something" emptyText="Nothing has those words" {groups} />
+    </div>
+</Example>
+<Example name="basic" note="Press the button, or ⌘K. “Work” finds Repairs too." tall>
+    <Button commandfor="palette" command="show-modal">Search<Kbd slot="end" keys={['mod', 'K']} /></Button>
+    <CommandPalette id="palette" label="Search" placeholder="Go to a page, or do something" emptyText="Nothing has those words" {groups} />
+</Example>
+<Example name="with-a-server" note="It also looks for customers in the server: write “no”." tall>
+    <Button commandfor="server" command="show-modal">Search<Kbd slot="end" keys={['mod', 'K']} /></Button>
+    <CommandPalette id="server" label="Search" placeholder="Go to a page or a customer" emptyText="Nothing has those words" {groups} src="/api/customers" foundLabel="Customers" failText="The search did not answer. Write again to try." />
+</Example>
+<Example name="with-a-file" note="In a site without a server it looks in a file: write “side”." tall>
+    <Button commandfor="file" command="show-modal">Search<Kbd slot="end" keys={['mod', 'K']} /></Button>
+    <CommandPalette id="file" label="Search" placeholder="Go to a page or a piece" emptyText="Nothing has those words" {groups} src="/pieces.json" foundLabel="Pieces" failText="The search did not arrive. Write again to try." />
+</Example>

@@ -1,0 +1,204 @@
+---
+/**
+ * The pages of a large section in a column, some of them inside others.
+ *
+ * @also documentation sidebar, page tree
+ * @use Beside documentation, a help centre or many settings. The group of the page where one is starts open. In a narrow window it is one line that says where one is, and opens: put it before the content.
+ * @avoid For up to seven pages use PageNav. For the places of an application use AppShell. For the titles of one page use Contents. For files that are moved and renamed there is none: that is a tree, and it is of your project.
+ * @example
+ * <SectionNav label="Guides" items={[{ label: 'Start', href: '/docs' }, { label: 'Wood', items: [{ label: 'Choosing it', href: '/docs/wood/choosing' }, { label: 'Drying it', href: '/docs/wood/drying' }] }]} />
+ */
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import type { HTMLAttributes } from 'astro/types';
+import Folded from './parts/Folded.astro';
+import { currentOf, saidOf } from './parts/here';
+
+export interface SectionNavPage {
+    label: string;
+    href: string;
+    /** Without it, the one whose address is the nearest to the one of the page. */
+    current?: boolean;
+}
+export interface SectionNavGroup {
+    label: string;
+    items: SectionNavPage[];
+    /** Open from the start. The one with the present page always is. */
+    open?: boolean;
+}
+
+interface Props extends HTMLAttributes<'nav'> {
+    /** The name of the section. */
+    label: string;
+    /** Pages, and groups of pages. One level inside another, and no more. */
+    items: (SectionNavPage | SectionNavGroup)[];
+}
+
+const { label, items, class: className, ...rest } = Astro.props;
+const near = currentOf(items.flatMap((item) => ('items' in item ? item.items : item)), Astro);
+---
+
+<nav class:list={['tg-section-nav', 'tg-beside-text', className]} aria-label={label} data-tg-section-nav {...rest}>
+    <Folded label={label} note={near?.label}>
+        <ul role="list">
+            {items.map((item) => (
+                <li>
+                    {'items' in item ? (
+                        <details data-tg-details open={item.open || item.items.some((one) => one === near)}>
+                            <summary class="tg-section-nav-group"><span>{item.label}</span><ChevronRight aria-hidden="true" /></summary>
+                            <ul role="list">{item.items.map((one) => <li><a class="tg-section-nav-item" href={one.href} aria-current={one === near ? saidOf(one, Astro) : undefined}>{one.label}</a></li>)}</ul>
+                        </details>
+                    ) : <a class="tg-section-nav-item" href={item.href} aria-current={item === near ? saidOf(item, Astro) : undefined}>{item.label}</a>}
+                </li>
+            ))}
+        </ul>
+    </Folded>
+</nav>
+
+<script>
+    import '../scripts/details';
+    import '../scripts/section-nav';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-section-nav {
+        min-width: 0;
+        font-size: var(--tg-text-base);
+        line-height: var(--tg-leading);
+    }
+    .tg-section-nav ul {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        /* What lights up does not touch the raised one, nor its shadow. */
+        gap: 0.25rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-section-nav ul ul {
+        min-height: 0;
+        padding-inline-start: 0.75rem;
+    }
+    /* The space over it and under it, with the gap: inside, or it would never close whole. */
+    .tg-section-nav ul ul::before,
+    .tg-section-nav ul ul::after {
+        content: '';
+    }
+    .tg-section-nav ul ul::after {
+        height: 0.25rem;
+    }
+    .tg-section-nav li > details::details-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 0fr;
+        overflow: clip;
+        opacity: 0;
+        /* The same in both ways. */
+        transition:
+            grid-template-rows var(--tg-motion-fold) var(--tg-ease-in-out),
+            opacity calc(var(--tg-motion-fold) * 0.6) var(--tg-ease-in-out)
+                calc(var(--tg-motion-fold) * 0.2),
+            content-visibility var(--tg-motion-fold) allow-discrete;
+    }
+    .tg-section-nav li > details[open]:not([data-tg-closing])::details-content {
+        grid-template-rows: 1fr;
+        /* The shadow of the raised one is not cut. */
+        overflow: clip;
+        overflow-clip-margin: 4px;
+        opacity: 1;
+    }
+    .tg-section-nav-item,
+    .tg-section-nav-group {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: var(--tg-height);
+        padding: 0.25rem 0.625rem;
+        border-radius: var(--tg-radius-box);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            color var(--tg-motion-fast) var(--tg-ease-out),
+            background-color var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-section-nav-item {
+        color: var(--tg-muted);
+        text-decoration: none;
+    }
+    .tg-section-nav-group {
+        list-style: none;
+        cursor: pointer;
+    }
+    .tg-section-nav-group::-webkit-details-marker {
+        display: none;
+    }
+    .tg-section-nav-group > span {
+        flex: 1;
+        min-width: 0;
+    }
+    .tg-section-nav-group > svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        color: var(--tg-muted);
+        stroke-width: 1.75;
+        transition: rotate var(--tg-motion-fold) var(--tg-ease-in-out);
+    }
+    .tg-section-nav-group > svg:dir(rtl) {
+        rotate: 180deg;
+    }
+    .tg-section-nav details[open]:not([data-tg-closing]) > .tg-section-nav-group > svg {
+        rotate: 90deg;
+    }
+    /* Where one is: a raised light piece, as in everything that is chosen. */
+    .tg-section-nav-item[aria-current] {
+        color: var(--tg-ink);
+        background: var(--tg-raised);
+        box-shadow: var(--tg-shadow-raised);
+    }
+    @media (forced-colors: active) {
+        .tg-section-nav-item[aria-current] {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+        }
+    }
+    @media (hover: hover) {
+        .tg-section-nav-item:not([aria-current]):hover,
+        .tg-section-nav-group:hover {
+            color: var(--tg-ink);
+            background: var(--tg-hover);
+        }
+    }
+    .tg-section-nav-item:not([aria-current]):active,
+    .tg-section-nav-group:active {
+        background: var(--tg-press);
+    }
+    .tg-section-nav :is(a, summary):focus-visible {
+        outline: 2px solid var(--tg-focus);
+        outline-offset: -2px;
+    }
+    /* Its words are on the edge, and what lights up goes a little out of it. */
+    @supports selector(::details-content) {
+        @media (width >= 64rem) {
+            .tg-section-nav {
+                margin-inline-start: -1.375rem;
+            }
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tg-section-nav-group > svg,
+        .tg-section-nav li > details::details-content {
+            transition: none;
+        }
+    }
+    @media print {
+        .tg-section-nav {
+            display: none;
+        }
+    }
+}
+</style>

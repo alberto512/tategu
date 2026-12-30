@@ -1,0 +1,45 @@
+---
+import PeriodNav from 'tategu/PeriodNav.astro';
+import SegmentedControl from 'tategu/SegmentedControl.astro';
+import Example from '@/components/Example.astro';
+import { monthIn } from '@/lib/place';
+
+export const status = 'approved';
+export const group = 'Navigation';
+
+const { text, previous, next } = monthIn(Astro.url);
+const last = monthIn(Astro.url, 'until');
+const isLast = last.month >= '2026-12';
+---
+
+<Example name="links" note="Each month has its address.">
+    <PeriodNav label="Month" {text} {previous} {next} />
+</Example>
+<Example name="buttons" note="A script changes the week, and it is read aloud.">
+    <PeriodNav label="Week" text="21 to 27 December" previous={{ label: 'The week before' }} next={{ label: 'The week after' }} now={{ label: 'This week' }} data-weeks />
+</Example>
+<Example name="with-more">
+    <PeriodNav label="Month" text={last.text} previous={last.previous} next={isLast ? { label: 'There is nothing after today', disabled: true } : last.next}>
+        <SegmentedControl label="See it as" labelHidden name="view" value="month" options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
+    </PeriodNav>
+</Example>
+
+<script>
+    import type { StepDetail } from 'tategu/scripts/period.ts';
+
+    const START = new Date(2026, 11, 21);
+    let week = 0;
+    document.addEventListener('tg-step', (event) => {
+        const nav = event.target instanceof Element ? event.target.closest('[data-weeks]') : null;
+        const text = nav?.querySelector('[data-tg-period]');
+        if (!text) return;
+        const { step } = (event as CustomEvent<StepDetail>).detail;
+        week = step === 0 ? 0 : week + step;
+        const day = (days: number) => {
+            const date = new Date(START);
+            date.setDate(date.getDate() + week * 7 + days);
+            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+        };
+        text.textContent = `${day(0)} to ${day(6)}`;
+    });
+</script>

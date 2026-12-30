@@ -1,0 +1,25 @@
+---
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import IconButton from 'tategu/IconButton.astro';
+import List from 'tategu/List.astro';
+import Task from 'tategu/Task.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Lists';
+---
+
+<Example name="basic" note="All of the row ticks it, and it stays where it is.">
+    <List label="To buy">
+        <Task title="Bone glue" detail="Two bags" name="glue" checked><span slot="end">18 €</span></Task>
+        <Task title="Beeswax" name="wax"><span slot="end">9 €</span></Task>
+        <Task title="Brass screws" detail="A hundred, of 20 mm, with a flat head and a slot that is like the ones of the old hinge" name="screws"><span slot="end">12 €</span></Task>
+    </List>
+</Example>
+<Example name="with-its-page" note="The arrow goes to its page, and does not tick it.">
+    <List label="Today">
+        <Task title="Glue the leg" detail="Oak side table" name="glue-leg" checked><IconButton slot="actions" label="Open: Glue the leg" href="#leg"><ChevronRight /></IconButton></Task>
+        <Task title="Take the old varnish off" detail="Walnut dining chair" name="varnish"><IconButton slot="actions" label="Open: Take the old varnish off" href="#varnish"><ChevronRight /></IconButton></Task>
+        <Task title="Wait for the glazier" detail="They come on Monday" name="glazier" disabled />
+    </List>
+</Example>

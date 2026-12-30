@@ -1,0 +1,21 @@
+---
+import Avatar from 'tategu/Avatar.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Details';
+
+const picture = '/portrait.svg';
+---
+
+<Example name="sizes">
+    <div class="flex flex-wrap items-center gap-4">
+        <Avatar name="Nora Lindqvist" size="small" /><Avatar name="Nora Lindqvist" /><Avatar name="Nora Lindqvist" size="large" />
+        <Avatar name="Nora Lindqvist" src={picture} size="small" /><Avatar name="Nora Lindqvist" src={picture} /><Avatar name="Nora Lindqvist" src={picture} size="large" />
+    </div>
+</Example>
+<Example name="names" note="One word, three, another alphabet, a thing, and a picture that does not arrive.">
+    <div class="flex flex-wrap items-center gap-4">
+        <Avatar name="Amara" /><Avatar name="Ana de la Torre" /><Avatar name="山田 太郎" /><Avatar name="Harbour workshop" shape="square" /><Avatar name="Ines Duarte" src="data:image/png;base64,AA==" />
+    </div>
+</Example>

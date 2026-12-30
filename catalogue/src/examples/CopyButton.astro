@@ -1,0 +1,17 @@
+---
+import CopyButton from 'tategu/CopyButton.astro';
+import Example from '@/components/Example.astro';
+
+export const status = 'approved';
+export const group = 'Actions';
+---
+
+<Example name="basic">
+    <div class="flex flex-wrap items-center gap-2">
+        <CopyButton value="REP-2041" label="Copy the number" doneLabel="Copied" failText="It was not copied" />
+        <CopyButton value="REP-2041" label="Copy the number" doneLabel="Copied" failText="It was not copied" variant="ghost" size="small" />
+    </div>
+</Example>
+<Example name="only-icon" note="Beside what it copies.">
+    <p class="flex items-center gap-1"><span class="tabular-nums">NL12 3456 7890</span> <CopyButton value="NL12 3456 7890" label="Copy the account" doneLabel="Copied" failText="It was not copied" iconOnly size="small" /></p>
+</Example>

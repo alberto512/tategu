@@ -1,0 +1,374 @@
+---
+/**
+ * In what state something was, moment by moment.
+ *
+ * @also uptime, sleep stages
+ * @use For one thing that is always in one of two to five states, and when it changed matters: the phases of a night, whether a machine worked today or in the last 90 days, the shifts of a day. From an hour to a year. How long each state lasted is written under it.
+ * @avoid For how much there is of something use LineChart, and for each day of it Heatmap. When the order does not matter, only how much each one is, use ShareBar. For what happened, with words, use Timeline. For what is planned, with names, use Schedule.
+ * @example
+ * <StateLine label="Last night" locale="en-GB" states={[{ value: 'awake', label: 'Awake' }, { value: 'light', label: 'Light' }, { value: 'deep', label: 'Deep' }]} spans={[{ state: 'light', from: '2027-01-08T23:40', to: '2027-01-09T01:10' }, { state: 'deep', from: '2027-01-09T01:10', to: '2027-01-09T02:30' }]} emptyText="Not measured" />
+ * @example
+ * <StateLine label="The server in the last 90 days" locale="en-GB" timeZone="Europe/Madrid" from={start} to={now} states={[{ value: 'up', label: 'Worked' }, { value: 'slow', label: 'Slow', tone: 'warning' }, { value: 'down', label: 'Stopped', tone: 'danger' }]} spans={spans} emptyText="No data" />
+ */
+import type { HTMLAttributes } from 'astro/types';
+import '../styles/parts/chart.css';
+import '../styles/parts/float.css';
+import '../styles/parts/loading.css';
+import { clockOf, DAY, instantOf, momentsOf, partOf, type Span, wholeOf, wordsOf } from './parts/states';
+
+export interface StateLineState {
+    value: string;
+    /** As it is read: "Deep", "Stopped". */
+    label: string;
+    /** Only for what is wrong. The usual one has none. */
+    tone?: 'warning' | 'danger';
+}
+
+export interface StateLineSpan {
+    /** The `value` of its state. */
+    state: string;
+    /** As `2027-01-08T23:40`, what the clock said there; or `2027-01-08`, for whole days. A `Date`, or a text with its zone, needs `timeZone`. */
+    from: string | Date;
+    /** When it ends, that is when the next one starts: the day after, for whole days. */
+    to: string | Date;
+}
+
+interface Props extends HTMLAttributes<'div'> {
+    /** What it shows, such as "Last night". Only read aloud: the title that is seen is the one of the Card, or a heading. */
+    label: string;
+    /** Two to five, from the highest to the lowest: awake before asleep, working before stopped. The height says it as much as the colour. */
+    states: StateLineState[];
+    /** In any order. Two that touch and are the same are drawn as one. */
+    spans: StateLineSpan[];
+    /** How the hours, the days and what lasts are written, such as `en-GB`. */
+    locale: string;
+    /** Where it was, such as `Europe/Madrid`. */
+    timeZone?: string;
+    /** Where the line starts. Without it, with the first span. */
+    from?: string | Date;
+    /** Where it ends, such as now. Without it, with the last span. */
+    to?: string | Date;
+    /** What is said of the time that is in no span, and of the whole line when there is none: "Not measured", "Free". */
+    emptyText: string;
+    /** They have not arrived. It has the same size. */
+    loading?: boolean;
+}
+
+const { label, states, spans, locale, timeZone, from, to, emptyText, loading, class: className, ...rest } = Astro.props;
+if (states.length < 2 || states.length > 5) throw new Error(`StateLine "${label}": two to five states can be told apart, and it has ${states.length}.`);
+
+function read(value: string | Date, what: string): number {
+    try {
+        return instantOf(value, timeZone);
+    } catch (error) {
+        throw new Error(`StateLine "${label}": ${what} is "${value instanceof Date ? 'a Date' : value}", that ${(error as Error).message}.`);
+    }
+}
+const known: Span[] = loading
+    ? []
+    : spans
+          .map((span, index) => ({ state: span.state, start: read(span.from, `\`from\` of the span ${index}`), end: read(span.to, `\`to\` of the span ${index}`) }))
+          .filter(({ start, end }) => start !== end)
+          .sort((a, b) => a.start - b.start);
+known.forEach(({ state, start, end }, index) => {
+    const at = new Date(start).toISOString();
+    if (!states.some(({ value }) => value === state)) throw new Error(`StateLine "${label}": "${state}" is not one of its states.`);
+    if (end < start) throw new Error(`StateLine "${label}": the span of "${state}" from ${at} ends before it starts.`);
+    if (start < (known[index - 1]?.end ?? start)) throw new Error(`StateLine "${label}": at ${at} it is in two states at once.`);
+});
+
+const start = from === undefined ? (known[0]?.start ?? 0) : read(from, '`from`');
+const end = to === undefined ? (known.at(-1)?.end ?? start) : read(to, '`to`');
+if (from !== undefined && to !== undefined && end < start) throw new Error(`StateLine "${label}": \`to\` is before \`from\`.`);
+const whole = end > start ? wholeOf(known, start, end) : [];
+const isEmpty = whole.every(({ state }) => state === null);
+const isAlive = !loading && !isEmpty;
+
+const clock = clockOf(timeZone);
+const [first, last] = [clock(start), clock(end)];
+const words = wordsOf(locale, first, last);
+/** Whole days are counted as days, also the one that has 23 hours. In anything else, that hour did not exist. */
+const isWhole = (span: Span) => !words.isShort && [span.start, span.end].every((at) => clock(at) % DAY === 0);
+const lasts = (all: Span[]) => words.lasts(all.reduce((sum, span) => sum + (isWhole(span) ? clock(span.end) - clock(span.start) : span.end - span.start), 0));
+const letters = Math.max(...[first, last].map((at) => words.moment(at).length));
+const moments = isAlive
+    ? momentsOf(first, last, letters)
+          .map((one) => ({ ...one, instant: instantOf(new Date(one.at).toISOString().slice(0, -1), timeZone) }))
+          // The hour that a clock jumps over in spring is not written.
+          .filter(({ at, instant }) => clock(instant) === at)
+          .map((one) => ({ ...one, x: partOf(one.instant, start, end) }))
+    : [];
+
+/** What has no tone goes from pale to strong. When there is only one it is the usual one, and is calm. */
+const plain = states.filter(({ tone }) => !tone);
+const looks = states.map((state, index) => {
+    const height = Math.round(100 - (60 * index) / (states.length - 1));
+    const at = plain.indexOf(state);
+    return { ...state, height, shade: state.tone ? undefined : plain.length === 1 ? 4 : plain.length < 3 ? 3 - at * 2 : plain.length - at };
+});
+const drawn = whole.map((span, index) => {
+    const [x, until] = [partOf(span.start, start, end), partOf(span.end, start, end)];
+    const look = looks.find(({ value }) => value === span.state);
+    // Without any width, Firefox and Safari do not draw it.
+    return { index, x, until, look, width: Math.max(until - x, 0.01), time: words.range(clock(span.start), clock(span.end)), text: `${look?.label ?? emptyText}, ${lasts([span])}` };
+});
+/** The short ones over the long ones: a stop of a minute is seen in a line of 90 days. */
+const layers = drawn.toSorted((a, b) => b.width - a.width);
+---
+
+<div class:list={['tg-states', className]} data-tg-chart={isAlive ? 'states' : undefined} aria-busy={loading ? 'true' : undefined} {...rest}>
+    <div class="tg-states-body">
+        <div
+            class="tg-chart-plot"
+            data-tg-plot
+            {...(isAlive && {
+                tabindex: 0,
+                role: 'slider',
+                'aria-label': label,
+                'aria-valuemin': 1,
+                'aria-valuemax': drawn.length,
+                'aria-valuenow': drawn.length,
+                'aria-valuetext': `${drawn.at(-1)?.time}: ${drawn.at(-1)?.text}`,
+                'aria-readonly': 'true',
+            })}
+        >
+            {isAlive && (
+                <svg class="tg-states-draw" width="100%" height="100%" aria-hidden="true">
+                    {layers.map(({ index, x, width, until, look }) => (
+                        <svg x={`${x}%`} width={`${width}%`} height="100%" data-short={width < 2 || undefined} data-last={until === 100 || undefined} data-tg-column={index}>
+                            {width < 2 && <rect class="tg-states-hole" height="100%" />}
+                            {look ? <rect class="tg-state" y={`${100 - look.height}%`} height={`${look.height}%`} data-shade={look.shade} data-tone={look.tone} /> : <rect class="tg-state" data-none />}
+                        </svg>
+                    ))}
+                </svg>
+            )}
+            {isAlive && <div class="tg-chart-tip tg-float" aria-hidden="true" data-tg-tip hidden />}
+            {loading && <span class="tg-bone" />}
+            {!loading && isEmpty && <p class="tg-states-empty">{emptyText}</p>}
+        </div>
+        {!isEmpty || loading ? (
+            <div class="tg-chart-names" aria-hidden="true">
+                {loading ? <span class="tg-states-wait"><span class="tg-bone" /><span class="tg-bone" /></span> : (
+                    <svg class="tg-chart-moments" width="100%" height="16">
+                        <text x="0" y="12" data-start>{words.moment(first)}</text>
+                        {moments.map(({ at, x, isWide }) => <text x={`${x}%`} y="12" data-middle data-wide={isWide || undefined}>{words.moment(at)}</text>)}
+                        <text x="100%" y="12" data-end>{words.moment(last)}</text>
+                    </svg>
+                )}
+            </div>
+        ) : null}
+    </div>
+    {(isAlive || loading) && (
+        <ul class="tg-states-key" role="list">
+            {looks.map(({ value, label: name, height, shade, tone }) => (
+                <li>
+                    <svg width="10" height="14" aria-hidden="true"><rect class="tg-state" y={`${100 - height}%`} height={`${height}%`} data-shade={shade} data-tone={tone} /></svg>
+                    <span class="tg-states-words"><span class="tg-states-name">{name}</span> <span class="tg-states-text">{loading ? <span class="tg-bone" /> : lasts(whole.filter(({ state }) => state === value))}</span></span>
+                </li>
+            ))}
+        </ul>
+    )}
+    {isAlive && (
+        <div class="tg-chart-table"><table>
+            <caption>{label}</caption>
+            <tbody>{drawn.map(({ x, until, time, text }) => <tr data-from={x} data-to={until}><th scope="row">{time}</th><td>{text}</td></tr>)}</tbody>
+        </table></div>
+    )}
+</div>
+
+<script>
+    import '../scripts/chart';
+</script>
+
+<style is:global>
+@layer theme, base, components, utilities;
+
+@layer components {
+    .tg-states {
+        --tg-chart-height: 2rem;
+        position: relative;
+        min-width: 0;
+        font-size: var(--tg-text-label);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25rem;
+    }
+    /* Time goes to the right in every language, as the pointer reads it. */
+    .tg-states-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.375rem;
+        color: var(--tg-muted);
+        font-size: var(--tg-text-small);
+        line-height: 1rem;
+        direction: ltr;
+    }
+    /* With very large letters, only the two ends. */
+    @container (width < 15rem) {
+        .tg-chart-names [data-middle] {
+            visibility: hidden;
+        }
+    }
+    /* A finger has more than what is drawn. */
+    @media (pointer: coarse) {
+        .tg-states .tg-chart-plot::before {
+            content: '';
+            position: absolute;
+            inset: -0.375rem 0;
+        }
+    }
+    .tg-states-draw {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+    }
+    .tg-states-draw > svg {
+        overflow: visible;
+    }
+    .tg-state {
+        --tg-state: 100%;
+        width: 100%;
+        fill: color-mix(in oklab, var(--tg-accent-ink) var(--tg-state), var(--tg-card-color, var(--tg-page)));
+        rx: min(var(--tg-radius-control), 2px);
+    }
+    .tg-state[data-shade='2'] {
+        --tg-state: 74%;
+    }
+    .tg-state[data-shade='3'] {
+        --tg-state: 54%;
+    }
+    .tg-state[data-shade='4'] {
+        --tg-state: 38%;
+    }
+    .tg-state[data-shade='5'] {
+        --tg-state: 26%;
+    }
+    @media (prefers-contrast: more) {
+        .tg-state[data-shade='3'] {
+            --tg-state: 68%;
+        }
+        .tg-state:is([data-shade='4'], [data-shade='5']) {
+            --tg-state: 56%;
+        }
+    }
+    .tg-state[data-tone='warning'] {
+        fill: var(--tg-warning);
+    }
+    .tg-state[data-tone='danger'] {
+        fill: var(--tg-danger);
+    }
+    /* Nobody knows: only the floor. */
+    .tg-state[data-none] {
+        y: calc(100% - 2px);
+        height: 2px;
+        fill: color-mix(in oklab, var(--tg-ink) 26%, var(--tg-card-color, var(--tg-page)));
+        rx: 1px;
+    }
+    /* The space between two is empty. What lasts very little is seen too, in a hole of its own. */
+    .tg-states-draw .tg-state {
+        width: max(3px, 100% - 1.5px);
+        transition: opacity var(--tg-motion-fast) var(--tg-ease-out);
+    }
+    .tg-states-draw > :last-child:first-child > .tg-state {
+        width: 100%;
+    }
+    .tg-states-hole {
+        x: -1.5px;
+        width: calc(max(3px, 100% - 1.5px) + 3px);
+        fill: var(--tg-card-color, var(--tg-page));
+    }
+    /* At the end it grows to the left, and not out of the line. */
+    .tg-states-draw > [data-last][data-short] > .tg-state {
+        x: min(0px, 100% - 3px);
+    }
+    .tg-states-draw > [data-last][data-short] > .tg-states-hole {
+        x: min(-1.5px, 100% - 4.5px);
+    }
+    .tg-states-draw > [data-last] > .tg-state {
+        width: max(3px, 100%);
+    }
+    .tg-chart-plot[data-active] > .tg-states-draw > :not([data-over]) > .tg-state {
+        opacity: 0.4;
+    }
+    /* Under the line, and inside of it: as far to the left as what it says is to the right. */
+    .tg-states .tg-chart-tip {
+        top: calc(100% + 0.375rem);
+        inset-inline: var(--tg-tip-x, 0%) auto;
+        translate: calc(var(--tg-tip-x, 0%) * -1);
+    }
+    .tg-states-empty {
+        display: grid;
+        place-items: center;
+        min-height: 100%;
+        margin: 0;
+        border-radius: min(var(--tg-radius-control), 0.375rem);
+        background: var(--tg-groove);
+        text-align: center;
+    }
+    .tg-states-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.5rem;
+        margin: 0.75rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+    .tg-states-key > li {
+        display: flex;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+    .tg-states-key svg {
+        flex: none;
+        margin-top: 0.1875rem;
+    }
+    /* A long name goes on, and what it lasted comes after its last word. */
+    .tg-states-words {
+        min-width: 0;
+        color: var(--tg-muted);
+        overflow-wrap: break-word;
+    }
+    .tg-states-name {
+        margin-inline-end: 0.25rem;
+    }
+    .tg-states-text {
+        color: var(--tg-ink);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .tg-states .tg-chart-plot > .tg-bone {
+        display: block;
+        height: 100%;
+    }
+    .tg-states-wait {
+        display: flex;
+        justify-content: space-between;
+        padding-block: 0.25rem;
+    }
+    .tg-states-wait > .tg-bone {
+        width: 2.25rem;
+        height: 0.5rem;
+    }
+    .tg-states-text > .tg-bone {
+        display: inline-block;
+        width: 3rem;
+        height: 0.625rem;
+    }
+    @media (forced-colors: active) {
+        .tg-state {
+            fill: Highlight;
+        }
+        .tg-state[data-none] {
+            fill: GrayText;
+        }
+        .tg-states-hole {
+            fill: Canvas;
+        }
+    }
+    /* It is drawn once, from the past to the present. */
+    @media (prefers-reduced-motion: no-preference) {
+        .tg-states-draw {
+            animation: tg-chart-draw var(--tg-motion-slow) var(--tg-ease-out) backwards;
+        }
+    }
+}
+</style>

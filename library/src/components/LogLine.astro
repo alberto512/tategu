@@ -1,0 +1,36 @@
+---
+/**
+ * One line of a Log.
+ *
+ * @part Log
+ * @use Inside Log. With `href`, for what is long: here it is one line, and what it opens says all of it. Without it, its words are whole.
+ * @avoid For what has happened to one thing use Timeline.
+ * @example
+ * <LogLine time="10:42:07" level="Error" tone="danger" source="payments" href="/logs/7">The card was not accepted</LogLine>
+ * @slot default - Its words. What was searched goes in `<mark>`.
+ * @script `class`, `id` and `data-*` are of the `<li>`. To mark the open one: `li.querySelector('a').ariaCurrent = 'true'`.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'li'> {
+    /** As it is read, and all of the same length: "10:42:07". */
+    time: string;
+    /** For machines, as `2027-01-08T10:42:07Z`. */
+    datetime?: string;
+    /** A word: "Error", "Info". */
+    level?: string;
+    /** Only for what is out of the ordinary, and always with its `level`. */
+    tone?: 'warning' | 'danger';
+    /** Who says it: a service, a machine, a person. */
+    source?: string;
+    /** What it opens: the complete line. */
+    href?: string;
+    /** It is the one that is open. */
+    current?: boolean;
+}
+
+const { time, datetime, level, tone, source, href, current, class: className, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<li class:list={['tg-log-item', className]} data-tone={tone} {...rest}><Tag class="tg-log-line" href={href} aria-current={current ? 'true' : undefined}><time datetime={datetime}>{time}</time>{level && <span class="tg-log-level">{level}</span>}{source && <span class="tg-log-source">{source}</span>}<span class="tg-log-text"><slot /></span></Tag></li>
